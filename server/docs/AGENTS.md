@@ -40,9 +40,9 @@ When you migrate a module:
 ## Names, imports, exports
 
 - **Rule**: `PascalCase` for functions, controllers, helpers, middleware, models, schemas and types. `camelCase` for local variables. `SCREAMING_SNAKE_CASE` for configuration constants.
-- **Rule** (owner, 2026-12-19): make a separate function or a `SCREAMING_SNAKE_CASE` constant only when it is used two or more times. If it is used once, write the code or the value in place. The controller and `…Helper` functions that the layers need are exempt.
+- **Rule** (owner, 2026-12-19): make a separate function or a `SCREAMING_SNAKE_CASE` constant only when it is used two or more times. If it is used once, write the code or the value in place. Also write it in place if the function only wraps or renames a one-line check or call, such as `typeof value === 'string'`, however often it is used. A little repetition is better than indirection. The controller and `…Helper` functions that the layers need are exempt.
 - **Rule** (owner, 2026-12-19): use `dayjs` for date arithmetic, formatting and differences. Plain `new Date()` is fine for the current time.
-- **Rule** (owner, 2026-12-19): name booleans, and functions that return them, for the state they describe, without a prefix such as `is` or `has`: `PaymentSucceeded`, `paid`. Names that a library defines, such as `isProduction` and `isPending`, stay.
+- **Rule** (owner, 2026-12-19): name booleans, and functions that return them, for the state they describe, without a prefix such as `is` or `has`: `paid`, `closed`. Names that a library defines, such as `isProduction` and `isPending`, stay.
 - **Rule**: controllers use `Get<Plural>`, `Find<Singular>`, `Create…`, `Update…`, and domain verbs such as `CancelOrder`. The helper has the same name plus `Helper`.
 - **Rule**: the Mongoose schema is `<Name>SchemaModel`, the model is `<Name>Model`, the Zod schema is `<Name>Schema`. Import a model with a plural alias: `import { OrderModel as Orders } from './order.model.ts'`.
 - **Rule**: use one `export { … }` block at the end of the file, and `export type { … }` for types. No default exports and no inline exports.
@@ -91,6 +91,11 @@ const FindOrder = async (req: UserRequest, res: Response, next: NextFunction) =>
 
 **Rule**: pass `session` as the last argument when the function runs inside the caller's transaction. Group functions with `// *************** <SECTION> ***************` comments.
 
+## Security
+
+- **Accepted** (S-02): the browser address of the client is `CLIENT_ORIGIN` in `core/config.ts`. CORS, the socket and `VerifyOrigin` use it. `VerifyOrigin` rejects writes from other websites. Mount new routers after it in `app.ts`.
+- **Accepted** (S-10): the webhook checks `signature_key` before it calls Midtrans. It is mounted before `VerifyOrigin`.
+
 ## Types
 
 - **Rule**: use `type`. The one `interface` is `UserRequest`, because it extends the Express `Request`.
@@ -112,7 +117,7 @@ const FindOrder = async (req: UserRequest, res: Response, next: NextFunction) =>
 ## Errors and responses
 
 - **Rule**: throw `new ErrorResponse(status, message, errors?)` from `shared/error/error_response.ts`. ADR-002 makes it the only application error class.
-- `ErrorHandler` also maps JWT errors to 401, and Multer and body-parser errors to 4xx. Every other error is logged and becomes `500 'INTERNAL SERVER ERROR'`.
+- `ErrorHandler` also maps JWT errors to 401, duplicate keys to `400 '<FIELD> EXISTED'`, and Multer and body-parser errors to 4xx. Every other error is logged and becomes `500 'INTERNAL SERVER ERROR'`.
 - **Rule**: never return a password. `user.model` removes it in `toJSON`, but `.lean()` and `aggregate` skip that. Exclude it in those queries (X-02).
 - **Rule**: error messages in modules are uppercase English. Success messages are sentence case. The Indonesian stock messages in `order.utils.ts` are exceptions.
 - **Varies**: both `… NOT EXIST` and `… NOT FOUND` are in use. The client compares some message strings, so search `client/src` before you change a message (F-15).
@@ -130,15 +135,11 @@ const FindOrder = async (req: UserRequest, res: Response, next: NextFunction) =>
 
 ```ts
 const session = await mongoose.startSession()
-session.startTransaction()
-
 try {
-  // every read and write in the operation uses the session
-  await session.commitTransaction()
-  return result
-} catch (error) {
-  await session.abortTransaction()
-  throw error
+  return await session.withTransaction(async () => {
+    // every read and write in the operation uses the session
+    return result
+  })
 } finally {
   await session.endSession()
 }
@@ -146,13 +147,16 @@ try {
 
 - Session syntax: `.session(session)` on queries, `{ session }` in the options of writes, and an array as the first argument of `Model.create`.
 - **Rule**: await `endSession()`.
+- **Rule** (S-04): change cart lines with `updateOne` and the product ID. Do not load a cart and `save()` it; a simultaneous checkout corrupts it.
 - **Accepted** (F-13): call external services outside the transaction, and emit after the commit, outside the `try` that aborts it.
-- **Varies**: `order` uses `session.withTransaction(…)`, which retries temporary write conflicts. Use it when simultaneous requests change the same stock. The callback can run more than once, so load the documents inside it and do not change outer variables.
+- **Rule** (S-12): use `session.withTransaction(…)`, which retries temporary write conflicts. The callback can run more than once, so load the documents inside it and do not change outer variables.
+- **Rule** (S-14): add `.catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))` to each `cloudinary.uploader.destroy` call, so that a failed cleanup does not hide the first error.
 - **Rule**: emit socket events after the commit: `GetIO().to('admin').emit('orders:event', { orderID, type })`.
 
 ### Stock
 
 - `Inventory.quantity` and `remaining` are kilograms. Cart and order `quantity` are packages. Convert with `quantity * product.weightPerUnit`.
+- **Accepted** (S-03): batch quantities are whole kilograms.
 - `reservedStocks` on an order records the kilograms taken from each batch. `RestoreReservedStocks` uses it to return them.
 - **Rule**: take stock from the oldest `receivedAt` first, with a guarded atomic update: `{ _id, remaining: { $gte: take } }` and `$inc`. See `CreateReservedStocks`.
 - `Inventory.status` is set by a `pre('save')` hook. `findOneAndUpdate` and `updateOne` do not run it. Set `status` in the update, or call `.save()` after it. The `.save()` after `findOneAndUpdate` in `UpdateInventoryHelper` looks redundant, but it is what updates `status`.
@@ -171,6 +175,8 @@ try {
 
 ### Payment
 
+- **Accepted** (S-08): days follow WIB. Use `dayjs().utcOffset(7)` for "today" and date ranges, with `dayjs.extend(utc)` in the file. Income counts on `payment.paidAt`; order lists filter on `createdAt`.
+- **Accepted** (S-05): each Midtrans call needs a 10-second timeout. The package sets none.
 - The Midtrans sandbox (`isProduction: false`) is intentional. Do not change it without a request.
 - **Rule** (ADR-008): `shipping.fee` is paid in cash. Do not add it to `totalPrice` or the Midtrans amount.
 - Read the payment state from `client.transaction.notification(data)`, which asks Midtrans for it. Do not trust the webhook body.

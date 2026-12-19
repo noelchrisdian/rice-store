@@ -13,7 +13,7 @@ Last update: 2026-12-19. Branch: `server-typescript-upgrade`, including uncommit
 | Owner review | Done |
 | Record decisions in `ADR.md` | Done |
 | Update `AGENTS.md` with the accepted decisions | Done |
-| Application code changes | Done and tested locally. Committed, except the `users` and `app` migration and the image fix. Not deployed |
+| Application code changes | Done and tested locally. Committed, except the fixes of the server audit. Not deployed |
 | Migrate `product` to TypeScript | Done |
 | Migrate `review` to TypeScript | Done |
 | Migrate `users` and `app` to TypeScript | Done. The server has no `.js` files |
@@ -46,6 +46,9 @@ Last update: 2026-12-19. Branch: `server-typescript-upgrade`, including uncommit
 | Remove the order from the webhook reply | P-04 | Done |
 | Allow a retry after a denied payment, handle reversed payments, keep the payment history | ADR-009 (P-05) | Done |
 | Accept only whole-number prices | P-06 | Done |
+| Server audit fixes: S-01 to S-05, S-08 to S-15, S-18, S-19 | ADR findings S-nn | Done |
+| One custom domain for the client and the API | S-06 | Waiting for the domain |
+| Current password and old sessions at a password change | S-16 | Next development plan |
 
 "Done" means that the code is in the working tree and passed the tests below.
 
@@ -54,13 +57,14 @@ Last update: 2026-12-19. Branch: `server-typescript-upgrade`, including uncommit
 1. Clear the unpaid test orders. Old orders use `payment.expiry_time`, and the expiry job reads `payment.expiryTime`, so it does not find them and their stock stays reserved.
 2. Find users with more than one cart and delete the extra carts, or clear the test data. The unique index on `cart.user` cannot build while a user has two carts.
 3. Deploy the server and the client together. The old client sends the text `undefined` as the new password when a user saves a profile without a password.
-4. Start the server. The expiry job runs immediately and then every 5 minutes. It closes all unpaid orders that are older than 24 hours and returns their stock.
+4. Check that no batch has decimal kilograms. The new check applies only to new and edited batches.
+5. Start the server. The expiry job runs immediately and then every 5 minutes. It closes all unpaid orders that are older than 24 hours and returns their stock.
 
 Test users with a plain-text password cannot sign in. Create them again.
 
 ## Waiting for the owner
 
-Nothing.
+- S-06: a custom domain, for example `store.com` and `api.store.com`. Then change `CLIENT_ORIGIN`, `CLIENT_URL` and `VITE_API_URL`.
 
 ## Migration to TypeScript
 
@@ -89,6 +93,7 @@ Nothing.
 | Both suites after P-04, P-06 and ADR-009 | 88 of 88 and 106 of 106 pass |
 | Both suites and the Midtrans sandbox test after the `users` and `app` migration | 88 of 88, 131 of 131 and the sandbox test pass |
 | Full application with the real Midtrans sandbox: checkout, cancel, cancel after a payment method is chosen, expiry | Pass |
+| After the server audit fixes: both suites, the sandbox test and a check for each fix | 88 of 88, 131 of 131 and all others pass |
 
 All tests used a temporary local MongoDB replica set. The test scripts are not in the repository.
 

@@ -2,7 +2,7 @@ import z from "zod";
 import { privateAPI } from "../utils/axios";
 
 const inventorySchema = z.object({
-    quantity: z.coerce.number().positive('Angka tidak valid'),
+    quantity: z.coerce.number().int('Jumlah harus bilangan bulat').positive('Angka tidak valid'),
     receivedAt: z.coerce.date('Tanggal tidak valid')
 })
 

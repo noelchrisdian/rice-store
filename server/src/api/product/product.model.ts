@@ -52,9 +52,7 @@ type StockInventory = {
   expiredAt: Date
 }
 
-// Needs `inventories` populated with `remaining expiredAt`; expired batches do not count (ADR-006)
 ProductSchemaModel.virtual('stock').get(function () {
-  // A query that does not select `inventories` leaves it undefined
   const inventories = (this.inventories ?? []) as unknown as StockInventory[]
   const now = new Date()
   const totalKg = inventories

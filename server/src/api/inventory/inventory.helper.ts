@@ -51,34 +51,31 @@ const CreateInventoryHelper = async (
   productId: string
 ): Promise<Inventory> => {
   const session = await mongoose.startSession()
-  session.startTransaction()
 
   try {
-    const product = await Products.findOne({ _id: productId }).session(session)
-    if (!product) throw new ErrorResponse(404, `PRODUCT NOT EXIST`)
+    return await session.withTransaction(async () => {
+      const product = await Products.findOne({ _id: productId }).session(session)
+      if (!product) throw new ErrorResponse(404, `PRODUCT NOT EXIST`)
 
-    const [inventory] = await Inventories.create(
-      [
-        {
-          product: productId,
-          quantity: data.quantity,
-          remaining: data.quantity,
-          receivedAt: data.receivedAt,
-          expiredAt: dayjs(data.receivedAt).add(1, 'year').toDate()
-        }
-      ],
-      { session }
-    )
-    if (!inventory) throw new ErrorResponse(500, 'FAILED TO CREATE INVENTORY')
+      const [inventory] = await Inventories.create(
+        [
+          {
+            product: productId,
+            quantity: data.quantity,
+            remaining: data.quantity,
+            receivedAt: data.receivedAt,
+            expiredAt: dayjs(data.receivedAt).add(1, 'year').toDate()
+          }
+        ],
+        { session }
+      )
+      if (!inventory) throw new ErrorResponse(500, 'FAILED TO CREATE INVENTORY')
 
-    product.inventories.push(inventory?._id)
-    await product.save({ session })
-    await session.commitTransaction()
+      product.inventories.push(inventory?._id)
+      await product.save({ session })
 
-    return inventory
-  } catch (error) {
-    await session.abortTransaction()
-    throw error
+      return inventory
+    })
   } finally {
     await session.endSession()
   }
@@ -90,40 +87,38 @@ const UpdateInventoryHelper = async (
   productId: string
 ): Promise<Inventory> => {
   const session = await mongoose.startSession()
-  session.startTransaction()
 
   try {
-    const product = await Products.findOne({ _id: productId }).session(session)
-    if (!product) throw new ErrorResponse(404, `PRODUCT NOT EXIST`)
+    return await session.withTransaction(async () => {
+      const product = await Products.findOne({ _id: productId }).session(session)
+      if (!product) throw new ErrorResponse(404, `PRODUCT NOT EXIST`)
 
-    const existing = await Inventories.findOne({ _id: inventoryId, product: productId }).session(
-      session
-    )
-    if (!existing) throw new ErrorResponse(404, `INVENTORY NOT EXIST`)
+      const existing = await Inventories.findOne({ _id: inventoryId, product: productId }).session(
+        session
+      )
+      if (!existing) throw new ErrorResponse(404, `INVENTORY NOT EXIST`)
 
-    const consumed = existing.quantity - existing.remaining
-    const remaining = data.quantity - consumed
-    if (remaining < 0) throw new ErrorResponse(400, `REMAINING STOCK SHOULD NOT BE NEGATIVE NUMBER`)
+      const consumed = existing.quantity - existing.remaining
+      const remaining = data.quantity - consumed
+      if (remaining < 0)
+        throw new ErrorResponse(400, `REMAINING STOCK SHOULD NOT BE NEGATIVE NUMBER`)
 
-    const inventory = await Inventories.findOneAndUpdate(
-      { _id: inventoryId, product: productId },
-      {
-        quantity: data.quantity,
-        remaining,
-        receivedAt: data.receivedAt,
-        expiredAt: dayjs(data.receivedAt).add(1, 'year').toDate()
-      },
-      { new: true, runValidators: true, session }
-    )
-    if (!inventory) throw new ErrorResponse(500, 'FAILED TO UPDATE INVENTORY')
+      const inventory = await Inventories.findOneAndUpdate(
+        { _id: inventoryId, product: productId },
+        {
+          quantity: data.quantity,
+          remaining,
+          receivedAt: data.receivedAt,
+          expiredAt: dayjs(data.receivedAt).add(1, 'year').toDate()
+        },
+        { new: true, runValidators: true, session }
+      )
+      if (!inventory) throw new ErrorResponse(500, 'FAILED TO UPDATE INVENTORY')
 
-    await inventory?.save({ session })
-    await session.commitTransaction()
+      await inventory?.save({ session })
 
-    return inventory
-  } catch (error) {
-    await session.abortTransaction()
-    throw error
+      return inventory
+    })
   } finally {
     await session.endSession()
   }

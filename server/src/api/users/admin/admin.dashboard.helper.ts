@@ -1,4 +1,5 @@
 import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc.js'
 
 import type {
   AdminRecentOrder,
@@ -11,13 +12,15 @@ import { OrderModel as Orders } from '../../order/order.model.ts'
 import { ProductModel as Products } from '../../product/product.model.ts'
 import { UserModel as Users } from '../user.model.ts'
 
+dayjs.extend(utc)
+
 const GetTodayOrdersHelper = async (): Promise<AdminTodayOrdersResponse> => {
-  const start = dayjs().startOf('day').toDate()
-  const end = dayjs().endOf('day').toDate()
+  const start = dayjs().utcOffset(7).startOf('day').toDate()
+  const end = dayjs().utcOffset(7).endOf('day').toDate()
   const orders = await Orders.aggregate<{ income: number; totalOrders: number }>([
     {
       $match: {
-        createdAt: { $gte: start, $lte: end },
+        'payment.paidAt': { $gte: start, $lte: end },
         'payment.status': { $in: ['capture', 'settlement'] }
       }
     },
@@ -61,7 +64,7 @@ const GetRecentUsersHelper = async (): Promise<AdminRecentUser[]> => {
 }
 
 const GetUserStatsHelper = async (): Promise<AdminUserStatsResponse> => {
-  const start = dayjs().startOf('month').toDate()
+  const start = dayjs().utcOffset(7).startOf('month').toDate()
 
   const [total, newThisMonth] = await Promise.all([
     Users.countDocuments({ role: 'customer' }),

@@ -24,7 +24,7 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 }
 })
 
-const cloudinaryUploader = (buffer: Buffer, folder: string): Promise<UploadApiResponse> => {
+const CloudinaryUploader = (buffer: Buffer, folder: string): Promise<UploadApiResponse> => {
   return new Promise<UploadApiResponse>((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       { folder: `rice-store/${folder}` },
@@ -41,4 +41,4 @@ const cloudinaryUploader = (buffer: Buffer, folder: string): Promise<UploadApiRe
   })
 }
 
-export { cloudinaryUploader, upload }
+export { CloudinaryUploader, upload }

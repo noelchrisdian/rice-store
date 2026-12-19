@@ -4,7 +4,9 @@ import { DateInputSchema, NumberInputSchema } from '../../shared/types/input_sch
 
 const InventorySchema = z
   .object({
-    quantity: NumberInputSchema.pipe(z.number().positive('Quantity must be positive number')),
+    quantity: NumberInputSchema.pipe(
+      z.number().int('Quantity must be a whole number').positive('Quantity must be positive number')
+    ),
     receivedAt: DateInputSchema
   })
   .strict()

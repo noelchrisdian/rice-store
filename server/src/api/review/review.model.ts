@@ -34,6 +34,8 @@ const ReviewSchemaModel = new Schema(
   { timestamps: true }
 )
 
+ReviewSchemaModel.index({ product: 1, createdAt: -1 })
+
 const ReviewModel = model('Review', ReviewSchemaModel)
 
 export { ReviewModel, ReviewSchemaModel }

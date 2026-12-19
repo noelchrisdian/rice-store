@@ -1,7 +1,8 @@
 import type { NextFunction, Request, Response } from 'express'
 import { getReasonPhrase } from 'http-status-codes'
-import jwt from 'jsonwebtoken'
 import { MulterError } from 'multer'
+import jwt from 'jsonwebtoken'
+import mongoose from 'mongoose'
 
 import { ErrorResponse } from '../error/error_response.ts'
 
@@ -24,7 +25,11 @@ const ErrorHandler = (err: unknown, _req: Request, res: Response, next: NextFunc
       : Reply(res, 400, 'INVALID FILE UPLOAD')
   }
 
-  // Errors from the body parser (http-errors) carry a 4xx status
+  if (err instanceof mongoose.mongo.MongoServerError && err.code === 11_000) {
+    const [field = 'data'] = Object.keys(err.keyPattern ?? {})
+    return Reply(res, 400, `${field.replace(/([A-Z])/g, ' $1').toUpperCase()} EXISTED`)
+  }
+
   const status = (err as { status?: unknown } | null)?.status
   if (typeof status === 'number' && status >= 400 && status < 500) {
     return Reply(res, status, getReasonPhrase(status).toUpperCase())

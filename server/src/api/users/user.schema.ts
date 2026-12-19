@@ -5,12 +5,18 @@ const passwordSchema = z.string().min(5, 'Password must be at least 5 characters
 
 const UserSchema = z
   .object({
-    name: z.string().min(5, 'Name must be at least 5 characters long'),
+    name: z
+      .string()
+      .min(5, 'Name must be at least 5 characters long')
+      .max(255, 'Name must be at most 255 characters long'),
     phoneNumber: phoneNumberSchema,
-    email: z.email(),
+    email: z.email().toLowerCase(),
     password: passwordSchema,
     confirmPassword: passwordSchema,
-    address: z.string().min(5, 'Address must be at least 5 characters long')
+    address: z
+      .string()
+      .min(5, 'Address must be at least 5 characters long')
+      .max(255, 'Address must be at most 255 characters long')
   })
   .strict()
 

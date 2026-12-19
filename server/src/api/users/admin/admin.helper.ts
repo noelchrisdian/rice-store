@@ -1,4 +1,3 @@
-import mongoose from 'mongoose'
 import { v2 as cloudinary } from 'cloudinary'
 import type { UploadApiResponse } from 'cloudinary'
 
@@ -11,17 +10,17 @@ import type {
   AdminUser,
   AdminUsersResponse,
   OrderDeliveredRequest,
-  OrderShippedRequest,
-  ReviewStatistic
+  OrderShippedRequest
 } from './admin.type.ts'
 import type { OrderDetail, OrderDocument, OrderPopulatedDetail } from '../../order/order.type.ts'
 import type { UserAuthentication } from '../../../shared/types/user.type.ts'
-import { AdminOrdersPipeline, ReviewAnalytics } from './admin.utils.ts'
-import { cloudinaryUploader } from '../../../shared/service/multer.service.ts'
+import { CloudinaryUploader } from '../../../shared/service/multer.service.ts'
 import { ErrorResponse } from '../../../shared/error/error_response.ts'
 import { escape } from '../../../shared/utils/escape_characters.utils.ts'
+import { OrderFilterOptions } from '../../order/order.utils.ts'
 import { OrderModel as Orders } from '../../order/order.model.ts'
 import { ProductModel as Products } from '../../product/product.model.ts'
+import { ReviewAnalytics } from './admin.utils.ts'
 import { ReviewModel as Reviews } from '../../review/review.model.ts'
 import { UserModel as Users } from '../user.model.ts'
 
@@ -33,19 +32,22 @@ const GetOrdersHelper = async (
   status?: string
 ): Promise<AdminOrdersResponse> => {
   const skip = (page - 1) * limit
-  const pipeline = AdminOrdersPipeline(range, search, status)
+  const filter = OrderFilterOptions(range, status)
+  if (search) {
+    filter.user = {
+      $in: await Users.distinct('_id', { name: { $regex: escape(search.trim()), $options: 'i' } })
+    }
+  }
 
-  const [orders, totalAggregate] = await Promise.all([
-    Orders.aggregate<AdminOrder>([
-      ...pipeline,
-      { $sort: { createdAt: -1 } },
-      { $skip: skip },
-      { $limit: limit }
-    ]),
-    Orders.aggregate<{ total: number }>([...pipeline, { $count: 'total' }])
+  const [orders, total] = await Promise.all([
+    Orders.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate<Pick<AdminOrder, 'user'>>('user', '-password')
+      .lean(),
+    Orders.countDocuments(filter)
   ])
-
-  const total = totalAggregate[0]?.total || 0
 
   return {
     orders,
@@ -60,10 +62,9 @@ const GetOrdersHelper = async (
 
 const FindOrderHelper = async (id: string): Promise<OrderDetail> => {
   const order = await Orders.findById(id)
-    .populate<Pick<OrderPopulatedDetail, 'products'>>(
-      'products.product',
-      'name image weightPerUnit'
-    )
+    .populate<
+      Pick<OrderPopulatedDetail, 'products'>
+    >('products.product', 'name image weightPerUnit')
     .populate<Pick<OrderPopulatedDetail, 'user'>>('user', 'name phoneNumber email address')
     .lean()
   if (!order) throw new ErrorResponse(404, `ORDER NOT EXIST`)
@@ -81,7 +82,7 @@ const GetReviewsHelper = async (
 
   const skip = (page - 1) * limit
 
-  const [reviews, total, statistic] = await Promise.all([
+  const [reviews, total, analytics] = await Promise.all([
     Reviews.find({ product: productId })
       .select('user rating comment createdAt deleted')
       .skip(skip)
@@ -90,24 +91,9 @@ const GetReviewsHelper = async (
       .populate<Pick<AdminReviewsResponse['reviews'][number], 'user'>>('user', 'name avatar')
       .lean(),
     Reviews.countDocuments({ product: productId }),
-    Reviews.aggregate<ReviewStatistic>([
-      { $match: { product: new mongoose.Types.ObjectId(productId), deleted: false } },
-      {
-        $group: {
-          _id: null,
-          average: { $avg: '$rating' },
-          total: { $sum: 1 },
-          star5: { $sum: { $cond: [{ $eq: ['$rating', 5] }, 1, 0] } },
-          star4: { $sum: { $cond: [{ $eq: ['$rating', 4] }, 1, 0] } },
-          star3: { $sum: { $cond: [{ $eq: ['$rating', 3] }, 1, 0] } },
-          star2: { $sum: { $cond: [{ $eq: ['$rating', 2] }, 1, 0] } },
-          star1: { $sum: { $cond: [{ $eq: ['$rating', 1] }, 1, 0] } }
-        }
-      }
-    ])
+    ReviewAnalytics(productId)
   ])
 
-  const analytics = ReviewAnalytics(statistic)
   const totalPages = Math.ceil(total / limit)
 
   return {
@@ -182,7 +168,7 @@ const UpdateOrderShippedHelper = async (
     if (order.shipping?.status !== 'processing')
       throw new ErrorResponse(400, `ONLY ORDERS WITH STATUS PROCESSING CAN BE MARKED AS SHIPPED`)
 
-    uploadImage = await cloudinaryUploader(file.buffer, 'deliveries')
+    uploadImage = await CloudinaryUploader(file.buffer, 'deliveries')
 
     const updated = await Orders.findOneAndUpdate(
       { _id: id, 'shipping.status': 'processing' },
@@ -207,7 +193,9 @@ const UpdateOrderShippedHelper = async (
     return updated
   } catch (error) {
     if (uploadImage?.public_id) {
-      await cloudinary.uploader.destroy(uploadImage.public_id)
+      await cloudinary.uploader
+        .destroy(uploadImage.public_id)
+        .catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))
     }
     throw error
   }
@@ -257,7 +245,7 @@ const UpdateOrderDeliveredHelper = async (
       throw new ErrorResponse(400, `ONLY ORDERS WITH STATUS SHIPPED CAN BE MARKED AS DELIVERED`)
     }
 
-    uploadImage = await cloudinaryUploader(file.buffer, 'deliveries')
+    uploadImage = await CloudinaryUploader(file.buffer, 'deliveries')
     const oldPublicID = order.shipping?.proofImage?.imagePublicID
     const updated = await Orders.findOneAndUpdate(
       { _id: id },
@@ -285,7 +273,9 @@ const UpdateOrderDeliveredHelper = async (
     return updated
   } catch (error) {
     if (uploadImage?.public_id) {
-      await cloudinary.uploader.destroy(uploadImage.public_id)
+      await cloudinary.uploader
+        .destroy(uploadImage.public_id)
+        .catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))
     }
     throw error
   }

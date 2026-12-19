@@ -1,5 +1,6 @@
 import dayjs from 'dayjs'
 import mongoose from 'mongoose'
+import { createHash, timingSafeEqual } from 'node:crypto'
 
 import type { UserAuthentication } from '../../shared/types/user.type.ts'
 import type {
@@ -17,12 +18,13 @@ import {
   CloseMidtransPayment,
   CreateMidtransSnap,
   CreateReservedStocks,
-  EmitOrderEvent,
   GetCart,
   InitializeMidtransClient,
   OrderFilterOptions
 } from './order.utils.ts'
 import { ErrorResponse } from '../../shared/error/error_response.ts'
+import { GetIO } from '../../shared/service/socket_io.service.ts'
+import { MIDTRANS_CONFIG } from '../../core/config.ts'
 import { OrderModel as Orders } from './order.model.ts'
 import { UserModel as Users } from '../users/user.model.ts'
 
@@ -33,7 +35,7 @@ const GetOrdersHelper = async (
   status: string,
   user: UserAuthentication
 ): Promise<OrderPaginationResponse> => {
-  const filter = OrderFilterOptions(range, status, user)
+  const filter = { ...OrderFilterOptions(range, status), user: user.id }
   const skip = (page - 1) * limit
 
   const [orders, total] = await Promise.all([
@@ -61,10 +63,9 @@ const GetOrdersHelper = async (
 
 const FindOrderHelper = async (id: string, user: UserAuthentication): Promise<OrderDetail> => {
   const order = await Orders.findById(id)
-    .populate<Pick<OrderPopulatedDetail, 'products'>>(
-      'products.product',
-      'name image weightPerUnit'
-    )
+    .populate<
+      Pick<OrderPopulatedDetail, 'products'>
+    >('products.product', 'name image weightPerUnit')
     .populate<Pick<OrderPopulatedDetail, 'user'>>('user', 'name phoneNumber email address')
     .lean()
   if (!order) throw new ErrorResponse(404, `ORDER NOT EXIST`)
@@ -157,7 +158,7 @@ const CreateOrderHelper = async (reqUser: UserAuthentication): Promise<OrderCrea
     throw new ErrorResponse(400, 'ORDER IS NO LONGER PENDING')
   }
 
-  EmitOrderEvent(order._id, 'CREATED')
+  GetIO().to('admin').emit('orders:event', { orderID: order._id, type: 'CREATED' })
 
   return {
     orderID: order._id,
@@ -165,7 +166,15 @@ const CreateOrderHelper = async (reqUser: UserAuthentication): Promise<OrderCrea
   }
 }
 
-const MidtransWebhookHelper = async (data: Record<string, unknown>): Promise<void> => {
+const MidtransWebhookHelper = async (data: Record<string, unknown> = {}): Promise<void> => {
+  const { order_id, status_code, gross_amount, signature_key } = data
+  const expected = createHash('sha512')
+    .update(`${order_id}${status_code}${gross_amount}${MIDTRANS_CONFIG.SERVER_KEY}`)
+    .digest()
+  const received = Buffer.from(String(signature_key), 'hex')
+  if (received.length !== expected.length || !timingSafeEqual(received, expected))
+    throw new ErrorResponse(403, 'INVALID SIGNATURE')
+
   try {
     const client = InitializeMidtransClient()
     const statusResponse = await client.transaction.notification(data)
@@ -191,9 +200,14 @@ const CancelOrderHelper = async (id: string, user: UserAuthentication): Promise<
   }
 
   const cancelled = await CancelOrderLocally(id, 'cancel')
-  if (!cancelled) throw new ErrorResponse(400, `ONLY PENDING ORDERS CAN BE CANCELLED`)
+  if (!cancelled) {
+    const closed = await Orders.findById(id)
+    if (closed?.payment && ['cancel', 'expire'].includes(closed.payment.status)) return closed
 
-  EmitOrderEvent(cancelled._id, 'CANCELLED')
+    throw new ErrorResponse(400, `ONLY PENDING ORDERS CAN BE CANCELLED`)
+  }
+
+  GetIO().to('admin').emit('orders:event', { orderID: cancelled._id, type: 'CANCELLED' })
 
   return cancelled
 }
@@ -216,7 +230,9 @@ const ExpireOrdersHelper = async (): Promise<void> => {
       }
 
       const expired = await CancelOrderLocally(id, 'expire')
-      if (expired) EmitOrderEvent(expired._id, 'CANCELLED')
+      if (expired) {
+        GetIO().to('admin').emit('orders:event', { orderID: expired._id, type: 'CANCELLED' })
+      }
     } catch (error) {
       console.error(`ORDER EXPIRY ERROR (${order._id}): ${error}`)
     }

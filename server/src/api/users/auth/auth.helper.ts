@@ -12,7 +12,7 @@ import type {
 } from '../user.type.ts'
 import type { UserAuthentication } from '../../../shared/types/user.type.ts'
 import { AVATAR, JWT_SECRET } from '../../../core/config.ts'
-import { cloudinaryUploader } from '../../../shared/service/multer.service.ts'
+import { CloudinaryUploader } from '../../../shared/service/multer.service.ts'
 import { ErrorResponse } from '../../../shared/error/error_response.ts'
 import { UserModel as Users } from '../user.model.ts'
 
@@ -72,7 +72,7 @@ const SignUpHelper = async (
     const hashedPassword = await hash(data.password, salt)
 
     if (file) {
-      uploadImage = await cloudinaryUploader(file.buffer, 'avatar')
+      uploadImage = await CloudinaryUploader(file.buffer, 'avatar')
     }
 
     return await Users.create({
@@ -89,7 +89,9 @@ const SignUpHelper = async (
     })
   } catch (error) {
     if (uploadImage?.public_id) {
-      await cloudinary.uploader.destroy(uploadImage.public_id)
+      await cloudinary.uploader
+        .destroy(uploadImage.public_id)
+        .catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))
     }
     throw error
   }
@@ -133,7 +135,7 @@ const UpdateUserHelper = async (
 
     const oldPublicID = user.avatar?.imagePublicID
     if (file) {
-      uploadImage = await cloudinaryUploader(file.buffer, 'avatar')
+      uploadImage = await CloudinaryUploader(file.buffer, 'avatar')
       user.avatar = {
         imageURL: uploadImage.secure_url,
         imagePublicID: uploadImage.public_id
@@ -150,7 +152,9 @@ const UpdateUserHelper = async (
     return user
   } catch (error) {
     if (uploadImage?.public_id) {
-      await cloudinary.uploader.destroy(uploadImage.public_id)
+      await cloudinary.uploader
+        .destroy(uploadImage.public_id)
+        .catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))
     }
     throw error
   }

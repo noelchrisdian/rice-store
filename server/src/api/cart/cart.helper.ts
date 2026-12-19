@@ -10,7 +10,6 @@ import { ErrorResponse } from '../../shared/error/error_response.ts'
 import { InventoryModel as Inventories } from '../inventory/inventory.model.ts'
 import { ProductModel as Products } from '../product/product.model.ts'
 
-// Final quantities per product. Early warning only; the reservation at checkout is final (ADR-007)
 const CheckStock = async (items: CartRequest['products']): Promise<void> => {
   const productIds = items.map((item) => item.product)
   const [inventories, products] = await Promise.all([
@@ -64,7 +63,6 @@ const GetCartHelper = async (user: UserAuthentication): Promise<CartResponse> =>
     }
   }
 
-  // The client cannot remove a line whose product is deleted, so the read removes it
   const deleted = cart.products.filter((item) => !item.product)
   if (deleted.length > 0) {
     await Carts.updateOne(
@@ -106,13 +104,11 @@ const GetCartHelper = async (user: UserAuthentication): Promise<CartResponse> =>
 }
 
 const AddItemHelper = async (data: CartRequest, user: UserAuthentication): Promise<Cart> => {
-  // Equal products become one entry; quantities are added
   const added = new Map<string, number>()
   for (const item of data.products) {
     added.set(item.product, (added.get(item.product) ?? 0) + item.quantity)
   }
 
-  // The unique index on `user` makes two simultaneous first requests share one cart
   const cart = await Carts.findOneAndUpdate(
     { user: user.id },
     { $setOnInsert: { products: [] } },
@@ -132,7 +128,6 @@ const AddItemHelper = async (data: CartRequest, user: UserAuthentication): Promi
     )
     if (matchedCount > 0) continue
 
-    // A simultaneous request may add the line between the updates; the guard prevents a duplicate
     const pushed = await Carts.updateOne(
       { _id: cart._id, 'products.product': { $ne: product } },
       { $push: { products: { product, quantity } } }
@@ -155,7 +150,6 @@ const UpdateCartHelper = async (data: CartRequest, user: UserAuthentication): Pr
   const cart = await Carts.findOne({ user: user.id })
   if (!cart) throw new ErrorResponse(404, 'CART NOT EXIST')
 
-  // The last quantity for a product wins
   const wanted = new Map(data.products.map((item) => [item.product, item.quantity]))
   for (const product of wanted.keys()) {
     if (!cart.products.some((item) => String(item.product) === product))
@@ -168,16 +162,19 @@ const UpdateCartHelper = async (data: CartRequest, user: UserAuthentication): Pr
   if (checked.length > 0) await CheckStock(checked)
 
   for (const [product, quantity] of wanted) {
-    const exist = cart.products.find((item) => String(item.product) === product)!
-    if (quantity === 0) {
-      cart.products.pull(exist._id)
-    } else {
-      exist.quantity = quantity
-    }
+    const { matchedCount } = await Carts.updateOne(
+      { _id: cart._id, 'products.product': product },
+      quantity === 0
+        ? { $pull: { products: { product } } }
+        : { $set: { 'products.$.quantity': quantity } }
+    )
+    if (matchedCount === 0) throw new ErrorResponse(404, 'PRODUCT NOT EXIST')
   }
-  await cart.save()
 
-  return cart
+  const updated = await Carts.findById(cart._id)
+  if (!updated) throw new ErrorResponse(500, 'FAILED TO UPDATE CART')
+
+  return updated
 }
 
 export { AddItemHelper, GetCartHelper, UpdateCartHelper }

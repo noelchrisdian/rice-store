@@ -15,7 +15,7 @@ type AdminUser = Omit<User, 'password'> & { _id: Types.ObjectId }
 
 type AdminOrder = Omit<Order, 'user'> & {
   _id: Types.ObjectId
-  user?: AdminUser
+  user: AdminUser | null
 }
 
 type AdminOrdersResponse = {

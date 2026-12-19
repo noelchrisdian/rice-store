@@ -25,22 +25,19 @@ import { PaginationSchema } from '../../../shared/types/pagination.type.ts'
 import { SendSuccess } from '../../../shared/utils/response.utils.ts'
 import { ValidationInput } from '../../../shared/utils/input_validation.utils.ts'
 
-// Query values that are missing or repeated must not become the text 'undefined'
-const OnlyString = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined
-
 const GetOrders = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { limit, page } = await ValidationInput(PaginationSchema, {
       limit: req.query.limit,
       page: req.query.page
     })
+    const { range, search, status } = req.query
     const result = await GetOrdersHelper(
       limit,
       page,
-      OnlyString(req.query.range),
-      OnlyString(req.query.search),
-      OnlyString(req.query.status)
+      typeof range === 'string' ? range : undefined,
+      typeof search === 'string' ? search : undefined,
+      typeof status === 'string' ? status : undefined
     )
     SendSuccess(res, result, 'Orders fetched successfully')
   } catch (error) {
@@ -87,7 +84,12 @@ const GetUsers = async (req: Request, res: Response, next: NextFunction) => {
       limit: req.query.limit,
       page: req.query.page
     })
-    const result = await GetUsersHelper(limit, page, OnlyString(req.query.search))
+    const { search } = req.query
+    const result = await GetUsersHelper(
+      limit,
+      page,
+      typeof search === 'string' ? search : undefined
+    )
     SendSuccess(res, result, 'Users fetched successfully')
   } catch (error) {
     next(error)

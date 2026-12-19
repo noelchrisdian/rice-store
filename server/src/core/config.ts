@@ -21,5 +21,16 @@ const DB_URL = process.env.DB_URL
 const JWT_SECRET = process.env.JWT_SECRET
 const NODE_ENV = process.env.NODE_ENV
 const PORT = process.env.PORT || 3000
+const CLIENT_ORIGIN =
+  NODE_ENV === 'production' ? 'https://tokoberasad.up.railway.app' : 'http://localhost:5173'
 
-export { AVATAR, CLOUDINARY_CONFIG, DB_URL, JWT_SECRET, MIDTRANS_CONFIG, NODE_ENV, PORT }
+export {
+  AVATAR,
+  CLIENT_ORIGIN,
+  CLOUDINARY_CONFIG,
+  DB_URL,
+  JWT_SECRET,
+  MIDTRANS_CONFIG,
+  NODE_ENV,
+  PORT
+}

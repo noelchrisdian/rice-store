@@ -7,12 +7,12 @@ const loginSchema = z.object({
 })
 
 const registerSchema = z.object({
-    name: z.string().min(5, 'Nama minimal 5 karakter'),
+    name: z.string().min(5, 'Nama minimal 5 karakter').max(255, 'Nama maksimal 255 karakter'),
     phoneNumber: z.e164('Nomor handphone tidak valid'),
     email: z.email('Alamat email tidak valid'),
     password: z.string().min(5, 'Kata sandi minimal 5 karakter'),
     confirmPassword: z.string().min(5, 'Kata sandi minimal 5 karakter'),
-    address: z.string().min(5, 'Alamat minimal 5 karakter')
+    address: z.string().min(5, 'Alamat minimal 5 karakter').max(255, 'Alamat maksimal 255 karakter')
 }).refine((data) => data.password === data.confirmPassword, {
     path: ['confirmPassword'],
     message: 'Kata sandi wajib sama'

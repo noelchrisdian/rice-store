@@ -4,7 +4,7 @@ import midtransClient from 'midtrans-client'
 import mongoose from 'mongoose'
 import utc from 'dayjs/plugin/utc.js'
 
-import type { MidtransCore } from '../../shared/types/midtrans.type.ts'
+import type { MidtransCore, MidtransSnap } from '../../shared/types/midtrans.type.ts'
 import type {
   Order,
   OrderDocument,
@@ -24,24 +24,23 @@ import { OrderModel as Orders } from './order.model.ts'
 
 dayjs.extend(utc)
 
-type OrderEventType = 'CREATED' | 'PAID' | 'CANCELLED' | 'LATE_PAYMENT' | 'PAYMENT_REVERSED'
+type OrderEventType = 'PAID' | 'CANCELLED' | 'LATE_PAYMENT' | 'PAYMENT_REVERSED'
 type MidtransStatus = Record<string, any>
 
 const InitializeMidtransClient = (): MidtransCore => {
-  return new midtransClient.CoreApi({
+  const core = new midtransClient.CoreApi({
     isProduction: false,
     serverKey: MIDTRANS_CONFIG.SERVER_KEY,
     clientKey: MIDTRANS_CONFIG.CLIENT_KEY
   }) as MidtransCore
+  core.httpClient.http_client.defaults.timeout = 10_000
+
+  return core
 }
 
 // *************** GET ORDERS HELPER ***************
-const OrderFilterOptions = (
-  range: string,
-  status: string,
-  user: UserAuthentication
-): Record<string, unknown> => {
-  const filter: Record<string, unknown> = { user: user.id }
+const OrderFilterOptions = (range?: string, status?: string): Record<string, unknown> => {
+  const filter: Record<string, unknown> = {}
   if (status) {
     switch (status) {
       case 'pending':
@@ -61,20 +60,21 @@ const OrderFilterOptions = (
 
   if (range) {
     let startDate
-    const endDate = dayjs().endOf('day').toDate()
+    const today = dayjs().utcOffset(7).startOf('day')
+    const endDate = today.endOf('day').toDate()
 
     switch (range) {
       case 'today':
-        startDate = dayjs().startOf('day').toDate()
+        startDate = today.toDate()
         break
       case '7d':
-        startDate = dayjs().subtract(7, 'day').startOf('day').toDate()
+        startDate = today.subtract(7, 'day').toDate()
         break
       case '30d':
-        startDate = dayjs().subtract(30, 'day').startOf('day').toDate()
+        startDate = today.subtract(30, 'day').toDate()
         break
       case '90d':
-        startDate = dayjs().subtract(90, 'day').startOf('day').toDate()
+        startDate = today.subtract(90, 'day').toDate()
         break
       default:
         break
@@ -181,7 +181,8 @@ const CreateMidtransSnap = async (
     isProduction: false,
     serverKey: MIDTRANS_CONFIG.SERVER_KEY,
     clientKey: MIDTRANS_CONFIG.CLIENT_KEY
-  })
+  }) as MidtransSnap
+  snap.httpClient.http_client.defaults.timeout = 10_000
 
   const clientURL = `${MIDTRANS_CONFIG.CLIENT_URL}/orders/confirmation?order_id=${order._id}`
   const startTime = dayjs().utcOffset(7).format('YYYY-MM-DD HH:mm:ss ZZ')
@@ -268,10 +269,6 @@ const CancelSnapSession = async (token: string): Promise<boolean> => {
   throw UnclearPayment(`snap cancel ${response.status} ${messages.join(', ')}`)
 }
 
-const PaymentSucceeded = (status: MidtransStatus): boolean =>
-  status.transaction_status === 'settlement' ||
-  (status.transaction_status === 'capture' && status.fraud_status === 'accept')
-
 const CloseMidtransPayment = async (
   orderId: string,
   token?: string | null
@@ -290,7 +287,12 @@ const CloseMidtransPayment = async (
     throw UnclearPayment(error)
   }
 
-  if (PaymentSucceeded(status)) return status
+  if (
+    status.transaction_status === 'settlement' ||
+    (status.transaction_status === 'capture' && status.fraud_status === 'accept')
+  ) {
+    return status
+  }
   if (status.transaction_status === 'capture') throw UnclearPayment('capture is under challenge')
   if (['cancel', 'deny', 'expire'].includes(status.transaction_status)) return null
 
@@ -303,13 +305,11 @@ const CloseMidtransPayment = async (
   return null
 }
 
-const EmitOrderEvent = (orderID: unknown, type: OrderEventType): void => {
-  GetIO().to('admin').emit('orders:event', { orderID, type })
-}
-
 const ApplyMidtransStatus = async (status: MidtransStatus): Promise<void> => {
-  const { order_id, transaction_id, transaction_status } = status
-  const paid = PaymentSucceeded(status)
+  const { fraud_status, order_id, transaction_id, transaction_status } = status
+  const paid =
+    transaction_status === 'settlement' ||
+    (transaction_status === 'capture' && fraud_status === 'accept')
 
   const session = await mongoose.startSession()
   try {
@@ -327,7 +327,6 @@ const ApplyMidtransStatus = async (status: MidtransStatus): Promise<void> => {
           order.shipping.status = 'processing'
           event = 'PAID'
         } else if (['cancel', 'expire'].includes(transaction_status)) {
-          // Not for 'deny': Snap lets the customer try again, and the expiry job closes the order
           if (order.reservedStocks.length > 0) await RestoreReservedStocks(order, session)
           order.payment.status = transaction_status
           order.payment.midtransTransactionID = transaction_id
@@ -368,7 +367,7 @@ const ApplyMidtransStatus = async (status: MidtransStatus): Promise<void> => {
       return event
     })
 
-    if (event) EmitOrderEvent(order_id, event)
+    if (event) GetIO().to('admin').emit('orders:event', { orderID: order_id, type: event })
   } finally {
     await session.endSession()
   }
@@ -442,7 +441,6 @@ export {
   CloseMidtransPayment,
   CreateMidtransSnap,
   CreateReservedStocks,
-  EmitOrderEvent,
   GetCart,
   InitializeMidtransClient,
   OrderFilterOptions,

@@ -271,6 +271,35 @@ These were seen while dependencies were read. They are confirmed by reading, wit
 | X-03 | High | `review.controller.js:11`, `admin.controller.js:143` | The old `IdSchema` accepts only `id`. Review creation always fails, and review moderation gets `undefined` for `reviewId`. | Use `ObjectIdSchema` for each parameter. Same change as F-01 |
 | X-04 | High | `admin.controller.js:30-32,80` | `String(undefined)` becomes the text `"undefined"`. With no filters, the admin order query asks for `createdAt >= null` and a user name that contains "undefined", so the list should be empty. The user list has the same search defect. | Apply a filter only when its value is present |
 
+### Server audit of 2026-12-19
+
+Full audit of `server/`. The owner chose what to fix on 2026-12-19. File positions are in the code before the fixes.
+
+| ID | Severity | Location | Defect | Decision |
+| --- | --- | --- | --- | --- |
+| S-01 | Critical | `package.json` | `engine.io` 6.6.9: one anonymous request stops the server. Advisories also in `multer`, `body-parser`, `ws`, `mongoose` and others. | Fixed by updates. Open: 3 advisories in `mongodb` 6.20, which needs `mongoose` 9 |
+| S-02 | High | `auth.controller.ts:18` | The cookie is `sameSite: 'none'`, so another website can send POST requests as the signed-in user. | Fixed: `VerifyOrigin`, and the same check for the admin socket room |
+| S-03 | High | `inventory.schema.ts:7` | A batch with decimal kilograms can block checkout. | Fixed: stock is in whole kilograms only (owner) |
+| S-04 | High | `cart.helper.ts:170` | A cart change during checkout can leave a line without a product. | Fixed: update the line by product |
+| S-05 | High | `order.helper.ts:227` | A Midtrans call without an answer stops the expiry job. | Fixed: 10-second timeout |
+| S-06 | Potential | `auth.controller.ts:15` | The client and the API are different sites (`up.railway.app` is on the Public Suffix List), so Safari can block the cookie. | Accepted, open: needs one custom domain for both |
+| S-07 | Potential | `order.utils.ts:329` | `cancel` or `expire` of an old payment attempt closes an order that can still be paid. | Skipped by the owner. No change |
+| S-08 | Potential | `admin.dashboard.helper.ts:15` | Days follow the server's time zone. | Fixed: days follow WIB, and income counts on the day of payment (owner) |
+| S-09 | Medium | `order.helper.ts:193` | A successful cancellation gives a 400 if the webhook arrives first. | Fixed |
+| S-10 | Medium | `order.helper.ts:168` | Anyone can make the server call Midtrans through the webhook. An empty body gives a 500. | Fixed: the signature is checked first |
+| S-11 | Medium | `admin.utils.ts:52` | The admin order list loads the customer of every order. | Fixed |
+| S-12 | Medium | `auth.helper.ts:57`, `inventory.helper.ts:53` | Simultaneous requests give a 500. | Fixed: E11000 gives a 400, and the transactions retry |
+| S-13 | Medium | `user.schema.ts:10` | One email can have two accounts with different letter case. | Fixed: emails are saved in lower case |
+| S-14 | Medium | `auth.helper.ts:91` and 5 others | A failed image cleanup hides the real error. | Fixed: each delete call logs its own failure |
+| S-15 | Potential | `user.schema.ts:8` | A name or address above 255 characters is above the Midtrans limit. | Fixed: maximum 255 |
+| S-16 | Medium | `auth.helper.ts:127` | A password change does not ask for the current password, and old sessions stay valid up to 6 hours. | Moved to the next development plan (owner) |
+| S-17 | Medium | `package.json:7` | The repository has no tests. | Not selected |
+| S-18 | Low | `review.model.ts` | No index for reviews by product. | Fixed |
+| S-19 | Low | `admin.utils.ts`, `order.utils.ts` | The order filter and the rating calculation exist twice. | Fixed |
+| S-20 | Low | `shared/public` | Unused files. | `reset.html` and `invoice.html` stay for planned features (owner). The other items did not change |
+
+Also answered by the owner: no limit on unpaid orders, and no check for a future `receivedAt`, because the admin enters it only when the stock arrives.
+
 ### Style inconsistencies
 
 No effect on behavior: 4-space indentation in `cart.router.ts`; `NOT EXIST` and `NOT FOUND`; English and Indonesian messages; template strings with no values; `Number(Number(x))` in `inventory.controller.ts`; unnecessary `?.` after a null check; the unused type `OrderIdParams`; `GetCart` is the name of both a controller and an order utility; `endSession()` with and without `await`.

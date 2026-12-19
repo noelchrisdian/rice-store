@@ -96,6 +96,7 @@ OrderSchemaModel
   .index({ user: 1, createdAt: -1 })
   .index({ 'payment.status': 1, createdAt: -1 })
   .index({ 'payment.status': 1, 'payment.expiryTime': 1 })
+  .index({ 'payment.status': 1, 'payment.paidAt': 1 })
   .index({ 'shipping.status': 1, createdAt: -1 })
 
 const OrderModel = model('Order', OrderSchemaModel)
