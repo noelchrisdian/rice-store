@@ -32,7 +32,7 @@ const ReviewSection = ({
 							<div className="flex items-center justify-center gap-1 mb-1.5">
 								<Rate
 									disabled
-									defaultValue={Number(analytics?.average || 0)}
+									value={Number(analytics?.average || 0)}
 								/>
 							</div>
 							<p className="text-xs text-muted-foreground">

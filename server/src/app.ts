@@ -1,9 +1,11 @@
 import 'dotenv/config'
+import type { Request, Response } from 'express'
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
 import express, { json, urlencoded } from 'express'
 import { createServer } from 'http'
 
+import type { UserRequest } from './shared/types/user.type.ts'
 import { Authenticated, Authorize } from './shared/middleware/auth.middleware.ts'
 import { ConnectDB } from './core/db.ts'
 import { ErrorHandler } from './shared/middleware/error_handler.middleware.ts'
@@ -12,10 +14,10 @@ import { Limiter } from './shared/middleware/limiter.middleware.ts'
 import { MidtransWebhook } from './api/order/order.controller.ts'
 import { NODE_ENV, PORT } from './core/config.ts'
 import { StartOrderExpiryJob } from './api/order/order.helper.ts'
-import { router as AdminRouter } from './api/users/admin/admin.router.js'
-import { router as AuthRouter } from './api/users/auth/auth.router.js'
-import { router as CustomerRouter } from './api/users/customer/customer.router.js'
-import { router as GlobalRouter } from './api/users/global/global.router.js'
+import { router as AdminRouter } from './api/users/admin/admin.router.ts'
+import { router as AuthRouter } from './api/users/auth/auth.router.ts'
+import { router as CustomerRouter } from './api/users/customer/customer.router.ts'
+import { router as GlobalRouter } from './api/users/global/global.router.ts'
 
 const app = express()
 const port = PORT
@@ -40,13 +42,13 @@ app
   )
 
 app
-  .get('/', (req, res) => {
+  .get('/', (_req: Request, res: Response) => {
     res.send('Welcome to AD Rice Store API')
   })
-  .get('/me', Authenticated, (req, res) => {
+  .get('/me', Authenticated, (req: UserRequest, res: Response) => {
     res.json({
-      id: req.user.id,
-      role: req.user.role
+      id: req.user!.id,
+      role: req.user!.role
     })
   })
 

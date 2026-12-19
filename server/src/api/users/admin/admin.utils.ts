@@ -1,9 +1,15 @@
+import type { PipelineStage } from 'mongoose'
 import dayjs from 'dayjs'
 
+import type { ReviewAnalyticsResponse, ReviewStatistic } from './admin.type.ts'
 import { escape } from '../../../shared/utils/escape_characters.utils.ts'
 
-const AdminOrdersPipeline = (range, search, status) => {
-  const filter = {}
+const AdminOrdersPipeline = (
+  range?: string,
+  search?: string,
+  status?: string
+): PipelineStage[] => {
+  const filter: Record<string, unknown> = {}
   if (status) {
     switch (status) {
       case 'pending':
@@ -21,7 +27,7 @@ const AdminOrdersPipeline = (range, search, status) => {
     }
   }
 
-  if (range && range !== '') {
+  if (range) {
     let startDate
     const endDate = dayjs().endOf('day').toDate()
 
@@ -37,9 +43,6 @@ const AdminOrdersPipeline = (range, search, status) => {
         break
       case '90d':
         startDate = dayjs().subtract(90, 'day').startOf('day').toDate()
-        break
-      default:
-        startDate = null
         break
     }
 
@@ -64,26 +67,17 @@ const AdminOrdersPipeline = (range, search, status) => {
   ]
 }
 
-const ReviewAnalytics = (statistic) => {
-  return statistic.length > 0
-    ? {
-        average: statistic[0].average.toFixed(1),
-        total: statistic[0].total,
-        star5: statistic[0].star5,
-        star4: statistic[0].star4,
-        star3: statistic[0].star3,
-        star2: statistic[0].star2,
-        star1: statistic[0].star1
-      }
-    : {
-        average: 0,
-        total: 0,
-        star5: 0,
-        star4: 0,
-        star3: 0,
-        star2: 0,
-        star1: 0
-      }
+const ReviewAnalytics = (statistics: ReviewStatistic[]): ReviewAnalyticsResponse => {
+  const [statistic] = statistics
+  return {
+    average: statistic?.average.toFixed(1) ?? 0,
+    total: statistic?.total ?? 0,
+    star5: statistic?.star5 ?? 0,
+    star4: statistic?.star4 ?? 0,
+    star3: statistic?.star3 ?? 0,
+    star2: statistic?.star2 ?? 0,
+    star1: statistic?.star1 ?? 0
+  }
 }
 
 export { AdminOrdersPipeline, ReviewAnalytics }

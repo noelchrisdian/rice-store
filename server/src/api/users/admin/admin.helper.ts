@@ -1,7 +1,22 @@
 import mongoose from 'mongoose'
 import { v2 as cloudinary } from 'cloudinary'
+import type { UploadApiResponse } from 'cloudinary'
 
-import { AdminOrdersPipeline, ReviewAnalytics } from './admin.utils.js'
+import type {
+  AdminOrder,
+  AdminOrdersResponse,
+  AdminReview,
+  AdminReviewReferences,
+  AdminReviewsResponse,
+  AdminUser,
+  AdminUsersResponse,
+  OrderDeliveredRequest,
+  OrderShippedRequest,
+  ReviewStatistic
+} from './admin.type.ts'
+import type { OrderDetail, OrderDocument, OrderPopulatedDetail } from '../../order/order.type.ts'
+import type { UserAuthentication } from '../../../shared/types/user.type.ts'
+import { AdminOrdersPipeline, ReviewAnalytics } from './admin.utils.ts'
 import { cloudinaryUploader } from '../../../shared/service/multer.service.ts'
 import { ErrorResponse } from '../../../shared/error/error_response.ts'
 import { escape } from '../../../shared/utils/escape_characters.utils.ts'
@@ -10,18 +25,24 @@ import { ProductModel as Products } from '../../product/product.model.ts'
 import { ReviewModel as Reviews } from '../../review/review.model.ts'
 import { UserModel as Users } from '../user.model.ts'
 
-const GetOrdersHelper = async ({ limit, page, range, search, status }) => {
+const GetOrdersHelper = async (
+  limit: number,
+  page: number,
+  range?: string,
+  search?: string,
+  status?: string
+): Promise<AdminOrdersResponse> => {
   const skip = (page - 1) * limit
   const pipeline = AdminOrdersPipeline(range, search, status)
 
   const [orders, totalAggregate] = await Promise.all([
-    Orders.aggregate([
+    Orders.aggregate<AdminOrder>([
       ...pipeline,
       { $sort: { createdAt: -1 } },
       { $skip: skip },
       { $limit: limit }
     ]),
-    Orders.aggregate([...pipeline, { $count: 'total' }])
+    Orders.aggregate<{ total: number }>([...pipeline, { $count: 'total' }])
   ])
 
   const total = totalAggregate[0]?.total || 0
@@ -37,33 +58,40 @@ const GetOrdersHelper = async ({ limit, page, range, search, status }) => {
   }
 }
 
-const FindOrderHelper = async (id) => {
+const FindOrderHelper = async (id: string): Promise<OrderDetail> => {
   const order = await Orders.findById(id)
-    .populate('products.product', 'name image weightPerUnit')
-    .populate('user', 'name phoneNumber email address')
+    .populate<Pick<OrderPopulatedDetail, 'products'>>(
+      'products.product',
+      'name image weightPerUnit'
+    )
+    .populate<Pick<OrderPopulatedDetail, 'user'>>('user', 'name phoneNumber email address')
     .lean()
   if (!order) throw new ErrorResponse(404, `ORDER NOT EXIST`)
 
   return order
 }
 
-const GetReviewsHelper = async ({ id, limit, page }) => {
-  const product = await Products.findById(id)
+const GetReviewsHelper = async (
+  limit: number,
+  page: number,
+  productId: string
+): Promise<AdminReviewsResponse> => {
+  const product = await Products.findById(productId)
   if (!product) throw new ErrorResponse(404, `PRODUCT NOT EXIST`)
 
   const skip = (page - 1) * limit
 
   const [reviews, total, statistic] = await Promise.all([
-    Reviews.find({ product: id })
+    Reviews.find({ product: productId })
       .select('user rating comment createdAt deleted')
       .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 })
-      .populate('user', 'name avatar')
+      .populate<Pick<AdminReviewsResponse['reviews'][number], 'user'>>('user', 'name avatar')
       .lean(),
-    Reviews.countDocuments({ product: id }),
-    Reviews.aggregate([
-      { $match: { product: new mongoose.Types.ObjectId(id) } },
+    Reviews.countDocuments({ product: productId }),
+    Reviews.aggregate<ReviewStatistic>([
+      { $match: { product: new mongoose.Types.ObjectId(productId), deleted: false } },
       {
         $group: {
           _id: null,
@@ -94,10 +122,13 @@ const GetReviewsHelper = async ({ id, limit, page }) => {
   }
 }
 
-const GetUsersHelper = async ({ limit, page, search }) => {
+const GetUsersHelper = async (
+  limit: number,
+  page: number,
+  search?: string
+): Promise<AdminUsersResponse> => {
   const skip = (page - 1) * limit
-  const filter = {}
-  filter.role = 'customer'
+  const filter: Record<string, unknown> = { role: 'customer' }
 
   if (search) {
     const keyword = escape(search.trim())
@@ -130,16 +161,20 @@ const GetUsersHelper = async ({ limit, page, search }) => {
   }
 }
 
-const FindUserHelper = async ({ reqUser }) => {
+const FindUserHelper = async (reqUser: UserAuthentication): Promise<AdminUser> => {
   const user = await Users.findById(reqUser.id).select('-password').lean()
   if (!user) throw new ErrorResponse(404, `USER NOT EXIST`)
 
   return user
 }
 
-const UpdateOrderShippedHelper = async ({ data, file, id }) => {
+const UpdateOrderShippedHelper = async (
+  data: OrderShippedRequest,
+  id: string,
+  file?: Express.Multer.File
+): Promise<OrderDocument> => {
   if (!file) throw new ErrorResponse(400, 'IMAGE IS REQUIRED')
-  let uploadImage
+  let uploadImage: UploadApiResponse | undefined
 
   try {
     const order = await Orders.findById(id)
@@ -178,15 +213,18 @@ const UpdateOrderShippedHelper = async ({ data, file, id }) => {
   }
 }
 
-const UpdateOrderShippedInfoHelper = async ({ data, id }) => {
+const UpdateOrderShippedInfoHelper = async (
+  data: OrderShippedRequest,
+  id: string
+): Promise<OrderDocument> => {
   const order = await Orders.findById(id)
   if (!order) throw new ErrorResponse(404, `ORDER NOT EXIST`)
 
-  if (order.shipping.status !== 'shipped') {
+  if (order.shipping?.status !== 'shipped') {
     throw new ErrorResponse(400, 'SHIPPING INFO CAN ONLY BE EDITED FOR SHIPPED ORDERS')
   }
 
-  return await Orders.findOneAndUpdate(
+  const updated = await Orders.findOneAndUpdate(
     { _id: id },
     {
       $set: {
@@ -198,11 +236,18 @@ const UpdateOrderShippedInfoHelper = async ({ data, id }) => {
     },
     { new: true }
   )
+  if (!updated) throw new ErrorResponse(404, `ORDER NOT EXIST`)
+
+  return updated
 }
 
-const UpdateOrderDeliveredHelper = async ({ data, file, id }) => {
+const UpdateOrderDeliveredHelper = async (
+  data: OrderDeliveredRequest,
+  id: string,
+  file?: Express.Multer.File
+): Promise<OrderDocument> => {
   if (!file) throw new ErrorResponse(400, 'IMAGE IS REQUIRED')
-  let uploadImage
+  let uploadImage: UploadApiResponse | undefined
 
   try {
     const order = await Orders.findById(id)
@@ -229,8 +274,12 @@ const UpdateOrderDeliveredHelper = async ({ data, file, id }) => {
       { new: true }
     )
 
-    if (updated && oldPublicID) {
-      await cloudinary.uploader.destroy(oldPublicID)
+    if (!updated) throw new ErrorResponse(404, `ORDER NOT EXIST`)
+
+    if (oldPublicID) {
+      await cloudinary.uploader
+        .destroy(oldPublicID)
+        .catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))
     }
 
     return updated
@@ -242,14 +291,17 @@ const UpdateOrderDeliveredHelper = async ({ data, file, id }) => {
   }
 }
 
-const UpdateReviewStatusHelper = async ({ reviewId }) => {
+const UpdateReviewStatusHelper = async (
+  reviewId: string,
+  productId: string
+): Promise<AdminReview> => {
   const review = await Reviews.findOneAndUpdate(
-    { _id: reviewId },
+    { _id: reviewId, product: productId },
     [{ $set: { deleted: { $not: '$deleted' } } }],
     { new: true }
   )
-    .populate('product', 'name')
-    .populate('user', 'name')
+    .populate<Pick<AdminReviewReferences, 'product'>>('product', 'name')
+    .populate<Pick<AdminReviewReferences, 'user'>>('user', 'name')
   if (!review) throw new ErrorResponse(404, `Review doesn't exist`)
 
   return review

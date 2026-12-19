@@ -5,9 +5,9 @@ import {
   GetGlobalProducts,
   GetGlobalProductReviews,
   GetGlobalReviews
-} from './global.controller.js'
+} from './global.controller.ts'
 
-const router = Router()
+const router: Router = Router()
 
 router
   .get('/products', GetGlobalProducts)

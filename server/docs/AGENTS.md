@@ -14,7 +14,7 @@ Labels in this guide:
 
 ## Project state
 
-The server is in a migration from JavaScript to TypeScript. `cart`, `inventory`, `order`, `product`, `review`, `user.model` and `shared/` are `.ts`. The rest of `users` is still `.js`; it is not a style reference.
+The migration to TypeScript is complete. All files in `src` are `.ts`; write new files in TypeScript.
 
 When you migrate a module:
 
@@ -46,7 +46,7 @@ When you migrate a module:
 - **Rule**: controllers use `Get<Plural>`, `Find<Singular>`, `Create…`, `Update…`, and domain verbs such as `CancelOrder`. The helper has the same name plus `Helper`.
 - **Rule**: the Mongoose schema is `<Name>SchemaModel`, the model is `<Name>Model`, the Zod schema is `<Name>Schema`. Import a model with a plural alias: `import { OrderModel as Orders } from './order.model.ts'`.
 - **Rule**: use one `export { … }` block at the end of the file, and `export type { … }` for types. No default exports and no inline exports.
-- **Rule**: relative imports include the real extension (`.ts` or `.js`). Node runs the TypeScript directly; there is no build step. Use only erasable TypeScript syntax (no `enum`, no parameter properties).
+- **Rule**: relative imports include the real extension (`.ts`). Node runs the TypeScript directly; there is no build step. Use only erasable TypeScript syntax (no `enum`, no parameter properties).
 - **Rule**: import order is packages, blank line, then local files.
 - **Varies**: in the local group, put `import type` lines first, then value imports sorted by the first imported name. Use `import type` when all the imported names are types.
 - **Varies**: formatting. Use 2 spaces, single quotes, no semicolons, no trailing commas, lines up to 100 characters. `cart.router.ts` uses 4 spaces; do not copy it. The server has no formatter configuration.
@@ -59,7 +59,7 @@ Call direction: router → controller → helper → utils / models.
 
 **Rule**: `const router: Router = Router()`, one chained call for all routes, `export { router }`. The parent imports it with an alias: `import { router as CartRouter }`.
 
-Authentication is applied where the router is mounted, not in the module router. `app.js` applies `Authenticated` and `Authorize(role)` to `/admin` and `/customers`. Mount a new protected router under one of these. Put only route-specific middleware, such as `CartLimiter`, in the module router.
+Authentication is applied where the router is mounted, not in the module router. `app.ts` applies `Authenticated` and `Authorize(role)` to `/admin` and `/customers`. Mount a new protected router under one of these. Put only route-specific middleware, such as `CartLimiter`, in the module router.
 
 ### Controller
 
@@ -160,6 +160,10 @@ try {
 - `Product.stock` needs `.populate('inventories', 'remaining expiredAt')`. Without `expiredAt` it is 0.
 - **Accepted** (ADR-007): `AddItem` must reject a quantity above the stock. Check the quantity already in the cart plus the added quantity. Use `CheckStock` in `cart.helper.ts`.
 - The cart checks are an early warning. The reservation in `CreateOrder` is the final check.
+
+### Reviews
+
+- **Rule** (owner, 2026-12-19): a hidden review (`deleted: true`) does not count in any rating or star count. The admin list still shows it, so `meta.total` includes it.
 
 ### Order data
 

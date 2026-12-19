@@ -13,11 +13,11 @@ import {
   UpdateDelivered,
   UpdateShipped,
   UpdateShippedInfo
-} from './admin.controller.js'
+} from './admin.controller.ts'
 import { router as ProductRouter } from '../../product/product.router.ts'
 import { upload } from '../../../shared/service/multer.service.ts'
 
-const router = Router()
+const router: Router = Router()
 
 router
   .get('/orders', GetOrders)

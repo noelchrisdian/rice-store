@@ -7,7 +7,7 @@ import {
   GetProducts,
   UpdateProduct
 } from './product.controller.ts'
-import { GetReviews, UpdateReviewStatus } from '../users/admin/admin.controller.js'
+import { GetReviews, UpdateReviewStatus } from '../users/admin/admin.controller.ts'
 import { router as InventoryRouter } from '../inventory/inventory.router.ts'
 import { upload } from '../../shared/service/multer.service.ts'
 

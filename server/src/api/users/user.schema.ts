@@ -1,24 +1,22 @@
 import { z } from 'zod'
 
-const emailSchema = z.email()
 const phoneNumberSchema = z.e164()
 const passwordSchema = z.string().min(5, 'Password must be at least 5 characters long')
-const confirmPasswordSchema = z.string().min(5, 'Password must be at least 5 characters long')
 
 const UserSchema = z
   .object({
     name: z.string().min(5, 'Name must be at least 5 characters long'),
     phoneNumber: phoneNumberSchema,
-    email: emailSchema,
+    email: z.email(),
     password: passwordSchema,
-    confirmPassword: confirmPasswordSchema,
+    confirmPassword: passwordSchema,
     address: z.string().min(5, 'Address must be at least 5 characters long')
   })
   .strict()
 
 const UpdateUserSchema = UserSchema.extend({
   password: passwordSchema.optional(),
-  confirmPassword: confirmPasswordSchema.optional()
+  confirmPassword: passwordSchema.optional()
 })
 
 const SignInSchema = z

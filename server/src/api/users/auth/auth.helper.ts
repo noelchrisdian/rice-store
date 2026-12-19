@@ -1,14 +1,22 @@
 import jwt from 'jsonwebtoken'
 import { compare, genSalt, hash } from 'bcrypt'
 import { v2 as cloudinary } from 'cloudinary'
+import type { UploadApiResponse } from 'cloudinary'
 
-import { AVATAR } from '../../../core/config.ts'
+import type {
+  SignInRequest,
+  SignInResponse,
+  SignUpRequest,
+  UpdateUserRequest,
+  UserDocument
+} from '../user.type.ts'
+import type { UserAuthentication } from '../../../shared/types/user.type.ts'
+import { AVATAR, JWT_SECRET } from '../../../core/config.ts'
 import { cloudinaryUploader } from '../../../shared/service/multer.service.ts'
 import { ErrorResponse } from '../../../shared/error/error_response.ts'
-import { JWT_SECRET } from '../../../core/config.ts'
-import { UserModel as Users } from '../../users/user.model.ts'
+import { UserModel as Users } from '../user.model.ts'
 
-const SignInHelper = async ({ data }) => {
+const SignInHelper = async (data: SignInRequest): Promise<SignInResponse> => {
   const { phoneNumber, password } = data
   if (!phoneNumber || !password) {
     throw new ErrorResponse(400, 'PLEASE PROVIDE PHONE NUMBER AND PASSWORD')
@@ -29,7 +37,7 @@ const SignInHelper = async ({ data }) => {
       id: user._id,
       role: user.role
     },
-    JWT_SECRET,
+    JWT_SECRET!,
     { expiresIn: '6h' }
   )
 
@@ -39,8 +47,11 @@ const SignInHelper = async ({ data }) => {
   }
 }
 
-const SignUpHelper = async ({ data, file }) => {
-  let uploadImage
+const SignUpHelper = async (
+  data: SignUpRequest,
+  file?: Express.Multer.File
+): Promise<UserDocument> => {
+  let uploadImage: UploadApiResponse | undefined
 
   try {
     const check = await Users.findOne({
@@ -64,7 +75,7 @@ const SignUpHelper = async ({ data, file }) => {
       uploadImage = await cloudinaryUploader(file.buffer, 'avatar')
     }
 
-    return Users.create({
+    return await Users.create({
       name: data.name,
       phoneNumber: data.phoneNumber,
       email: data.email,
@@ -84,8 +95,12 @@ const SignUpHelper = async ({ data, file }) => {
   }
 }
 
-const UpdateUserHelper = async ({ data, file, reqUser }) => {
-  let uploadImage
+const UpdateUserHelper = async (
+  data: UpdateUserRequest,
+  reqUser: UserAuthentication,
+  file?: Express.Multer.File
+): Promise<UserDocument> => {
+  let uploadImage: UploadApiResponse | undefined
 
   try {
     const user = await Users.findOne({ _id: reqUser.id })
@@ -110,7 +125,8 @@ const UpdateUserHelper = async ({ data, file, reqUser }) => {
     if (data.address) user.address = data.address
 
     if (data.password || data.confirmPassword) {
-      if (data.password !== data.confirmPassword) throw new ErrorResponse(400, `PASSWORD NOT MATCH`)
+      if (!data.password || data.password !== data.confirmPassword)
+        throw new ErrorResponse(400, `PASSWORD NOT MATCH`)
 
       user.password = await hash(data.password, await genSalt(12))
     }
@@ -118,13 +134,17 @@ const UpdateUserHelper = async ({ data, file, reqUser }) => {
     const oldPublicID = user.avatar?.imagePublicID
     if (file) {
       uploadImage = await cloudinaryUploader(file.buffer, 'avatar')
-      user.avatar.imageURL = uploadImage.secure_url
-      user.avatar.imagePublicID = uploadImage.public_id
+      user.avatar = {
+        imageURL: uploadImage.secure_url,
+        imagePublicID: uploadImage.public_id
+      }
     }
 
     await user.save()
     if (file && oldPublicID && oldPublicID !== AVATAR.DEFAULT_PUBLIC_ID) {
-      await cloudinary.uploader.destroy(oldPublicID)
+      await cloudinary.uploader
+        .destroy(oldPublicID)
+        .catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))
     }
 
     return user

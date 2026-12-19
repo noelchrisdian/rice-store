@@ -1,15 +1,16 @@
-import { StatusCodes } from 'http-status-codes'
+import type { NextFunction, Request, Response } from 'express'
 
+import type { UserRequest } from '../../../shared/types/user.type.ts'
 import { NODE_ENV } from '../../../core/config.ts'
 import { SendSuccess } from '../../../shared/utils/response.utils.ts'
-import { SignInHelper, SignUpHelper, UpdateUserHelper } from './auth.helper.js'
-import { SignInSchema, UpdateUserSchema, UserSchema } from '../user.schema.js'
+import { SignInHelper, SignUpHelper, UpdateUserHelper } from './auth.helper.ts'
+import { SignInSchema, UpdateUserSchema, UserSchema } from '../user.schema.ts'
 import { ValidationInput } from '../../../shared/utils/input_validation.utils.ts'
 
-const SignIn = async (req, res, next) => {
+const SignIn = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const data = await ValidationInput(SignInSchema, req.body)
-    const { token, user } = await SignInHelper({ data })
+    const { token, user } = await SignInHelper(data)
 
     res.cookie('token', token, {
       httpOnly: true,
@@ -24,7 +25,7 @@ const SignIn = async (req, res, next) => {
         name: user.name,
         role: user.role,
         avatar: {
-          imageURL: user.avatar.imageURL
+          imageURL: user.avatar?.imageURL
         }
       },
       'Sign in successful'
@@ -34,7 +35,7 @@ const SignIn = async (req, res, next) => {
   }
 }
 
-const SignOut = async (req, res) => {
+const SignOut = async (_req: Request, res: Response) => {
   res.clearCookie('token', {
     httpOnly: true,
     secure: NODE_ENV === 'production',
@@ -44,27 +45,20 @@ const SignOut = async (req, res) => {
   SendSuccess(res, {}, 'Sign out successful')
 }
 
-const SignUp = async (req, res, next) => {
+const SignUp = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const data = await ValidationInput(UserSchema, req.body)
-    const user = await SignUpHelper({
-      data,
-      file: req.file
-    })
-    SendSuccess(res, user, 'Sign up successful', StatusCodes.CREATED)
+    const user = await SignUpHelper(data, req.file)
+    SendSuccess(res, user, 'Sign up successful', 201)
   } catch (error) {
     next(error)
   }
 }
 
-const UpdateUser = async (req, res, next) => {
+const UpdateUser = async (req: UserRequest, res: Response, next: NextFunction) => {
   try {
     const data = await ValidationInput(UpdateUserSchema, req.body)
-    const user = await UpdateUserHelper({
-      data,
-      file: req.file,
-      reqUser: req.user
-    })
+    const user = await UpdateUserHelper(data, req.user!, req.file)
     SendSuccess(res, user, `User ${user.name} has been updated`)
   } catch (error) {
     next(error)

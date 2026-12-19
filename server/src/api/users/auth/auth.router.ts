@@ -1,11 +1,11 @@
 import { Router } from 'express'
 
 import { Authenticated } from '../../../shared/middleware/auth.middleware.ts'
-import { SignIn, SignOut, SignUp, UpdateUser } from './auth.controller.js'
+import { SignIn, SignOut, SignUp, UpdateUser } from './auth.controller.ts'
 import { SignInLimiter } from '../../../shared/middleware/limiter.middleware.ts'
 import { upload } from '../../../shared/service/multer.service.ts'
 
-const router = Router()
+const router: Router = Router()
 
 router
   .post('/sign-in', SignInLimiter, SignIn)

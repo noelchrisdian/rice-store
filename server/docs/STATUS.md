@@ -13,9 +13,10 @@ Last update: 2026-12-19. Branch: `server-typescript-upgrade`, including uncommit
 | Owner review | Done |
 | Record decisions in `ADR.md` | Done |
 | Update `AGENTS.md` with the accepted decisions | Done |
-| Application code changes | Done and tested locally. Committed, except P-04, P-06 and ADR-009. Not deployed |
+| Application code changes | Done and tested locally. Committed, except the `users` and `app` migration and the image fix. Not deployed |
 | Migrate `product` to TypeScript | Done |
 | Migrate `review` to TypeScript | Done |
+| Migrate `users` and `app` to TypeScript | Done. The server has no `.js` files |
 
 ## Approved work
 
@@ -50,9 +51,10 @@ Last update: 2026-12-19. Branch: `server-typescript-upgrade`, including uncommit
 
 ## Before the first start with the hosted database
 
-1. Find users with more than one cart and delete the extra carts, or clear the test data. The unique index on `cart.user` cannot build while a user has two carts.
-2. Deploy the server and the client together. The old client sends the text `undefined` as the new password when a user saves a profile without a password.
-3. Start the server. The expiry job runs immediately and then every 5 minutes. It closes all unpaid orders that are older than 24 hours and returns their stock.
+1. Clear the unpaid test orders. Old orders use `payment.expiry_time`, and the expiry job reads `payment.expiryTime`, so it does not find them and their stock stays reserved.
+2. Find users with more than one cart and delete the extra carts, or clear the test data. The unique index on `cart.user` cannot build while a user has two carts.
+3. Deploy the server and the client together. The old client sends the text `undefined` as the new password when a user saves a profile without a password.
+4. Start the server. The expiry job runs immediately and then every 5 minutes. It closes all unpaid orders that are older than 24 hours and returns their stock.
 
 Test users with a plain-text password cannot sign in. Create them again.
 
@@ -64,8 +66,8 @@ Nothing.
 
 | State | Modules |
 | --- | --- |
-| `.ts` | `cart`, `inventory`, `order`, `product`, `review`, `core`, `shared`, `user.model` |
-| `.js` | `users` (except `user.model`), `app.js` |
+| `.ts` | `cart`, `inventory`, `order`, `product`, `review`, `users`, `core`, `shared`, `app` |
+| `.js` | None |
 
 ## Audit coverage
 
@@ -85,6 +87,7 @@ Nothing.
 | Product API, errors, users, admin lists, reviews, socket, repair script, Cloudinary stubbed | 100 of 100 pass |
 | Both suites again after the `review` migration and P-07, without the repair script checks | 76 of 76 and 105 of 105 pass |
 | Both suites after P-04, P-06 and ADR-009 | 88 of 88 and 106 of 106 pass |
+| Both suites and the Midtrans sandbox test after the `users` and `app` migration | 88 of 88, 131 of 131 and the sandbox test pass |
 | Full application with the real Midtrans sandbox: checkout, cancel, cancel after a payment method is chosen, expiry | Pass |
 
 All tests used a temporary local MongoDB replica set. The test scripts are not in the repository.
@@ -97,4 +100,4 @@ All tests used a temporary local MongoDB replica set. The test scripts are not i
 
 ### Type check baseline
 
-0 errors. `allowJs` is on in `tsconfig.json`, so that imports of `.js` modules have types. Remove it after the migration.
+0 errors.

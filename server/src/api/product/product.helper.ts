@@ -84,7 +84,9 @@ const UpdateProductHelper = async (
     if (!updated) throw new ErrorResponse(404, 'PRODUCT NOT EXIST')
 
     if (file && product.image?.imagePublicID) {
-      await cloudinary.uploader.destroy(product.image.imagePublicID)
+      await cloudinary.uploader
+        .destroy(product.image.imagePublicID)
+        .catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))
     }
 
     return updated
