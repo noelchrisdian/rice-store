@@ -49,7 +49,7 @@ const AddInventoryForm = () => {
 		} catch (error) {
 			toast.error(
 				`${
-					error?.response?.data?.message === `Product doesn't exist`
+					error?.response?.status === 404
 						? "Produk tidak ditemukan"
 						: "Terjadi kesalahan di sistem"
 				}`

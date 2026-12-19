@@ -1,7 +1,7 @@
 import dayjs from 'dayjs'
-import { OrderModel as Orders } from '../../order/order.model.js'
-import { ProductModel as Products } from '../../product/product.model.js'
-import { UserModel as Users } from '../user.model.js'
+import { OrderModel as Orders } from '../../order/order.model.ts'
+import { ProductModel as Products } from '../../product/product.model.ts'
+import { UserModel as Users } from '../user.model.ts'
 
 const GetTodayOrdersHelper = async () => {
   const start = dayjs().startOf('day').toDate()
@@ -38,7 +38,10 @@ const GetRecentOrdersHelper = async () => {
 }
 
 const GetRecentProductsHelper = async () => {
-  return await Products.find().sort({ createdAt: -1 }).populate('inventories', 'remaining').limit(3)
+  return await Products.find()
+    .sort({ createdAt: -1 })
+    .populate('inventories', 'remaining expiredAt')
+    .limit(3)
 }
 
 const GetRecentUsersHelper = async () => {

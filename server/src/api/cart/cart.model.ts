@@ -1,20 +1,12 @@
-import mongoose, { model, Schema, Types } from 'mongoose'
+import { model, Schema } from 'mongoose'
 
-interface CartInterface {
-  user: Types.ObjectId
-  products: {
-    product: Types.ObjectId
-    quantity: number
-    addedAt: Date
-  }[]
-}
-
-const cartSchema = new Schema(
+const CartSchemaModel = new Schema(
   {
     user: {
       type: Schema.Types.ObjectId,
       ref: 'User',
-      required: true
+      required: true,
+      unique: true
     },
     products: [
       {
@@ -38,7 +30,6 @@ const cartSchema = new Schema(
   { timestamps: true }
 )
 
-const CartModel = model<CartInterface>('Cart', cartSchema)
+const CartModel = model('Cart', CartSchemaModel)
 
-export type { CartInterface }
-export { CartModel }
+export { CartModel, CartSchemaModel }

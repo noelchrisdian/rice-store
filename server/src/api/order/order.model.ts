@@ -1,0 +1,96 @@
+import { model, Schema } from 'mongoose'
+
+const OrderSchemaModel = new Schema(
+  {
+    user: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true
+    },
+    products: [
+      {
+        product: {
+          type: Schema.Types.ObjectId,
+          ref: 'Product',
+          required: true
+        },
+        quantity: {
+          type: Number,
+          required: true,
+          min: 1
+        },
+        // Purchase-time snapshot (ADR-005); missing on orders made before it
+        name: String,
+        price: Number,
+        weightPerUnit: Number,
+        reviewed: {
+          type: Boolean,
+          default: false
+        }
+      }
+    ],
+    reservedStocks: [
+      {
+        inventory: {
+          type: Schema.Types.ObjectId,
+          ref: 'Inventory',
+          required: true
+        },
+        quantity: {
+          type: Number,
+          required: true,
+          min: 1
+        }
+      }
+    ],
+    totalPrice: {
+      type: Number,
+      required: true
+    },
+    payment: {
+      method: {
+        type: String,
+        enum: ['midtrans'],
+        default: 'midtrans'
+      },
+      status: {
+        type: String,
+        enum: ['pending', 'settlement', 'deny', 'cancel', 'expire', 'failure', 'capture'],
+        default: 'pending'
+      },
+      paidAt: Date,
+      latePaymentAt: Date,
+      expiry_time: Date,
+      midtransOrderID: String,
+      midtransTransactionID: String
+    },
+    shipping: {
+      status: {
+        type: String,
+        enum: ['cancelled', 'processing', 'shipped', 'delivered', 'pending'],
+        default: 'pending'
+      },
+      courier: String,
+      fee: Number,
+      trackingNumber: String,
+      shippedAt: Date,
+      deliveredAt: Date,
+      proofImage: {
+        imageURL: String,
+        imagePublicID: String
+      }
+    }
+  },
+  { timestamps: true }
+)
+
+OrderSchemaModel
+  .index({ user: 1, createdAt: -1 })
+  .index({ 'payment.status': 1, createdAt: -1 })
+  .index({ 'payment.status': 1, 'payment.expiry_time': 1 })
+  .index({ 'shipping.status': 1, createdAt: -1 })
+
+const OrderModel = model('Order', OrderSchemaModel)
+
+export { OrderModel, OrderSchemaModel }

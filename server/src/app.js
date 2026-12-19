@@ -4,13 +4,14 @@ import cors from 'cors'
 import express, { json, urlencoded } from 'express'
 import { createServer } from 'http'
 
-import { Authenticated, Authorize } from './shared/middleware/auth.middleware.js'
+import { Authenticated, Authorize } from './shared/middleware/auth.middleware.ts'
 import { ConnectDB } from './core/db.ts'
-import { ErrorHandler } from './shared/middleware/error_handler.middleware.js'
-import { InitializeWebsocket } from './shared/service/socket_io.service.js'
-import { Limiter } from './shared/middleware/limiter.middleware.js'
-import { MidtransWebhook } from './api/order/order.controller.js'
+import { ErrorHandler } from './shared/middleware/error_handler.middleware.ts'
+import { InitializeWebsocket } from './shared/service/socket_io.service.ts'
+import { Limiter } from './shared/middleware/limiter.middleware.ts'
+import { MidtransWebhook } from './api/order/order.controller.ts'
 import { NODE_ENV, PORT } from './core/config.ts'
+import { StartOrderExpiryJob } from './api/order/order.helper.ts'
 import { router as AdminRouter } from './api/users/admin/admin.router.js'
 import { router as AuthRouter } from './api/users/auth/auth.router.js'
 import { router as CustomerRouter } from './api/users/customer/customer.router.js'
@@ -61,4 +62,5 @@ app
 
 server.listen(port, () => {
   console.log(`Server listening on http://localhost:${port}`)
+  StartOrderExpiryJob()
 })

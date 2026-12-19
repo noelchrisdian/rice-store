@@ -41,7 +41,7 @@ const router = [
 					reviews: reviews.data
 				}
 			} catch (error) {
-				if (error?.response?.data?.message === `Product doesn't exist`)
+				if (error?.response?.status === 404)
 					throw new Response("Not Found", { status: 404 });
 
 				throw error;
@@ -109,7 +109,7 @@ const router = [
 						const order = await findOrder(params.id);
 						return order.data;
 					} catch (error) {
-						if (error?.response?.data?.message === `Order doesn't exist`)
+						if (error?.response?.status === 404)
 							throw new Response("Not Found", { status: 404 });
 
 						throw error;

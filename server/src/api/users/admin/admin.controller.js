@@ -16,20 +16,27 @@ import {
   GetTodayOrdersHelper,
   GetUserStatsHelper
 } from './admin.dashboard.helper.js'
-import { IdSchema } from '../../../shared/utils/id_schema.utils.js'
+import { ObjectIdSchema } from '../../../shared/types/id_schema.type.ts'
 import { OrderDeliveredSchema, OrderShippedSchema } from './admin.order.schema.js'
-import { SendSuccess } from '../../../shared/utils/response.utils.js'
-import { ValidationInput } from '../../../shared/utils/input_validation.utils.js'
+import { PaginationSchema } from '../../../shared/types/pagination.type.ts'
+import { SendSuccess } from '../../../shared/utils/response.utils.ts'
+import { ValidationInput } from '../../../shared/utils/input_validation.utils.ts'
+
+// Query values that are missing or repeated must not become the text 'undefined'
+const OnlyString = (value) => (typeof value === 'string' ? value : undefined)
 
 const GetOrders = async (req, res, next) => {
   try {
-    const { limit, page, range, search, status } = req.query
+    const { limit, page } = await ValidationInput(PaginationSchema, {
+      limit: req.query.limit,
+      page: req.query.page
+    })
     const result = await GetOrdersHelper({
-      limit: parseInt(limit) || 10,
-      page: parseInt(page) || 1,
-      range: String(range),
-      search: String(search),
-      status: String(status)
+      limit,
+      page,
+      range: OnlyString(req.query.range),
+      search: OnlyString(req.query.search),
+      status: OnlyString(req.query.status)
     })
     SendSuccess(res, result, 'Orders fetched successfully')
   } catch (error) {
@@ -48,7 +55,7 @@ const GetTodayOrders = async (req, res, next) => {
 
 const FindOrder = async (req, res, next) => {
   try {
-    const { id } = await ValidationInput(IdSchema, req.params)
+    const id = await ValidationInput(ObjectIdSchema, req.params.id)
     const order = await FindOrderHelper(id)
     SendSuccess(res, order, 'Order fetched successfully')
   } catch (error) {
@@ -58,13 +65,12 @@ const FindOrder = async (req, res, next) => {
 
 const GetReviews = async (req, res, next) => {
   try {
-    const { limit, page } = req.query
-    const { id } = await ValidationInput(IdSchema, req.params)
-    const result = await GetReviewsHelper({
-      id,
-      limit: parseInt(limit) || 10,
-      page: parseInt(page) || 1
+    const id = await ValidationInput(ObjectIdSchema, req.params.id)
+    const { limit, page } = await ValidationInput(PaginationSchema, {
+      limit: req.query.limit,
+      page: req.query.page
     })
+    const result = await GetReviewsHelper({ id, limit, page })
     SendSuccess(res, result, 'Reviews fetched successfully')
   } catch (error) {
     next(error)
@@ -73,12 +79,11 @@ const GetReviews = async (req, res, next) => {
 
 const GetUsers = async (req, res, next) => {
   try {
-    const { limit, page, search } = req.query
-    const result = await GetUsersHelper({
-      limit: parseInt(limit) || 10,
-      page: parseInt(page) || 1,
-      search: String(search)
+    const { limit, page } = await ValidationInput(PaginationSchema, {
+      limit: req.query.limit,
+      page: req.query.page
     })
+    const result = await GetUsersHelper({ limit, page, search: OnlyString(req.query.search) })
     SendSuccess(res, result, 'Users fetched successfully')
   } catch (error) {
     next(error)
@@ -96,7 +101,7 @@ const FindUser = async (req, res, next) => {
 
 const UpdateShipped = async (req, res, next) => {
   try {
-    const { id } = await ValidationInput(IdSchema, req.params)
+    const id = await ValidationInput(ObjectIdSchema, req.params.id)
     const data = await ValidationInput(OrderShippedSchema, req.body)
     const order = await UpdateOrderShippedHelper({
       data,
@@ -111,7 +116,7 @@ const UpdateShipped = async (req, res, next) => {
 
 const UpdateShippedInfo = async (req, res, next) => {
   try {
-    const { id } = await ValidationInput(IdSchema, req.params)
+    const id = await ValidationInput(ObjectIdSchema, req.params.id)
     const data = await ValidationInput(OrderShippedSchema, req.body)
     const order = await UpdateOrderShippedInfoHelper({
       data,
@@ -125,7 +130,7 @@ const UpdateShippedInfo = async (req, res, next) => {
 
 const UpdateDelivered = async (req, res, next) => {
   try {
-    const { id } = await ValidationInput(IdSchema, req.params)
+    const id = await ValidationInput(ObjectIdSchema, req.params.id)
     const data = await ValidationInput(OrderDeliveredSchema, req.body)
     const order = await UpdateOrderDeliveredHelper({
       data,
@@ -140,7 +145,7 @@ const UpdateDelivered = async (req, res, next) => {
 
 const UpdateReviewStatus = async (req, res, next) => {
   try {
-    const { reviewId } = await ValidationInput(IdSchema, req.params)
+    const reviewId = await ValidationInput(ObjectIdSchema, req.params.reviewId)
     const review = await UpdateReviewStatusHelper({ reviewId })
     SendSuccess(
       res,

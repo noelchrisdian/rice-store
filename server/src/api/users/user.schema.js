@@ -16,6 +16,11 @@ const UserSchema = z
   })
   .strict()
 
+const UpdateUserSchema = UserSchema.extend({
+  password: passwordSchema.optional(),
+  confirmPassword: confirmPasswordSchema.optional()
+})
+
 const SignInSchema = z
   .object({
     phoneNumber: phoneNumberSchema,
@@ -23,4 +28,4 @@ const SignInSchema = z
   })
   .strict()
 
-export { UserSchema, SignInSchema }
+export { SignInSchema, UpdateUserSchema, UserSchema }

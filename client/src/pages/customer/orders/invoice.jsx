@@ -83,30 +83,32 @@ const OrderInvoice = ({ role }) => {
 									className="flex items-start gap-3 p-3 bg-muted rounded-xl print:[print-color-adjust:exact] print:[-webkit-print-color-adjust:exact]"
 									key={index}>
 									<img
-										alt={item?.product?.name}
+										alt={item?.name ?? item?.product?.name}
 										src={item?.product?.image?.imageURL}
 										className="size-16 rounded-lg object-cover bg-background shrink-0"
 									/>
 									<div className="flex-1 min-w-0">
 										<h4 className="font-semibold text-sm text-foreground mb-1">
-											{item?.product?.name}
+											{item?.name ?? item?.product?.name}
 										</h4>
 										<p className="text-xs text-muted-foreground mb-2">
-											{item?.product?.weightPerUnit} kg
+											{item?.weightPerUnit ?? item?.product?.weightPerUnit} kg
 										</p>
 										<div className="flex items-center justify-between">
 											<div className="flex items-center gap-3 text-xs text-muted-foreground">
 												<span>{item?.quantity}</span>
-												<span>×</span>
-												<span>
-													{handleCurrency(item?.product?.price)}
-												</span>
-											</div>
-											<p className="font-semibold text-foreground">
-												{handleCurrency(
-													item?.quantity * item?.product?.price,
+												{item?.price != null && (
+													<>
+														<span>×</span>
+														<span>{handleCurrency(item.price)}</span>
+													</>
 												)}
-											</p>
+											</div>
+											{item?.price != null && (
+												<p className="font-semibold text-foreground">
+													{handleCurrency(item.quantity * item.price)}
+												</p>
+											)}
 										</div>
 									</div>
 								</div>

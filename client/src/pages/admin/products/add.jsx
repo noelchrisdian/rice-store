@@ -63,9 +63,9 @@ const AddProductForm = () => {
 		} catch (error) {
 			toast.error(
 				`${
-					error?.response?.data?.message === "Product existed"
+					error?.response?.data?.message === "PRODUCT EXISTED"
 						? "Produk sudah terdaftar"
-						: error?.response?.data?.message === "Image is required"
+						: error?.response?.data?.message === "IMAGE IS REQUIRED"
 						? "Gambar produk wajib diunggah"
 						: "Terjadi kesalahan di sistem"
 				}`

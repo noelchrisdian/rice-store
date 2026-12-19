@@ -11,7 +11,7 @@ const ItemSection = ({ order }) => {
 				{order?.products.map((product) => (
 					<div
 						className="flex items-center gap-3 pb-4 border-b border-border last:border-b-0"
-						key={product?.product?._id}>
+						key={product?._id}>
 						<Image
 							src={product?.product?.image?.imageURL}
 							height={85}
@@ -20,17 +20,18 @@ const ItemSection = ({ order }) => {
 						/>
 						<div className="flex-1 min-w-0">
 							<p className="font-semibold text-sm text-foreground">
-								{product?.product?.name}
+								{product?.name ?? product?.product?.name}
 							</p>
 							<div className="text-xs text-muted-foreground mt-1">
-								{product?.quantity} x{" "}
-								{handleCurrency(product?.product?.price)}
+								{product?.quantity}
+								{product?.price != null &&
+									` x ${handleCurrency(product.price)}`}
 							</div>
-							<p className="font-semibold text-foreground mt-2">
-								{handleCurrency(
-									product?.product?.price * product?.quantity
-								)}
-							</p>
+							{product?.price != null && (
+								<p className="font-semibold text-foreground mt-2">
+									{handleCurrency(product.price * product.quantity)}
+								</p>
+							)}
 						</div>
 					</div>
 				))}

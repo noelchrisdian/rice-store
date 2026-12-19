@@ -2,28 +2,26 @@ import jwt from 'jsonwebtoken'
 import { compare, genSalt, hash } from 'bcrypt'
 import { v2 as cloudinary } from 'cloudinary'
 
-import { AVATAR } from '../../../core/config.js'
-import { BadRequest } from '../../../shared/error/bad_request.error.js'
-import { cloudinaryUploader } from '../../../shared/service/multer.service.js'
-import { JWT_SECRET } from '../../../core/config.js'
-import { NotFound } from '../../../shared/error/not_found.error.js'
-import { Unauthorized } from '../../../shared/error/unauthorized.error.js'
-import { UserModel as Users } from '../../users/user.model.js'
+import { AVATAR } from '../../../core/config.ts'
+import { cloudinaryUploader } from '../../../shared/service/multer.service.ts'
+import { ErrorResponse } from '../../../shared/error/error_response.ts'
+import { JWT_SECRET } from '../../../core/config.ts'
+import { UserModel as Users } from '../../users/user.model.ts'
 
 const SignInHelper = async ({ data }) => {
   const { phoneNumber, password } = data
   if (!phoneNumber || !password) {
-    throw new BadRequest('PLEASE PROVIDE PHONE NUMBER AND PASSWORD')
+    throw new ErrorResponse(400, 'PLEASE PROVIDE PHONE NUMBER AND PASSWORD')
   }
 
   const user = await Users.findOne({ phoneNumber })
   if (!user) {
-    throw new Unauthorized(`PHONE NUMBER NOT EXIST`)
+    throw new ErrorResponse(401, `PHONE NUMBER NOT EXIST`)
   }
 
   const passwordMatch = await compare(password, user.password)
   if (!passwordMatch) {
-    throw new Unauthorized('INCORRECT PASSWORD')
+    throw new ErrorResponse(401, 'INCORRECT PASSWORD')
   }
 
   const token = jwt.sign(
@@ -50,15 +48,15 @@ const SignUpHelper = async ({ data, file }) => {
     })
     if (check) {
       if (check.email === data.email) {
-        throw new BadRequest('EMAIL EXISTED')
+        throw new ErrorResponse(400, 'EMAIL EXISTED')
       }
 
       if (check.phoneNumber === data.phoneNumber) {
-        throw new BadRequest('PHONE NUMBER EXISTED')
+        throw new ErrorResponse(400, 'PHONE NUMBER EXISTED')
       }
     }
 
-    if (data.password !== data.confirmPassword) throw new BadRequest(`PASSWORD NOT MATCH`)
+    if (data.password !== data.confirmPassword) throw new ErrorResponse(400, `PASSWORD NOT MATCH`)
     const salt = await genSalt(12)
     const hashedPassword = await hash(data.password, salt)
 
@@ -91,11 +89,11 @@ const UpdateUserHelper = async ({ data, file, reqUser }) => {
 
   try {
     const user = await Users.findOne({ _id: reqUser.id })
-    if (!user) throw new NotFound(`USER NOT EXIST`)
+    if (!user) throw new ErrorResponse(404, `USER NOT EXIST`)
 
     if (data.email && data.email !== user.email) {
       const exist = await Users.findOne({ email: data.email, _id: { $ne: user._id } })
-      if (exist) throw new BadRequest(`EMAIL EXISTED`)
+      if (exist) throw new ErrorResponse(400, `EMAIL EXISTED`)
     }
 
     if (data.phoneNumber && data.phoneNumber !== user.phoneNumber) {
@@ -103,7 +101,7 @@ const UpdateUserHelper = async ({ data, file, reqUser }) => {
         phoneNumber: data.phoneNumber,
         _id: { $ne: user._id }
       })
-      if (exist) throw new BadRequest(`PHONE NUMBER EXISTED`)
+      if (exist) throw new ErrorResponse(400, `PHONE NUMBER EXISTED`)
     }
 
     if (data.name) user.name = data.name
@@ -112,9 +110,9 @@ const UpdateUserHelper = async ({ data, file, reqUser }) => {
     if (data.address) user.address = data.address
 
     if (data.password || data.confirmPassword) {
-      if (data.password !== data.confirmPassword) throw new BadRequest(`PASSWORD NOT MATCH`)
+      if (data.password !== data.confirmPassword) throw new ErrorResponse(400, `PASSWORD NOT MATCH`)
 
-      user.password = data.password
+      user.password = await hash(data.password, await genSalt(12))
     }
 
     const oldPublicID = user.avatar?.imagePublicID

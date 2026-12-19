@@ -1,6 +1,6 @@
 import dayjs from 'dayjs'
 
-import { escape } from '../../../shared/utils/escape_characters.utils.js'
+import { escape } from '../../../shared/utils/escape_characters.utils.ts'
 
 const AdminOrdersPipeline = (range, search, status) => {
   const filter = {}
@@ -43,7 +43,7 @@ const AdminOrdersPipeline = (range, search, status) => {
         break
     }
 
-    filter.createdAt = { $gte: startDate, $lte: endDate }
+    if (startDate) filter.createdAt = { $gte: startDate, $lte: endDate }
   }
 
   return [
@@ -57,6 +57,7 @@ const AdminOrdersPipeline = (range, search, status) => {
       }
     },
     { $unwind: { path: '$user', preserveNullAndEmptyArrays: true } },
+    { $project: { 'user.password': 0 } },
     ...(search
       ? [{ $match: { 'user.name': { $regex: escape(search.trim()), $options: 'i' } } }]
       : [])

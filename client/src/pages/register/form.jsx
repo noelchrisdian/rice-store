@@ -71,18 +71,20 @@ const RegisterForm = () => {
 			toast.success("Akun berhasil dibuat");
 			navigate("/sign-in");
 		} catch (error) {
+			if (error?.response?.status === 429) {
+				toast.error(error?.response?.data?.message);
+				return;
+			}
+
 			switch (error?.response?.data?.message) {
-				case "Phone number existed":
+				case "PHONE NUMBER EXISTED":
 					toast.error("Nomor handphone sudah terdaftar");
 					break;
-				case "Email existed":
+				case "EMAIL EXISTED":
 					toast.error("Email sudah terdaftar")
 					break;
-				case `Passwords don't match`:
+				case `PASSWORD NOT MATCH`:
 					toast.error("Kata sandi harus sama");
-					break;
-				case "Terlalu banyak request, silakan coba lagi nanti":
-					toast.error(error?.response?.data?.message);
 					break;
 				default:
 					toast.error("Terjadi kesalahan di sistem");

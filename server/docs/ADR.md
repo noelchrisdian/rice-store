@@ -1,0 +1,276 @@
+# Architecture decision record
+
+Status values: `Proposed`, `Accepted`, `Rejected`, `Superseded by ADR-nnn`. Only the project owner's explicit approval changes a decision to `Accepted`. Do not delete or rewrite an old decision. Add a new one and mark the old one as superseded.
+
+This file holds the decisions, the audit findings (F, P and X numbers) and the open questions (Q numbers). Progress is in [STATUS.md](STATUS.md). `Accepted` means approved. STATUS.md shows what is implemented.
+
+| ID | Title | Status |
+| --- | --- | --- |
+| ADR-001 | One source for coding conventions | Accepted |
+| ADR-002 | `ErrorResponse` as the only application error | Accepted |
+| ADR-003 | Validate pagination input | Accepted |
+| ADR-004 | Life cycle of unpaid and cancelled orders | Accepted |
+| ADR-005 | Keep product data on the order line | Accepted |
+| ADR-006 | Source of truth for expired stock | Accepted |
+| ADR-007 | Stock check when adding to the cart | Accepted |
+| ADR-008 | Shipping fee is paid in cash, outside the order total | Accepted |
+
+## ADR-001: One source for coding conventions
+
+- **Date / status**: Proposed 2026-12-19 / Accepted by the owner 2026-12-19
+- **Context**: `Project TypeScript Convention.txt` in the repository root covers the same topic as `docs/AGENTS.md`. Some of its text is out of date. For example, it says that the inventory controller uses `Request<ParamsType>`, and it gives unvalidated `Number(limit)` as the pagination standard.
+- **Alternatives**: (A) `docs/AGENTS.md` is the source, and the `.txt` file is removed. (B) Keep both. (C) Keep only the `.txt` file.
+- **Decision**: A. The file is now `server/docs/AGENTS.md`, and the owner removed the `.txt` file.
+- **Consequences**: one file to maintain. Many tools load `AGENTS.md` automatically only from the repository root or the working folder, so a short root file that points to it is also useful. That file is not approved yet.
+
+## ADR-002: `ErrorResponse` as the only application error
+
+- **Date / status**: Proposed 2026-12-19 / Accepted by the owner 2026-12-19
+- **Context**: the new `ErrorHandler` recognizes only `ErrorResponse`. Modules that are not migrated still throw legacy classes, which now give a 500 (F-02). Errors from JWT, Multer and the body parser also give a 500.
+- **Alternatives**: (A) Replace legacy classes with `ErrorResponse` in all modules now, then delete the legacy classes. (B) Let `ErrorHandler` accept the legacy `statusCode` until the migration is complete. (C) Keep both error types permanently.
+- **Decision**: A. The replacement is mechanical. In the same change, map JWT errors to 401, map Multer and body-parser errors to 4xx, and log unknown errors.
+- **Consequences**: changes to `product`, `review`, `admin`, `auth` and `global` before their migration. All status codes become correct in one step.
+
+## ADR-003: Validate pagination input
+
+- **Date / status**: Proposed 2026-12-19 / Accepted by the owner 2026-12-19
+- **Context**: the `order` and `inventory` controllers pass `Number(req.query.limit)` directly to queries. The admin controllers use `parseInt(x) || default`. Neither sets a maximum (F-10).
+- **Alternatives**: (A) A shared Zod schema used with `ValidationInput`: `page` ≥ 1, default 1; `limit` 1–100, default 10. (B) The admin pattern plus a maximum. (C) No change.
+- **Decision**: A. The client already uses 10 as its default. The maximum of 100 was accepted with the decision.
+- **Consequences**: incorrect values give a 400. All list endpoints behave the same.
+
+## ADR-004: Life cycle of unpaid and cancelled orders
+
+- **Date / status**: Proposed 2026-12-19 / Accepted by the owner 2026-12-19
+- **Context**: an order reserves stock before payment. Midtrans sends no webhook when a Snap page expires, and the server has no expiry job, so the stock can stay reserved permanently (F-04). Cancellation does not close the Snap session, and a later payment is ignored (F-03).
+- **Alternatives for expiry**: (A) A periodic server job expires pending orders after `payment.expiry_time` and restores stock. (B) Expire old orders when someone opens a list or creates an order. (C) Reserve stock only after payment.
+- **Alternatives for a payment on a cancelled order**: (1) Automatic refund. (2) Reopen the order if stock is available. (3) Flag it for an admin.
+- **Decision**: A with 3. The time limit stays at the current 24 hours (`payment.expiry_time`), because no different value was given. Also set `expiry` in the Snap request to match `expiry_time`, and call the Snap session cancel endpoint before the local cancellation.
+- **Consequences**: A needs a process that always runs, and a check with Midtrans before it releases stock. C removes the abandoned-stock problem but permits payment for stock that is already sold.
+- **References**: [Cancel a Snap session](https://docs.midtrans.com/reference/cancel-a-snap-session), [Expire a Snap session](https://docs.midtrans.com/reference/expire-a-snap-session)
+
+## ADR-005: Keep product data on the order line
+
+- **Date / status**: Proposed 2026-12-19 / Accepted by the owner 2026-12-19, after a review of the statement that the invoice already gets the price from the populated data.
+- **Context**: an order line stores only the product reference, the quantity and the review flag (`order.model.ts:11-28`).
+- **Review of the statement**: the invoice does get a price from `populate`, but it is the price now, not the price at purchase. `populate` reads the `Product` document each time the page opens, and `UpdateProductHelper` changes `price` in that same document. `totalPrice` is calculated once, when the order is created.
+- **Example**: a customer buys 2 packages at Rp 70.000, so `totalPrice` is Rp 140.000. The admin then changes the price to Rp 80.000. The same invoice now shows the line as 2 × Rp 80.000 = Rp 160.000 (`invoice.jsx:102,107`) and the subtotal and total as Rp 140.000 (`:120,133`). After the product is deleted, the line has no name and no valid price. The order detail page has the same problem (`detail/item.jsx:31,35`).
+- **Where the statement is correct**: the amount that the customer pays is not affected. `totalPrice` and the Midtrans amount are set at purchase. The defect is in the record, not in the payment.
+- **Alternatives**: (A) Store `name`, `price` and `weightPerUnit` on the line when the order is created. (B) Prevent price changes and deletion for products that have orders. (C) Accept the difference. (D) Keep populated data, and show only `totalPrice` without line prices.
+- **Decision**: A. Keep the `product` reference for the image, links and reviews. B blocks normal price changes. D hides the conflict but loses the line prices.
+- **Old orders**: for an order with one line, the original price is `totalPrice / quantity`. For an order with more than one line, use the current prices only if they add up to `totalPrice`; if not, show the total without line prices.
+- **Consequences**: a schema change, a small one-time migration, and changes to the invoice and order detail pages. Each day without the change adds orders that can lose their original price.
+
+## ADR-006: Source of truth for expired stock
+
+- **Date / status**: Proposed 2026-12-19 / Accepted by the owner 2026-12-19
+- **Context**: `status` becomes `expired` only when a document is saved after its expiry date. Reservation checks only `status` (F-06). Expiry is set to one year after `receivedAt`.
+- **Alternatives**: (A) Queries check `expiredAt > now`; `status` is information only. (B) A periodic job updates `status`. (C) Expired stock can be sold.
+- **Decision**: A. Expired stock must not be sold. The existing rule of one year after `receivedAt` stays, because no different rule was given. A is correct at query time and needs no job. `Product.stock` must use the same rule.
+- **Consequences**: a change to the two stock queries, `RestoreReservedStocks`, and the product `stock` virtual and its populated fields.
+
+## ADR-007: Stock check when adding to the cart
+
+- **Date / status**: Accepted by the owner 2026-12-19
+- **Context**: `UpdateCart` rejects a quantity above the stock. `AddItem` does not (P-03).
+- **Alternatives**: (A) `AddItem` also rejects a quantity above the stock. (B) Keep only the check at checkout.
+- **Decision**: A. Compare the stock with the quantity already in the cart plus the added quantity. If only the added quantity is checked, repeated requests can go above the stock. Apply the check to the first request too, when the cart does not exist yet.
+- **Consequences**: both helpers need the same check, so share one function, with the same errors as `UpdateCart`. Merge equal products first (F-09) and exclude expired stock (ADR-006). The cart does not reserve stock, so the reservation at checkout stays the final check.
+
+## ADR-008: Shipping fee is paid in cash, outside the order total
+
+- **Date / status**: Accepted by the owner 2026-12-19
+- **Context**: `shipping.fee` is not in `totalPrice` or in the Midtrans amount (P-02).
+- **Decision**: the customer pays the shipping fee in cash, separately from the online payment. `totalPrice` and the Midtrans amount contain only the products. The current code is correct for this.
+- **Later, not approved work**: the owner plans to add the fee to the online payment. Do not prepare for it now.
+- **Consequences**: the admin enters the fee when the order is shipped (`admin.helper.js:159`), which is after payment. To add the fee to the online payment later, the fee must be known before checkout. That needs a new decision.
+
+## Accepted fixes
+
+- **Date / status**: Accepted by the owner 2026-12-19
+- **Decision**: follow the recommendation in findings F-01, F-05, F-07, F-09, F-11, F-12, F-13, F-14 and F-15. Fix X-01 to X-04 as described in that section.
+- **X-01, existing data**: the code fix does not repair passwords that are already stored as plain text. Find them (the value is not a bcrypt hash) and hash them. This changes user data, so ask the owner before it runs on a real database.
+- **Consequence of F-13**: when the Midtrans call moves out of the transaction, the order and its reserved stock are committed before the Snap token exists. If the Midtrans call then fails, the code must cancel the order, restore the stock and restore the cart. The same applies if the server stops between the two steps; the expiry job in ADR-004 covers the stock in that case.
+
+## Implementation notes
+
+Facts found during the implementation on 2026-12-19. They do not change the decisions.
+
+- **X-01 and X-02 depend on each other**: the client sent the returned password hash back when the user did not type a new password. The profile schema now has an optional password, and the client omits it.
+- **X-02 was larger**: the admin order list also returned the password hash of each customer, through `$lookup`. Fixed.
+- **F-07**: the cart page could not remove a line of a deleted product, because the product ID was lost. Product deletion now removes the product from all carts, and reading a cart removes old lines of this type.
+- **F-05**: the client opened its socket before sign-in, so the cookie was missing. It now connects when an admin page opens.
+- **F-14**: `user.model` is also TypeScript now. `allowJs` gives types to the remaining `.js` modules.
+- **F-13**: the order transactions use `session.withTransaction`, which retries temporary conflicts.
+- **ADR-004, late payment**: `payment.latePaymentAt` is set, the order status does not change, and admins get a `LATE_PAYMENT` event and a warning on the order page. The refund is manual.
+- **ADR-004, unclear Midtrans result**: cancellation gives a 502 and changes nothing.
+- **Midtrans sandbox, checked**: the Snap cancel endpoint accepts Basic authentication. It gives 200 also when repeated, and 404 for an unknown token. The status of an order with no transaction is the text `404`.
+
+## Findings
+
+This section describes the code before the fixes.
+
+| Finding | Decision |
+| --- | --- |
+| F-01, F-05, F-07, F-09, F-11 to F-15 | Accepted fix |
+| F-02 | ADR-002, Accepted |
+| F-03, F-04 | ADR-004, Accepted |
+| F-06 | ADR-006, Accepted |
+| F-08 | ADR-005, Accepted |
+| F-10 | ADR-003, Accepted |
+| P-01 | Closed: sandbox is intentional |
+| P-02 | ADR-008: no change now |
+| P-03 | ADR-007, Accepted |
+| P-04 to P-07 | No decision |
+| X-01 to X-04 | Accepted fix |
+
+Audit date: 2026-12-19. Paths are relative to `server/src`.
+
+**Confirmed** means that the code path, or a probe, shows the defect. **Potential** means that the effect depends on a fact that was not verified. "Old" means that the defect was also in the JavaScript version at `HEAD`.
+
+### Confirmed: critical and high
+
+#### F-01 Critical: the server does not start
+
+- **Location**: `api/product/product.controller.js:10`, `api/review/review.controller.js:4`, `api/users/admin/admin.controller.js:19`
+- **Evidence**: these files import `shared/utils/id_schema.utils.js`, which is deleted in the working tree. Importing the customer router gives `ERR_MODULE_NOT_FOUND`.
+- **Impact**: no endpoint works. The type check does not show this, because it does not check `.js` files.
+- **Recommendation**: use `ObjectIdSchema` for each parameter in the three controllers. Do not restore the old schema; see X-03.
+
+#### F-02 High: expected errors give a 500 and are not logged
+
+- **Location**: `shared/middleware/error_handler.middleware.ts:6`; legacy classes thrown in the `product`, `review`, `admin`, `auth` and `global` helpers
+- **Evidence**: probes of a legacy `NotFound`, an invalid JWT and a body-parser error (status 400) all gave `500 'INTERNAL SERVER ERROR'`.
+- **Impact**: an incorrect password or a missing product gives a 500. The client treats only 401 as "signed out" (`client/src/utils/axios.js`). Real server faults leave no log.
+- **Recommendation**: ADR-002. The legacy-class part is new. The JWT part is old.
+
+#### F-03 Critical: a customer can pay for a cancelled order
+
+- **Location**: `api/order/order.helper.ts:217-229` and `:149-158`
+- **Evidence**: `CancelOrderHelper` calls the Core API cancel, ignores any error, then cancels locally. Midtrans documents that a Snap transaction can have no Core API status until a payment method is used, and it has a separate endpoint to cancel a Snap session. The code never calls that endpoint, so the Snap token stays valid. A later `settlement` webhook finds `cancel` in `finalStatus` and returns without an action. Old.
+- **Impact**: Midtrans takes the money, the order stays cancelled, the stock is released, and no admin is told.
+- **Recommendation**: ADR-004. Cancel the Snap session, do not ignore an unclear result, and process a payment on a cancelled order. The webhook logic is confirmed in code; confirm the full sequence in the Midtrans sandbox.
+
+#### F-04 High: an abandoned order keeps its stock permanently
+
+- **Location**: `api/order/order.helper.ts:70-90`, `api/order/order.utils.ts:156-196`
+- **Evidence**: stock is reserved when the order is created. `payment.expiry_time` is written, but no code reads it. Midtrans states: "Snap does not send any webhook upon page expiry." Old.
+- **Impact**: each customer who closes the payment page without a payment method removes stock from sale until the customer cancels. There is no admin cancel endpoint. A few accounts can make a product unavailable.
+- **Recommendation**: ADR-004.
+
+#### F-05 High: anyone can join the admin socket room
+
+- **Location**: `shared/service/socket_io.service.ts:16-20`
+- **Evidence**: `join:admin` calls `socket.join('admin')` with no check of the cookie or role. The CORS setting does not stop clients that are not browsers. Old.
+- **Impact**: an anonymous client receives order IDs and event types in real time.
+- **Recommendation**: verify the JWT cookie in the socket handshake and require the `admin` role.
+
+#### F-06 High: expired stock can be sold
+
+- **Location**: `api/inventory/inventory.model.ts:40-50`, `api/order/order.utils.ts:94-98` and `:207-217`, `api/cart/cart.helper.ts:97-101`
+- **Evidence**: only the `save` hook sets `expired`, and no job saves old batches. Queries check `status`, not `expiredAt`. `RestoreReservedStocks` sets `available` with no expiry check. `Product.stock` adds all `remaining`, including batches already marked expired. Old.
+- **Impact**: rice past its expiry date is reserved first, because the oldest batch is used first. Displayed stock can be higher than stock that can be ordered.
+- **Recommendation**: ADR-006.
+
+#### F-07 High: a bad or deleted product in the cart blocks checkout
+
+- **Location**: `api/cart/cart.schema.ts:7`, `api/cart/cart.helper.ts:65-85`, `api/order/order.helper.ts:69`, `api/order/order.type.ts:15-23`
+- **Evidence**: `product` is a plain string, so `"abc"` passes Zod and fails in Mongoose, which gives a 500. A valid ID that does not exist is stored. `DeleteProductHelper` does not change carts. At checkout, populate gives `null` and `product.product._id` throws a TypeError. The order type says that the value cannot be `null`, so the compiler does not find it. Old, except the type.
+- **Impact**: checkout gives a 500 until the customer removes the line.
+- **Recommendation**: use `ObjectIdSchema`, check that the product exists in `AddItemHelper`, add `| null` to the order type, and give a 400 that names the problem.
+
+#### F-08 High: invoices change when a product price changes
+
+- **Location**: `api/order/order.model.ts:11-28`; seen in `client/src/pages/customer/orders/invoice.jsx`
+- **Evidence**: order lines store no price. The invoice multiplies the current product price, but shows the stored `totalPrice` as the subtotal. Old.
+- **Impact**: the lines of an old invoice do not add up to its total. Lines of a deleted product lose their name and price.
+- **Recommendation**: ADR-005.
+
+### Confirmed: medium
+
+#### F-09 Duplicate cart lines and duplicate carts
+
+- **Location**: `api/cart/cart.helper.ts:66-72`, `api/cart/cart.model.ts:5-9`, `api/order/order.utils.ts:109-143`
+- **Evidence**: the first `AddItem` stores the payload without merging equal products. In the probe, two lines that together needed 20 kg of 20 kg were rejected as insufficient, and two lines that used all of a 10 kg batch left it at `remaining: 0, status: 'available'`. Also, `cart.user` has no unique index, so two simultaneous first requests can create two carts. Old.
+- **Impact**: a valid checkout is rejected, or the stock status is incorrect. Items can appear lost. No overselling, because the update is guarded.
+- **Recommendation**: merge equal products before the write. Add a unique index on `user` after a check for existing duplicates.
+
+#### F-10 Pagination input is not validated
+
+- **Location**: `api/inventory/inventory.controller.ts:17-19`, `api/order/order.controller.ts:19-20`
+- **Evidence**: a missing value gives `NaN` for `skip`, `limit` and `totalPages`. `limit=0` means no limit in MongoDB and makes `totalPages` infinite, which is `null` in JSON. `page=0` gives a negative `skip`. There is no maximum.
+- **Impact**: incorrect metadata, avoidable 500 errors, or very large responses.
+- **Recommendation**: ADR-003.
+
+#### F-11 Empty values are changed to valid values
+
+- **Location**: `api/cart/cart.schema.ts:8`, `api/inventory/inventory.schema.ts:5-6`
+- **Evidence**: in the probe, a cart `quantity` of `''`, `null` or `false` became `0`, and `0` removes the item in `UpdateCart`. `receivedAt: null` became 1970-01-01. Also, quantity 0 passes validation in `AddItem` but fails in Mongoose for a new line, which gives a 500.
+- **Impact**: a client fault can remove an item, or create a batch that is already expired.
+- **Recommendation**: accept only numbers or non-empty numeric strings, reject `null` dates, and use a separate minimum of 1 for `AddItem`.
+
+#### F-12 Inventory update does not check the product
+
+- **Location**: `api/inventory/inventory.helper.ts:102` and `:110`
+- **Evidence**: it finds the batch by `_id` only. `FindInventoryHelper` uses `_id` and `product`. Admin-only route.
+- **Impact**: a request with an incorrect product ID changes a batch of a different product.
+- **Recommendation**: use `{ _id: inventoryId, product: productId }` in both queries.
+
+#### F-13 Midtrans calls and socket events are inside the transaction block
+
+- **Location**: `api/order/order.helper.ts:109`, `:147`, `:219`; emits at `:122`, `:185`, `:231`
+- **Evidence**: network calls hold the transaction open. Temporary write conflicts are not retried. Emits are after the commit but inside the `try`, so a failed emit goes to `abortTransaction` after a commit. Old.
+- **Impact**: a slow Midtrans reply makes conflicts more likely. Simultaneous checkouts of one product can give a 500. The emit failure is unlikely, because the socket server starts with the application.
+- **Recommendation**: move the Midtrans call out of the transaction, then retry temporary errors. Emit outside the `try`.
+
+#### F-14 The type check fails
+
+- **Evidence**: see the type check baseline in [STATUS.md](STATUS.md). Imports of `.js` modules become `any`, so `Products` and `Users` are not checked in the migrated files.
+- **Recommendation**: migrate `product.model` and `user.model` next. Prefix unused parameters with `_`.
+
+#### F-15 The client expects different error messages
+
+- **Location**: `client/src/routes/customer.jsx:112`, `client/src/routes/admin.jsx:207` and others
+- **Evidence**: the client compares with `Order doesn't exist` or `Product not found`. The server sends `ORDER NOT EXIST` or `PRODUCT NOT FOUND`. Old.
+- **Impact**: the "Not Found" case in these route loaders is never matched for a missing order or product.
+- **Recommendation**: let the client check the HTTP status, not the text.
+
+### Potential
+
+| ID | Location | Concern | What is necessary to confirm |
+| --- | --- | --- | --- |
+| P-01 | `order.utils.ts:21,150` | `isProduction: false` is fixed, but `app.js` has a production origin. Production would use the sandbox. | Closed. The owner confirmed on 2026-12-19 that the sandbox is intentional. Real payments need this setting and the keys changed |
+| P-02 | `order.helper.ts:83`, `admin.helper.js:159` | `shipping.fee` is never in `totalPrice` or the Midtrans amount. | Closed. Intentional, see ADR-008 |
+| P-03 | `cart.helper.ts:65` | `AddItem` has no stock check; `UpdateCart` has one. | Confirmed as a defect by the owner, see ADR-007 |
+| P-04 | `order.controller.ts:63` | The public webhook replies with the full order. A caller needs a valid Midtrans transaction ID. | Whether anything uses the reply. An acknowledgement is probably sufficient |
+| P-05 | `order.helper.ts:149` | `capture` is final, so a later void or refund is not recorded. | Whether card payments are active |
+| P-06 | `product.schema.js:7` | A price with decimals is accepted. Midtrans may reject it for IDR. | A sandbox test |
+| P-07 | `global.helper.js` (`FindGlobalProductHelper`, `GetGlobalProductReviewsHelper`) | The product ID in the public routes is not validated, so a malformed ID gives a 500. Found on 2026-12-19 | Confirmed by reading. Needs approval to fix |
+
+### Outside the three modules
+
+These were seen while dependencies were read. They are confirmed by reading, with a probe for X-04. All are old.
+
+| ID | Severity | Location | Defect | Accepted fix |
+| --- | --- | --- | --- | --- |
+| X-01 | Critical | `api/users/auth/auth.helper.js:117` | A profile update saves the new password as plain text. The next sign-in then fails, because bcrypt compares with a value that is not a hash. The database may already contain plain-text passwords. | Hash the password before the save. See "Accepted fixes" for existing data |
+| X-02 | High | `auth.controller.js:54,68`, `admin.controller.js:91` | Sign-up, profile update and `FindUser` return the password field to the client. | Remove the password from each response |
+| X-03 | High | `review.controller.js:11`, `admin.controller.js:143` | The old `IdSchema` accepts only `id`. Review creation always fails, and review moderation gets `undefined` for `reviewId`. | Use `ObjectIdSchema` for each parameter. Same change as F-01 |
+| X-04 | High | `admin.controller.js:30-32,80` | `String(undefined)` becomes the text `"undefined"`. With no filters, the admin order query asks for `createdAt >= null` and a user name that contains "undefined", so the list should be empty. The user list has the same search defect. | Apply a filter only when its value is present |
+
+### Style inconsistencies
+
+No effect on behavior: 4-space indentation in `cart.router.ts`; `NOT EXIST` and `NOT FOUND`; English and Indonesian messages; template strings with no values; `Number(Number(x))` in `inventory.controller.ts`; unnecessary `?.` after a null check; the unused type `OrderIdParams`; `GetCart` is the name of both a controller and an order utility; `endSession()` with and without `await`.
+
+## Open questions
+
+None of these blocks the approved work.
+
+| Finding | What is necessary |
+| --- | --- |
+| P-04 | Find out if anything uses the webhook reply |
+| P-05 | Find out if card payments are active. If they are, a customer whose card is denied can try again on the same page. The first denial cancels the order, so the second payment is flagged as late |
+| P-06 | A test in the Midtrans sandbox |
+| P-07 | Approval to validate the ID |
+
+Answered on 2026-12-19: Q1 and Q2 (ADR-004), Q3 (ADR-006), Q4 (ADR-005), Q5 (P-01), Q6 (ADR-008), Q7 (ADR-007), Q8 (ADR-001, ADR-002, ADR-003), Q9 (Accepted fixes).

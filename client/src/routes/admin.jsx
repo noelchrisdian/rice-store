@@ -60,8 +60,7 @@ const router = [
 								return product.data;
 							} catch (error) {
 								if (
-									error?.response?.data?.message ===
-									`Product not found`
+									error?.response?.status === 404
 								)
 									throw new Response("Not Found", { status: 404 });
 
@@ -81,8 +80,7 @@ const router = [
 								return product.data;
 							} catch (error) {
 								if (
-									error?.response?.data?.message ===
-									`Product not found`
+									error?.response?.status === 404
 								)
 									throw new Response("Not Found", { status: 404 });
 
@@ -109,10 +107,7 @@ const router = [
 								}
 							} catch (error) {
 								if (
-									error?.response?.data?.message ===
-										`Product not found` ||
-									error?.response?.data?.message ===
-										`Inventory doesn't exist`
+									error?.response?.status === 404
 								)
 									throw new Response("Not Found", { status: 404 });
 
@@ -167,7 +162,7 @@ const router = [
 							reviews: reviews.data
 						}
 					} catch (error) {
-						if (error?.response?.data?.message === `Product not found`)
+						if (error?.response?.status === 404)
 							throw new Response("Not Found", { status: 404 });
 
 						throw error;
@@ -204,7 +199,7 @@ const router = [
 						const order = await getOrder(params.id);
 						return order.data;
 					} catch (error) {
-						if (error?.response?.data?.message === `Order doesn't exist`)
+						if (error?.response?.status === 404)
 							throw new Response("Not Found", { status: 404 });
 
 						throw error;

@@ -1,8 +1,8 @@
 import { Router } from 'express'
 
 import { FindUser } from '../admin/admin.controller.js'
-import { router as CartRouter } from '../../cart/cart.router.js'
-import { router as OrderRouter } from '../../order/order.router.js'
+import { router as CartRouter } from '../../cart/cart.router.ts'
+import { router as OrderRouter } from '../../order/order.router.ts'
 
 const router = Router()
 

@@ -14,8 +14,8 @@ import {
   UpdateShipped,
   UpdateShippedInfo
 } from './admin.controller.js'
-import { router as ProductRouter } from '../../product/product.router.js'
-import { upload } from '../../../shared/service/multer.service.js'
+import { router as ProductRouter } from '../../product/product.router.ts'
+import { upload } from '../../../shared/service/multer.service.ts'
 
 const router = Router()
 

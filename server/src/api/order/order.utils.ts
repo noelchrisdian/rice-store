@@ -1,0 +1,430 @@
+import type { ClientSession, Types } from 'mongoose'
+import dayjs from 'dayjs'
+import midtransClient from 'midtrans-client'
+import mongoose from 'mongoose'
+import utc from 'dayjs/plugin/utc.js'
+
+import type { MidtransCore } from '../../shared/types/midtrans.type.ts'
+import type {
+  Order,
+  OrderDocument,
+  OrderMidtransUser,
+  OrderPopulatedCart,
+  OrderPopulatedItem,
+  OrderSnap,
+  OrderSnapInput
+} from './order.type.ts'
+import type { UserAuthentication } from '../../shared/types/user.type.ts'
+import { CartModel as Carts } from '../cart/cart.model.ts'
+import { InventoryModel as Inventories } from '../inventory/inventory.model.ts'
+import { ErrorResponse } from '../../shared/error/error_response.ts'
+import { GetIO } from '../../shared/service/socket_io.service.ts'
+import { MIDTRANS_CONFIG } from '../../core/config.ts'
+import { OrderModel as Orders } from './order.model.ts'
+
+dayjs.extend(utc)
+
+type OrderEventType = 'CREATED' | 'PAID' | 'CANCELLED' | 'LATE_PAYMENT'
+type MidtransStatus = Record<string, any>
+
+const InitializeMidtransClient = (): MidtransCore => {
+  return new midtransClient.CoreApi({
+    isProduction: false,
+    serverKey: MIDTRANS_CONFIG.SERVER_KEY,
+    clientKey: MIDTRANS_CONFIG.CLIENT_KEY
+  }) as MidtransCore
+}
+
+// *************** GET ORDERS HELPER ***************
+const OrderFilterOptions = (
+  range: string,
+  status: string,
+  user: UserAuthentication
+): Record<string, unknown> => {
+  const filter: Record<string, unknown> = { user: user.id }
+  if (status) {
+    switch (status) {
+      case 'pending':
+        filter['payment.status'] = 'pending'
+        break
+      case 'failed':
+        filter['payment.status'] = { $in: ['deny', 'cancel', 'failure', 'expire'] }
+        break
+      case 'processing':
+      case 'shipped':
+      case 'delivered':
+        filter['payment.status'] = { $in: ['settlement', 'capture'] }
+        filter['shipping.status'] = status
+        break
+    }
+  }
+
+  if (range) {
+    let startDate
+    const endDate = dayjs().endOf('day').toDate()
+
+    switch (range) {
+      case 'today':
+        startDate = dayjs().startOf('day').toDate()
+        break
+      case '7d':
+        startDate = dayjs().subtract(7, 'day').startOf('day').toDate()
+        break
+      case '30d':
+        startDate = dayjs().subtract(30, 'day').startOf('day').toDate()
+        break
+      case '90d':
+        startDate = dayjs().subtract(90, 'day').startOf('day').toDate()
+        break
+      default:
+        break
+    }
+
+    if (startDate) {
+      filter.createdAt = { $gte: startDate, $lte: endDate }
+    }
+  }
+
+  return filter
+}
+
+// *************** CREATE ORDER HELPERS ***************
+const GetCart = async (
+  user: UserAuthentication,
+  session: ClientSession
+): Promise<OrderPopulatedCart> => {
+  const cart = await Carts.findOne({ user: user.id })
+    .populate<{ products: OrderPopulatedItem[] }>({
+      path: 'products.product',
+      select: 'name price weightPerUnit'
+    })
+    .session(session)
+  if (!cart || cart.products.length === 0) throw new ErrorResponse(400, 'CART NOT FOUND OR EMPTY')
+
+  const products = cart.products.map((item) => {
+    if (!item.product) {
+      throw new ErrorResponse(
+        400,
+        'Ada produk di keranjang yang sudah tidak tersedia. Muat ulang keranjang, lalu coba lagi'
+      )
+    }
+    return { product: item.product, quantity: item.quantity }
+  })
+
+  return { _id: cart._id, products }
+}
+
+const CreateReservedStocks = async (
+  cart: OrderPopulatedCart,
+  session: ClientSession
+): Promise<{ inventory: Types.ObjectId; quantity: number }[]> => {
+  const productIds = cart.products.map((item) => item.product._id)
+  const inventories = await Inventories.find({
+    product: { $in: productIds },
+    remaining: { $gt: 0 },
+    expiredAt: { $gt: new Date() }
+  })
+    .sort({ receivedAt: 1 })
+    .session(session)
+  const inventoriesMap: Record<string, typeof inventories> = {}
+  for (const inventory of inventories) {
+    const key = String(inventory.product)
+    if (!inventoriesMap[key]) inventoriesMap[key] = []
+    inventoriesMap[key].push(inventory)
+  }
+
+  const reservedStocks = []
+  for (const product of cart.products) {
+    const id = String(product.product._id)
+    const productInventories = inventoriesMap[id] || []
+    let requiredKg = product.quantity * product.product.weightPerUnit
+    const totalStock = productInventories.reduce((acc, inventory) => acc + inventory.remaining, 0)
+
+    if (requiredKg > totalStock)
+      throw new ErrorResponse(400, `Stok tidak mencukupi untuk ${product.product.name}`)
+
+    for (const inventory of productInventories) {
+      if (requiredKg <= 0) break
+
+      const take = Math.min(inventory.remaining, requiredKg)
+      if (take <= 0) continue
+
+      const updated = await Inventories.findOneAndUpdate(
+        { _id: inventory._id, remaining: { $gte: take } },
+        {
+          $inc: { remaining: -take },
+          $set: { status: inventory.remaining - take <= 0 ? 'depleted' : 'available' }
+        },
+        { session, new: true }
+      )
+
+      if (!updated) {
+        throw new ErrorResponse(400, `Stok tidak mencukupi untuk ${product.product.name}`)
+      }
+
+      requiredKg -= take
+      reservedStocks.push({
+        inventory: inventory._id,
+        quantity: take
+      })
+    }
+  }
+
+  return reservedStocks
+}
+
+const CreateMidtransSnap = async (
+  order: OrderSnapInput,
+  user: OrderMidtransUser
+): Promise<OrderSnap> => {
+  const snap = new midtransClient.Snap({
+    isProduction: false,
+    serverKey: MIDTRANS_CONFIG.SERVER_KEY,
+    clientKey: MIDTRANS_CONFIG.CLIENT_KEY
+  })
+
+  const clientURL = `${MIDTRANS_CONFIG.CLIENT_URL}/orders/confirmation?order_id=${order._id}`
+  const startTime = dayjs().utcOffset(7).format('YYYY-MM-DD HH:mm:ss ZZ')
+  const duration = Math.max(1, Math.ceil(dayjs(order.expiryTime).diff(dayjs(), 'minute', true)))
+  const parameter = {
+    transaction_details: {
+      order_id: String(order._id),
+      gross_amount: order.totalPrice
+    },
+    customer_details: {
+      first_name: user.name,
+      email: user.email,
+      phone: user.phoneNumber,
+      billing_address: {
+        first_name: user.name,
+        email: user.email,
+        phone: user.phoneNumber,
+        address: user.address
+      },
+      shipping_address: {
+        first_name: user.name,
+        email: user.email,
+        phone: user.phoneNumber,
+        address: user.address
+      }
+    },
+    item_details: order.items.map((item) => ({
+      id: item.product,
+      name: item.name.slice(0, 50),
+      quantity: item.quantity,
+      price: item.price,
+      merchant_name: 'Toko Beras AD',
+      url: `${MIDTRANS_CONFIG.CLIENT_URL}/products/${item.product}`
+    })),
+    expiry: { start_time: startTime, unit: 'minutes', duration },
+    page_expiry: { unit: 'minutes', duration },
+    callbacks: {
+      finish: clientURL
+    },
+    gopay: {
+      enable_callback: true,
+      callback_url: clientURL
+    },
+    shopeepay: {
+      callback_url: clientURL
+    }
+  }
+
+  try {
+    return await snap.createTransaction(parameter)
+  } catch (error) {
+    console.error(`SNAP ERROR: ${error}`)
+    throw new ErrorResponse(400, 'PAYMENT PROCESS FAILED')
+  }
+}
+
+// *************** MIDTRANS PAYMENT HELPERS ***************
+const UnclearPayment = (reason: unknown): ErrorResponse => {
+  console.error(`MIDTRANS UNCLEAR: ${reason}`)
+  return new ErrorResponse(502, 'PAYMENT STATUS CANNOT BE CONFIRMED, PLEASE TRY AGAIN LATER')
+}
+
+const CancelSnapSession = async (token: string): Promise<boolean> => {
+  const auth = Buffer.from(`${MIDTRANS_CONFIG.SERVER_KEY}:`).toString('base64')
+  let response: Response
+  let body: { error_messages?: string[] } = {}
+  try {
+    const url = `https://app.sandbox.midtrans.com/snap/v1/transactions/${token}/cancel`
+    response = await fetch(url, {
+      method: 'POST',
+      headers: { Accept: 'application/json', Authorization: `Basic ${auth}` },
+      signal: AbortSignal.timeout(10_000)
+    })
+    body = await response.json().catch(() => ({}))
+  } catch (error) {
+    throw UnclearPayment(error)
+  }
+
+  const messages = (body.error_messages ?? []).map((message) => message.toLowerCase())
+  const closed = messages.some((m) => m.includes('already canceled') || m.includes('not found'))
+  if (response.ok || closed) return false
+  if (messages.some((m) => m.includes('on progress'))) return true
+
+  throw UnclearPayment(`snap cancel ${response.status} ${messages.join(', ')}`)
+}
+
+const PaymentSucceeded = (status: MidtransStatus): boolean =>
+  status.transaction_status === 'settlement' ||
+  (status.transaction_status === 'capture' && status.fraud_status === 'accept')
+
+const CloseMidtransPayment = async (
+  orderId: string,
+  token?: string | null
+): Promise<MidtransStatus | null> => {
+  const onProgress = token ? await CancelSnapSession(token) : false
+
+  const core = InitializeMidtransClient()
+  let status: MidtransStatus
+  try {
+    status = await core.transaction.status(orderId)
+  } catch (error) {
+    if (String((error as { httpStatusCode?: unknown }).httpStatusCode) === '404') {
+      if (onProgress) throw UnclearPayment('on progress but no transaction')
+      return null
+    }
+    throw UnclearPayment(error)
+  }
+
+  if (PaymentSucceeded(status)) return status
+  if (status.transaction_status === 'capture') throw UnclearPayment('capture is under challenge')
+  if (['cancel', 'deny', 'expire'].includes(status.transaction_status)) return null
+
+  try {
+    await core.transaction.cancel(orderId)
+  } catch (error) {
+    throw UnclearPayment(error)
+  }
+
+  return null
+}
+
+const EmitOrderEvent = (orderID: unknown, type: OrderEventType): void => {
+  GetIO().to('admin').emit('orders:event', { orderID, type })
+}
+
+const ApplyMidtransStatus = async (status: MidtransStatus): Promise<OrderDocument> => {
+  const { order_id, transaction_id, transaction_status } = status
+  const paid = PaymentSucceeded(status)
+
+  const session = await mongoose.startSession()
+  try {
+    const { order, event } = await session.withTransaction(async () => {
+      const order = await Orders.findById(order_id).session(session)
+      if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
+      if (!order.payment || !order.shipping) throw new ErrorResponse(500, 'INVALID ORDER STATE')
+
+      let event: OrderEventType | null = null
+      if (order.payment.status === 'pending') {
+        if (paid) {
+          order.payment.status = transaction_status
+          order.payment.paidAt = new Date()
+          order.payment.midtransTransactionID = transaction_id
+          order.shipping.status = 'processing'
+          event = 'PAID'
+        } else if (['cancel', 'deny', 'expire'].includes(transaction_status)) {
+          if (order.reservedStocks.length > 0) await RestoreReservedStocks(order, session)
+          order.payment.status = transaction_status
+          order.payment.midtransTransactionID = transaction_id
+          order.shipping.status = 'cancelled'
+          event = 'CANCELLED'
+        }
+      } else if (
+        paid &&
+        ['cancel', 'expire', 'deny', 'failure'].includes(order.payment.status) &&
+        !order.payment.latePaymentAt
+      ) {
+        order.payment.latePaymentAt = new Date()
+        order.payment.midtransTransactionID = transaction_id
+        event = 'LATE_PAYMENT'
+      }
+
+      if (event) await order.save({ session })
+      return { order, event }
+    })
+
+    if (event) EmitOrderEvent(order._id, event)
+    return order
+  } finally {
+    await session.endSession()
+  }
+}
+
+// *************** CANCEL ORDER HELPERS ***************
+const RestoreReservedStocks = async (order: Order, session: ClientSession): Promise<void> => {
+  const now = new Date()
+  for (const item of order.reservedStocks) {
+    await Inventories.updateOne(
+      { _id: item.inventory },
+      [
+        {
+          $set: {
+            remaining: { $add: ['$remaining', item.quantity] },
+            status: { $cond: [{ $gt: ['$expiredAt', now] }, 'available', 'expired'] }
+          }
+        }
+      ],
+      { session }
+    )
+  }
+
+  order.reservedStocks.splice(0, order.reservedStocks.length)
+}
+
+const CancelOrderLocally = async (
+  orderId: string,
+  paymentStatus: 'cancel' | 'expire',
+  restoreCart = false
+): Promise<OrderDocument | null> => {
+  const session = await mongoose.startSession()
+  try {
+    return await session.withTransaction(async () => {
+      const order = await Orders.findById(orderId).session(session)
+      if (!order?.payment || !order.shipping || order.payment.status !== 'pending') return null
+
+      await RestoreReservedStocks(order, session)
+      order.payment.status = paymentStatus
+      order.shipping.status = 'cancelled'
+      await order.save({ session })
+
+      if (restoreCart) {
+        for (const item of order.products) {
+          const { matchedCount } = await Carts.updateOne(
+            { user: order.user, 'products.product': item.product },
+            { $inc: { 'products.$.quantity': item.quantity } },
+            { session }
+          )
+          if (matchedCount === 0) {
+            await Carts.updateOne(
+              { user: order.user },
+              { $push: { products: { product: item.product, quantity: item.quantity } } },
+              { session, upsert: true }
+            )
+          }
+        }
+      }
+
+      return order
+    })
+  } finally {
+    await session.endSession()
+  }
+}
+
+export {
+  ApplyMidtransStatus,
+  CancelOrderLocally,
+  CancelSnapSession,
+  CloseMidtransPayment,
+  CreateMidtransSnap,
+  CreateReservedStocks,
+  EmitOrderEvent,
+  GetCart,
+  InitializeMidtransClient,
+  OrderFilterOptions,
+  RestoreReservedStocks
+}

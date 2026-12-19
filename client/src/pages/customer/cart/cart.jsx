@@ -76,11 +76,14 @@ const CustomerCart = () => {
 		} catch (error) {
 			setCartItem(previousItem);
 
-			if (
-				error?.response?.data?.message ===
-				"Terlalu banyak request, silakan coba lagi nanti"
+			const message = error?.response?.data?.message;
+			if (message === "Terlalu banyak request, silakan coba lagi nanti") {
+				toast.error(message);
+			} else if (
+				message === "INSUFFICIENT STOCK" ||
+				message === "STOCK NOT FOUND"
 			) {
-				toast.error(error?.response?.data?.message);
+				toast.warning("Stok tidak mencukupi untuk jumlah yang diminta");
 			} else {
 				toast.error("Terjadi kesalahan di sistem");
 			}
@@ -122,11 +125,14 @@ const CustomerCart = () => {
 		} catch (error) {
 			setCartItem(previousItem);
 
-			if (
-				error?.response?.data?.message ===
-				"Terlalu banyak request, silakan coba lagi nanti"
+			const message = error?.response?.data?.message;
+			if (message === "Terlalu banyak request, silakan coba lagi nanti") {
+				toast.error(message);
+			} else if (
+				message === "INSUFFICIENT STOCK" ||
+				message === "STOCK NOT FOUND"
 			) {
-				toast.error(error?.response?.data?.message);
+				toast.warning("Stok tidak mencukupi untuk jumlah yang diminta");
 			} else {
 				toast.error("Terjadi kesalahan di sistem");
 			}

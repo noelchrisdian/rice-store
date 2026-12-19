@@ -23,7 +23,7 @@
 
     // Stricter Typechecking Options
     "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
+    "exactOptionalPropertyTypes": false,
 
     // Style Options
     // "noImplicitReturns": true,
@@ -35,14 +35,21 @@
 
     // Recommended Options
     "strict": true,
+    "strictNullChecks": true,
     "jsx": "react-jsx",
     "verbatimModuleSyntax": true,
+    "noImplicitAny": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "isolatedModules": true,
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
     "skipLibCheck": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+
+    // Infer types from modules that are still .js. Remove after the migration
+    "allowJs": true
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "src/app.js", "src/api/cart/cart.helper.js", "src/api/inventory/inventory.model.js"],
+  "include": ["src/**/*.ts", "tests/**/*.ts"],
   "exclude": ["node_modules"]
 }

@@ -10,6 +10,7 @@ import { ProductCard } from "./card";
 import { ProductModal } from "./modal";
 import { ReviewSection } from "./review";
 import { ShoppingBag } from "lucide-react";
+import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { useLoaderData, useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -55,7 +56,12 @@ const CustomerProductDetail = () => {
 			await mutateAsync(data);
 			setOpenModal(true);
 		} catch (error) {
-			console.error(error);
+			const message = error?.response?.data?.message;
+			if (message === "INSUFFICIENT STOCK" || message === "STOCK NOT FOUND") {
+				toast.warning("Stok tidak mencukupi untuk jumlah yang diminta");
+			} else {
+				toast.error("Terjadi kesalahan di sistem");
+			}
 		}
 	}
 

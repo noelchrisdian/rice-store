@@ -1,14 +1,14 @@
 import mongoose from 'mongoose'
 
-import { NotFound } from '../../../shared/error/not_found.error.js'
-import { ProductModel as Products } from '../../product/product.model.js'
+import { ErrorResponse } from '../../../shared/error/error_response.ts'
+import { ProductModel as Products } from '../../product/product.model.ts'
 import { ReviewAnalytics } from '../admin/admin.utils.js'
 import { ReviewModel as Reviews } from '../../review/review.model.js'
 
 const GetGlobalProductsHelper = async () => {
   return await Products.find()
     .select('name price image description inventories weightPerUnit')
-    .populate('inventories', 'remaining')
+    .populate('inventories', 'remaining expiredAt')
     .sort({ name: 1 })
 }
 
@@ -16,8 +16,8 @@ const FindGlobalProductHelper = async (req) => {
   const { id } = req.params
   const product = await Products.findById(id)
     .select('name price inventories weightPerUnit image description')
-    .populate('inventories', 'remaining')
-  if (!product) throw new NotFound(`Product doesn't exist`)
+    .populate('inventories', 'remaining expiredAt')
+  if (!product) throw new ErrorResponse(404, `Product doesn't exist`)
 
   return product
 }
@@ -34,7 +34,7 @@ const GetGlobalReviewsHelper = async () => {
 const GetGlobalProductReviewsHelper = async (req) => {
   const { id } = req.params
   const product = await Products.findById(id).lean()
-  if (!product) throw new NotFound(`Product doesn't exist`)
+  if (!product) throw new ErrorResponse(404, `Product doesn't exist`)
 
   const [reviews, statistic] = await Promise.all([
     Reviews.find({ product: id, deleted: false })

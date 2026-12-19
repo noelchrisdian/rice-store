@@ -1,0 +1,139 @@
+import mongoose from 'mongoose'
+import { v2 as cloudinary } from 'cloudinary'
+import type { UploadApiResponse } from 'cloudinary'
+
+import type { ProductDocument, ProductRequest } from './product.type.ts'
+import { CartModel as Carts } from '../cart/cart.model.ts'
+import { cloudinaryUploader } from '../../shared/service/multer.service.ts'
+import { ErrorResponse } from '../../shared/error/error_response.ts'
+import { InventoryModel as Inventories } from '../inventory/inventory.model.ts'
+import { ProductModel as Products } from './product.model.ts'
+import { ReviewModel as Reviews } from '../review/review.model.js'
+
+const GetProductsHelper = async (): Promise<ProductDocument[]> => {
+  return await Products.find().populate('inventories', 'remaining expiredAt')
+}
+
+const FindProductHelper = async (id: string): Promise<ProductDocument> => {
+  const product = await Products.findById(id).populate({
+    path: 'inventories',
+    select: 'product quantity remaining receivedAt expiredAt'
+  })
+
+  if (!product) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
+
+  return product
+}
+
+const CreateProductHelper = async (
+  data: ProductRequest,
+  file?: Express.Multer.File
+): Promise<ProductDocument> => {
+  if (!file) throw new ErrorResponse(400, 'IMAGE IS REQUIRED')
+  let uploadImage: UploadApiResponse | undefined
+
+  try {
+    const check = await Products.findOne({ name: data.name })
+    if (check) throw new ErrorResponse(400, 'PRODUCT EXISTED')
+
+    uploadImage = await cloudinaryUploader(file.buffer, 'products')
+
+    return await Products.create({
+      name: data.name,
+      price: data.price,
+      image: {
+        imageURL: uploadImage.secure_url,
+        imagePublicID: uploadImage.public_id
+      },
+      description: data.description,
+      unit: 'package',
+      weightPerUnit: data.weightPerUnit,
+      inventories: []
+    })
+  } catch (error) {
+    if (uploadImage?.public_id) {
+      await cloudinary.uploader.destroy(uploadImage.public_id)
+    }
+    throw error
+  }
+}
+
+const UpdateProductHelper = async (
+  data: ProductRequest,
+  id: string,
+  file?: Express.Multer.File
+): Promise<ProductDocument> => {
+  const product = await Products.findOne({ _id: id })
+  if (!product) throw new ErrorResponse(404, 'PRODUCT NOT EXIST')
+
+  const check = await Products.findOne({ name: data.name, _id: { $ne: id } })
+  if (check) throw new ErrorResponse(400, 'PRODUCT EXISTED')
+
+  let uploadImage: UploadApiResponse | undefined
+  try {
+    const updateData: ProductRequest & { image?: ProductDocument['image'] } = { ...data }
+    if (file) {
+      uploadImage = await cloudinaryUploader(file.buffer, 'products')
+      updateData.image = {
+        imageURL: uploadImage.secure_url,
+        imagePublicID: uploadImage.public_id
+      }
+    }
+
+    const updated = await Products.findOneAndUpdate({ _id: id }, updateData, { new: true })
+    if (!updated) throw new ErrorResponse(404, 'PRODUCT NOT EXIST')
+
+    if (file && product.image?.imagePublicID) {
+      await cloudinary.uploader.destroy(product.image.imagePublicID)
+    }
+
+    return updated
+  } catch (error) {
+    if (uploadImage?.public_id) {
+      await cloudinary.uploader.destroy(uploadImage.public_id)
+    }
+    throw error
+  }
+}
+
+const DeleteProductHelper = async (id: string): Promise<ProductDocument> => {
+  const session = await mongoose.startSession()
+  session.startTransaction()
+  let product: ProductDocument
+
+  try {
+    const deleted = await Products.findOneAndDelete({ _id: id }).session(session)
+    if (!deleted) throw new ErrorResponse(404, 'PRODUCT NOT EXIST')
+    product = deleted
+
+    await Inventories.deleteMany({ product: product._id }).session(session)
+    await Reviews.deleteMany({ product: product._id }).session(session)
+    await Carts.updateMany(
+      { 'products.product': product._id },
+      { $pull: { products: { product: product._id } } }
+    ).session(session)
+
+    await session.commitTransaction()
+  } catch (error) {
+    await session.abortTransaction()
+    throw error
+  } finally {
+    await session.endSession()
+  }
+
+  try {
+    await cloudinary.uploader.destroy(product.image!.imagePublicID!)
+  } catch (error) {
+    console.error(`FAILED TO DELETE IMAGE : ${error}`)
+  }
+
+  return product
+}
+
+export {
+  CreateProductHelper,
+  DeleteProductHelper,
+  FindProductHelper,
+  GetProductsHelper,
+  UpdateProductHelper
+}

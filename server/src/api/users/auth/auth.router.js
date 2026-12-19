@@ -1,9 +1,9 @@
 import { Router } from 'express'
 
-import { Authenticated } from '../../../shared/middleware/auth.middleware.js'
+import { Authenticated } from '../../../shared/middleware/auth.middleware.ts'
 import { SignIn, SignOut, SignUp, UpdateUser } from './auth.controller.js'
-import { SignInLimiter } from '../../../shared/middleware/limiter.middleware.js'
-import { upload } from '../../../shared/service/multer.service.js'
+import { SignInLimiter } from '../../../shared/middleware/limiter.middleware.ts'
+import { upload } from '../../../shared/service/multer.service.ts'
 
 const router = Router()
 

@@ -1,9 +1,7 @@
 import mongoose from 'mongoose'
 
-import { BadRequest } from '../../shared/error/bad_request.error.js'
-import { Forbidden } from '../../shared/error/forbidden.error.js'
-import { NotFound } from '../../shared/error/not_found.error.js'
-import { OrderModel as Orders } from '../order/order.model.js'
+import { ErrorResponse } from '../../shared/error/error_response.ts'
+import { OrderModel as Orders } from '../order/order.model.ts'
 import { ReviewModel as Reviews } from './review.model.js'
 
 const CreateReviewHelper = async ({ data, orderId, productId, user }) => {
@@ -13,18 +11,18 @@ const CreateReviewHelper = async ({ data, orderId, productId, user }) => {
   try {
     const order = await Orders.findOne({ _id: orderId, user: user.id }).session(session)
     if (!order) {
-      throw new NotFound(`ORDER NOT EXIST`)
+      throw new ErrorResponse(404, `ORDER NOT EXIST`)
     }
     if (order.shipping.status !== 'delivered') {
-      throw new Forbidden(`ORDER NOT COMPLETED YET`)
+      throw new ErrorResponse(403, `ORDER NOT COMPLETED YET`)
     }
 
     const item = order.products.find((p) => p.product.toString() === productId.toString())
     if (!item) {
-      throw new BadRequest(`PRODUCT NOT EXIST`)
+      throw new ErrorResponse(400, `PRODUCT NOT EXIST`)
     }
     if (item.reviewed) {
-      throw new BadRequest(`PRODUCT REVIEWED`)
+      throw new ErrorResponse(400, `PRODUCT REVIEWED`)
     }
 
     const existing = await Reviews.findOne({
@@ -33,7 +31,7 @@ const CreateReviewHelper = async ({ data, orderId, productId, user }) => {
       user: user.id
     }).session(session)
     if (existing) {
-      throw new BadRequest('REVIEW EXISTED')
+      throw new ErrorResponse(400, 'REVIEW EXISTED')
     }
 
     const [review] = await Reviews.create(
@@ -55,7 +53,7 @@ const CreateReviewHelper = async ({ data, orderId, productId, user }) => {
       { new: true, session }
     )
     if (!updatedOrder) {
-      throw new BadRequest('FAILED TO UPDATE ORDER REVIEWED STATUS')
+      throw new ErrorResponse(400, 'FAILED TO UPDATE ORDER REVIEWED STATUS')
     }
     await session.commitTransaction()
 

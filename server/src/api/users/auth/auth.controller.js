@@ -1,10 +1,10 @@
 import { StatusCodes } from 'http-status-codes'
 
-import { NODE_ENV } from '../../../core/config.js'
-import { SendSuccess } from '../../../shared/utils/response.utils.js'
+import { NODE_ENV } from '../../../core/config.ts'
+import { SendSuccess } from '../../../shared/utils/response.utils.ts'
 import { SignInHelper, SignUpHelper, UpdateUserHelper } from './auth.helper.js'
-import { SignInSchema, UserSchema } from '../user.schema.js'
-import { ValidationInput } from '../../../shared/utils/input_validation.utils.js'
+import { SignInSchema, UpdateUserSchema, UserSchema } from '../user.schema.js'
+import { ValidationInput } from '../../../shared/utils/input_validation.utils.ts'
 
 const SignIn = async (req, res, next) => {
   try {
@@ -59,7 +59,7 @@ const SignUp = async (req, res, next) => {
 
 const UpdateUser = async (req, res, next) => {
   try {
-    const data = await ValidationInput(UserSchema, req.body)
+    const data = await ValidationInput(UpdateUserSchema, req.body)
     const user = await UpdateUserHelper({
       data,
       file: req.file,

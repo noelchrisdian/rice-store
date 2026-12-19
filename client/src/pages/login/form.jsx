@@ -42,15 +42,17 @@ const LoginForm = () => {
 				navigate("/");
 			}
 		} catch (error) {
+			if (error?.response?.status === 429) {
+				toast.error(error?.response?.data?.message);
+				return;
+			}
+
 			switch (error?.response?.data?.message) {
-				case "Phone number is not registered":
+				case "PHONE NUMBER NOT EXIST":
 					toast.error("Akun tidak ditemukan");
 					break;
-				case "Incorrect password":
+				case "INCORRECT PASSWORD":
 					toast.error("Kata sandi salah");
-					break;
-				case "Terlalu banyak request, silakan coba lagi nanti":
-					toast.error(error?.response?.data?.message);
 					break;
 				default:
 					toast.error("Terjadi kesalahan di sistem");

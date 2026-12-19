@@ -120,7 +120,7 @@ const AdminDetailOrder = () => {
 			setPreview(null);
 		} catch (error) {
 			toast.error(
-				error?.response?.data?.message === "Image is required"
+				error?.response?.data?.message === "IMAGE IS REQUIRED"
 					? "Bukti foto paket wajib diunggah"
 					: "Terjadi kesalahan di sistem"
 			)

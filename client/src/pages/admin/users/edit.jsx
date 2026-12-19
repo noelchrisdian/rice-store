@@ -43,7 +43,11 @@ const EditUserForm = () => {
 	})
 
 	const onFinish = async (data) => {
-		const result = await changeProfileSchema.safeParseAsync(data);
+		const result = await changeProfileSchema.safeParseAsync({
+			...data,
+			password: data.password || undefined,
+			confirmPassword: data.confirmPassword || undefined
+		});
 		if (!result.success) {
 			const fieldError = result.error.flatten().fieldErrors;
 			form.setFields(
@@ -62,12 +66,10 @@ const EditUserForm = () => {
 		formData.append("email", result.data.email);
 		formData.append("address", result.data.address);
 
-		if (result.data.password && result.data.confirmPassword) {
-			formData.append("password", result.data.password);
-			formData.append("confirmPassword", result.data.confirmPassword);
-		} else {
-			formData.append("password", user.password);
-			formData.append("confirmPassword", user.password);
+		// Omit both when empty: the server keeps the current password
+		if (result.data.password || result.data.confirmPassword) {
+			formData.append("password", result.data.password || "");
+			formData.append("confirmPassword", result.data.confirmPassword || "");
 		}
 
 		if (file) {
@@ -80,13 +82,13 @@ const EditUserForm = () => {
 			navigate(user.role === "admin" ? "/admin" : "/");
 		} catch (error) {
 			switch (error?.response?.data?.message) {
-				case `User doesn't exist`:
+				case `USER NOT EXIST`:
 					toast.error("Pengguna belum terdaftar");
 					break;
-				case `Email already in use`:
+				case `EMAIL EXISTED`:
 					toast.error("Alamat email sudah digunakan");
 					break;
-				case `Phone number already in use`:
+				case `PHONE NUMBER EXISTED`:
 					toast.error("Nomor handphone sudah digunakan");
 					break;
 				default:

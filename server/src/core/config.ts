@@ -13,8 +13,8 @@ const CLOUDINARY_CONFIG = {
 
 const MIDTRANS_CONFIG = {
   CLIENT_URL: process.env.CLIENT_URL,
-  SERVER_KEY: process.env.MIDTRANS_SERVER_KEY,
-  CLIENT_KEY: process.env.MIDTRANS_CLIENT_KEY
+  SERVER_KEY: process.env.MIDTRANS_SERVER_KEY ?? '',
+  CLIENT_KEY: process.env.MIDTRANS_CLIENT_KEY ?? ''
 }
 
 const DB_URL = process.env.DB_URL

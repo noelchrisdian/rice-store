@@ -19,7 +19,7 @@ import { Loader } from "../../../components/loader";
 import { Navbar } from "../../../components/navbar/navbar";
 import { OrderSection } from "./order";
 import { ProductSection } from "./product";
-import { socket } from "../../../utils/socket";
+import { listenOrderEvents } from "../../../utils/socket";
 import { toast } from "sonner";
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -79,15 +79,14 @@ const AdminHome = () => {
 				case "CREATED":
 					toast.success("Ada pesanan baru!");
 					queryClient.invalidateQueries({ queryKey: ["orders"] });
+					break;
+				case "LATE_PAYMENT":
+					toast.warning("Pembayaran masuk untuk pesanan yang sudah dibatalkan!");
+					queryClient.invalidateQueries({ queryKey: ["orders"] });
 			}
 		}
 
-		socket.emit("join:admin");
-		socket.on("orders:event", handler);
-
-		return () => {
-			socket.off("orders:event", handler);
-		}
+		return listenOrderEvents(handler);
 	}, [queryClient])
 
 	return (

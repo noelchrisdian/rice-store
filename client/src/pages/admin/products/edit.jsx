@@ -70,7 +70,7 @@ const EditProductForm = () => {
 		} catch (error) {
 			toast.error(
 				`${
-					error?.response?.data?.message === "Product existed"
+					error?.response?.data?.message === "PRODUCT EXISTED"
 						? "Produk sudah terdaftar"
 						: "Terjadi kesalahan di sistem"
 				}`

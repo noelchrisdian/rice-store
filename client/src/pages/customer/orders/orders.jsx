@@ -52,7 +52,7 @@ const OrderSection = ({
 									<div className="flex items-start">
 										<div className="flex-1 min-w-0">
 											<h3 className="font-semibold text-foreground text-base">
-												{order.products[0]?.product?.name}
+												{order.products[0]?.name ?? order.products[0]?.product?.name}
 											</h3>
 											<p className="text-sm text-muted-foreground">
 												{order.products.length > 1

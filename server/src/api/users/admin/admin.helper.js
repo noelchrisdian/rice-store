@@ -2,14 +2,13 @@ import mongoose from 'mongoose'
 import { v2 as cloudinary } from 'cloudinary'
 
 import { AdminOrdersPipeline, ReviewAnalytics } from './admin.utils.js'
-import { BadRequest } from '../../../shared/error/bad_request.error.js'
-import { cloudinaryUploader } from '../../../shared/service/multer.service.js'
-import { escape } from '../../../shared/utils/escape_characters.utils.js'
-import { NotFound } from '../../../shared/error/not_found.error.js'
-import { OrderModel as Orders } from '../../order/order.model.js'
-import { ProductModel as Products } from '../../product/product.model.js'
+import { cloudinaryUploader } from '../../../shared/service/multer.service.ts'
+import { ErrorResponse } from '../../../shared/error/error_response.ts'
+import { escape } from '../../../shared/utils/escape_characters.utils.ts'
+import { OrderModel as Orders } from '../../order/order.model.ts'
+import { ProductModel as Products } from '../../product/product.model.ts'
 import { ReviewModel as Reviews } from '../../review/review.model.js'
-import { UserModel as Users } from '../user.model.js'
+import { UserModel as Users } from '../user.model.ts'
 
 const GetOrdersHelper = async ({ limit, page, range, search, status }) => {
   const skip = (page - 1) * limit
@@ -40,17 +39,17 @@ const GetOrdersHelper = async ({ limit, page, range, search, status }) => {
 
 const FindOrderHelper = async (id) => {
   const order = await Orders.findById(id)
-    .populate('products.product', 'name image price')
+    .populate('products.product', 'name image weightPerUnit')
     .populate('user', 'name phoneNumber email address')
     .lean()
-  if (!order) throw new NotFound(`ORDER NOT EXIST`)
+  if (!order) throw new ErrorResponse(404, `ORDER NOT EXIST`)
 
   return order
 }
 
 const GetReviewsHelper = async ({ id, limit, page }) => {
   const product = await Products.findById(id)
-  if (!product) throw new NotFound(`PRODUCT NOT EXIST`)
+  if (!product) throw new ErrorResponse(404, `PRODUCT NOT EXIST`)
 
   const skip = (page - 1) * limit
 
@@ -132,21 +131,21 @@ const GetUsersHelper = async ({ limit, page, search }) => {
 }
 
 const FindUserHelper = async ({ reqUser }) => {
-  const user = await Users.findById(reqUser.id).lean()
-  if (!user) throw new NotFound(`USER NOT EXIST`)
+  const user = await Users.findById(reqUser.id).select('-password').lean()
+  if (!user) throw new ErrorResponse(404, `USER NOT EXIST`)
 
   return user
 }
 
 const UpdateOrderShippedHelper = async ({ data, file, id }) => {
-  if (!file) throw new BadRequest('IMAGE IS REQUIRED')
+  if (!file) throw new ErrorResponse(400, 'IMAGE IS REQUIRED')
   let uploadImage
 
   try {
     const order = await Orders.findById(id)
-    if (!order) throw new NotFound(`ORDER NOT EXIST`)
+    if (!order) throw new ErrorResponse(404, `ORDER NOT EXIST`)
     if (order.shipping?.status !== 'processing')
-      throw new BadRequest(`ONLY ORDERS WITH STATUS PROCESSING CAN BE MARKED AS SHIPPED`)
+      throw new ErrorResponse(400, `ONLY ORDERS WITH STATUS PROCESSING CAN BE MARKED AS SHIPPED`)
 
     uploadImage = await cloudinaryUploader(file.buffer, 'deliveries')
 
@@ -177,10 +176,10 @@ const UpdateOrderShippedHelper = async ({ data, file, id }) => {
 
 const UpdateOrderShippedInfoHelper = async ({ data, id }) => {
   const order = await Orders.findById(id)
-  if (!order) throw new NotFound(`ORDER NOT EXIST`)
+  if (!order) throw new ErrorResponse(404, `ORDER NOT EXIST`)
 
   if (order.shipping.status !== 'shipped') {
-    throw new BadRequest('SHIPPING INFO CAN ONLY BE EDITED FOR SHIPPED ORDERS')
+    throw new ErrorResponse(400, 'SHIPPING INFO CAN ONLY BE EDITED FOR SHIPPED ORDERS')
   }
 
   return await Orders.findOneAndUpdate(
@@ -198,15 +197,15 @@ const UpdateOrderShippedInfoHelper = async ({ data, id }) => {
 }
 
 const UpdateOrderDeliveredHelper = async ({ data, file, id }) => {
-  if (!file) throw new BadRequest('IMAGE IS REQUIRED')
+  if (!file) throw new ErrorResponse(400, 'IMAGE IS REQUIRED')
   let uploadImage
 
   try {
     const order = await Orders.findById(id)
-    if (!order) throw new NotFound(`ORDER NOT EXIST`)
+    if (!order) throw new ErrorResponse(404, `ORDER NOT EXIST`)
 
     if (order.shipping?.status !== 'shipped') {
-      throw new BadRequest(`ONLY ORDERS WITH STATUS SHIPPED CAN BE MARKED AS DELIVERED`)
+      throw new ErrorResponse(400, `ONLY ORDERS WITH STATUS SHIPPED CAN BE MARKED AS DELIVERED`)
     }
 
     uploadImage = await cloudinaryUploader(file.buffer, 'deliveries')
@@ -247,7 +246,7 @@ const UpdateReviewStatusHelper = async ({ reviewId }) => {
   )
     .populate('product', 'name')
     .populate('user', 'name')
-  if (!review) throw new NotFound(`Review doesn't exist`)
+  if (!review) throw new ErrorResponse(404, `Review doesn't exist`)
 
   return review
 }

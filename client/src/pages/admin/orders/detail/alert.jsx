@@ -3,6 +3,16 @@ import { Alert } from "antd";
 const StatusAlert = ({ order, setModal }) => {
 	return (
 		<>
+			{order?.payment?.latePaymentAt && (
+				<Alert
+					type="warning"
+					banner
+					showIcon
+					message="Pembayaran terlambat"
+					description="Pelanggan membayar setelah pesanan dibatalkan. Stok sudah dikembalikan, jadi uang pelanggan harus dikembalikan secara manual (refund) lewat dashboard Midtrans."
+					className="mt-6! mx-4! flex! items-center! rounded-lg! lg:max-w-185! lg:mx-auto!"
+				/>
+			)}
 			{order?.shipping?.status === "processing" && (
 				<Alert
 					type="info"

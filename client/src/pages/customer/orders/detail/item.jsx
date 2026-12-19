@@ -21,22 +21,24 @@ const ItemSection = ({ order, setModal }) => {
 						/>
 						<div className="flex-1 min-w-0">
 							<h4 className="font-semibold text-sm text-foreground mb-1">
-								{product?.product?.name}
+								{product?.name ?? product?.product?.name}
 							</h4>
 							<p className="text-xs text-muted-foreground mb-1">
-								{product?.product?.weightPerUnit} kg
+								{product?.weightPerUnit ?? product?.product?.weightPerUnit} kg
 							</p>
 							<div className="text-xs text-muted-foreground mb-3">
-								{product?.quantity} x{" "}
-								{handleCurrency(product?.product?.price)}
+								{product?.quantity}
+								{product?.price != null &&
+									` x ${handleCurrency(product.price)}`}
 							</div>
-							<p className="font-semibold text-foreground">
-								{handleCurrency(
-									product?.product?.price * product?.quantity
-								)}
-							</p>
+							{product?.price != null && (
+								<p className="font-semibold text-foreground">
+									{handleCurrency(product.price * product.quantity)}
+								</p>
+							)}
 							{order?.shipping?.status === "delivered" &&
-								!product?.reviewed && (
+								!product?.reviewed &&
+								product?.product && (
 									<div className="flex justify-end">
 										<button
 											onClick={() =>

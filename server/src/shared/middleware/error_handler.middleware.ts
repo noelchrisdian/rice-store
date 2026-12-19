@@ -1,0 +1,37 @@
+import type { NextFunction, Request, Response } from 'express'
+import { getReasonPhrase } from 'http-status-codes'
+import jwt from 'jsonwebtoken'
+import { MulterError } from 'multer'
+
+import { ErrorResponse } from '../error/error_response.ts'
+
+const Reply = (res: Response, status: number, message: string, errors?: string[]) => {
+  return res.status(status).json({ data: null, code: status, message, errors })
+}
+
+const ErrorHandler = (err: unknown, _req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) return next(err)
+
+  if (err instanceof ErrorResponse) return Reply(res, err.status, err.message, err.errors)
+
+  if (err instanceof jwt.JsonWebTokenError) {
+    return Reply(res, 401, 'Authentication failed, please sign in again')
+  }
+
+  if (err instanceof MulterError) {
+    return err.code === 'LIMIT_FILE_SIZE'
+      ? Reply(res, 413, 'FILE TOO LARGE')
+      : Reply(res, 400, 'INVALID FILE UPLOAD')
+  }
+
+  // Errors from the body parser (http-errors) carry a 4xx status
+  const status = (err as { status?: unknown } | null)?.status
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    return Reply(res, status, getReasonPhrase(status).toUpperCase())
+  }
+
+  console.error(err)
+  return Reply(res, 500, 'INTERNAL SERVER ERROR')
+}
+
+export { ErrorHandler }

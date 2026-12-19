@@ -4,7 +4,7 @@ import {
   GetGlobalProductReviewsHelper,
   GetGlobalReviewsHelper
 } from './global.helper.js'
-import { SendSuccess } from '../../../shared/utils/response.utils.js'
+import { SendSuccess } from '../../../shared/utils/response.utils.ts'
 
 const GetGlobalProducts = async (req, res, next) => {
   try {
