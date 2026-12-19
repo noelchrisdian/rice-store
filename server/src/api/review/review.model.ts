@@ -1,19 +1,19 @@
-import mongoose, { model, Schema } from 'mongoose'
+import { model, Schema } from 'mongoose'
 
-const reviewSchema = new Schema(
+const ReviewSchemaModel = new Schema(
   {
     user: {
-      type: mongoose.Schema.Types.ObjectId,
+      type: Schema.Types.ObjectId,
       ref: 'User',
       required: true
     },
     product: {
-      type: mongoose.Schema.Types.ObjectId,
+      type: Schema.Types.ObjectId,
       ref: 'Product',
       required: true
     },
     order: {
-      type: mongoose.Schema.Types.ObjectId,
+      type: Schema.Types.ObjectId,
       ref: 'Order',
       required: true
     },
@@ -34,6 +34,6 @@ const reviewSchema = new Schema(
   { timestamps: true }
 )
 
-const ReviewModel = model('Review', reviewSchema)
+const ReviewModel = model('Review', ReviewSchemaModel)
 
-export { ReviewModel }
+export { ReviewModel, ReviewSchemaModel }

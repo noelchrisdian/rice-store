@@ -121,7 +121,8 @@ This section describes the code before the fixes.
 | P-01 | Closed: sandbox is intentional |
 | P-02 | ADR-008: no change now |
 | P-03 | ADR-007, Accepted |
-| P-04 to P-07 | No decision |
+| P-04 to P-06 | No decision |
+| P-07 | Accepted fix |
 | X-01 to X-04 | Accepted fix |
 
 Audit date: 2026-12-19. Paths are relative to `server/src`.
@@ -245,7 +246,7 @@ Audit date: 2026-12-19. Paths are relative to `server/src`.
 | P-04 | `order.controller.ts:63` | The public webhook replies with the full order. A caller needs a valid Midtrans transaction ID. | Whether anything uses the reply. An acknowledgement is probably sufficient |
 | P-05 | `order.helper.ts:149` | `capture` is final, so a later void or refund is not recorded. | Whether card payments are active |
 | P-06 | `product.schema.js:7` | A price with decimals is accepted. Midtrans may reject it for IDR. | A sandbox test |
-| P-07 | `global.helper.js` (`FindGlobalProductHelper`, `GetGlobalProductReviewsHelper`) | The product ID in the public routes is not validated, so a malformed ID gives a 500. Found on 2026-12-19 | Confirmed by reading. Needs approval to fix |
+| P-07 | `global.helper.js` (`FindGlobalProductHelper`, `GetGlobalProductReviewsHelper`) | The product ID in the public routes is not validated, so a malformed ID gives a 500. Found on 2026-12-19 | Accepted by the owner and fixed on 2026-12-19: `global.controller.js` validates the ID with `ObjectIdSchema`, so a malformed ID gives a 400 |
 
 ### Outside the three modules
 
@@ -271,6 +272,5 @@ None of these blocks the approved work.
 | P-04 | Find out if anything uses the webhook reply |
 | P-05 | Find out if card payments are active. If they are, a customer whose card is denied can try again on the same page. The first denial cancels the order, so the second payment is flagged as late |
 | P-06 | A test in the Midtrans sandbox |
-| P-07 | Approval to validate the ID |
 
 Answered on 2026-12-19: Q1 and Q2 (ADR-004), Q3 (ADR-006), Q4 (ADR-005), Q5 (P-01), Q6 (ADR-008), Q7 (ADR-007), Q8 (ADR-001, ADR-002, ADR-003), Q9 (Accepted fixes).

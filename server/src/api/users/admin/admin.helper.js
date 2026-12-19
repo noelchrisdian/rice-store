@@ -7,7 +7,7 @@ import { ErrorResponse } from '../../../shared/error/error_response.ts'
 import { escape } from '../../../shared/utils/escape_characters.utils.ts'
 import { OrderModel as Orders } from '../../order/order.model.ts'
 import { ProductModel as Products } from '../../product/product.model.ts'
-import { ReviewModel as Reviews } from '../../review/review.model.js'
+import { ReviewModel as Reviews } from '../../review/review.model.ts'
 import { UserModel as Users } from '../user.model.ts'
 
 const GetOrdersHelper = async ({ limit, page, range, search, status }) => {

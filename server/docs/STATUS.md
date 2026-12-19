@@ -10,11 +10,12 @@ Last update: 2026-12-19. Branch: `server-typescript-upgrade`, including uncommit
 | --- | --- |
 | Analyze `cart`, `inventory`, `order` and their dependencies | Done |
 | Audit the reference modules | Done by reading, type check and offline probes |
-| Owner review | Done, except P-04 to P-07 |
+| Owner review | Done, except P-04 to P-06 |
 | Record decisions in `ADR.md` | Done |
 | Update `AGENTS.md` with the accepted decisions | Done |
-| Application code changes | Done and tested locally. Not committed, not deployed |
+| Application code changes | Done and tested locally. Committed in `a7eee11`, except the `review` migration and P-07. Not deployed |
 | Migrate `product` to TypeScript | Done |
+| Migrate `review` to TypeScript | Done |
 
 ## Approved work
 
@@ -31,7 +32,7 @@ Last update: 2026-12-19. Branch: `server-typescript-upgrade`, including uncommit
 | Store name, price and weight on the order line | ADR-005 (F-08) | Done |
 | Block expired stock | ADR-006 | Done |
 | Merge equal cart products, one cart for each user | F-09 | Done |
-| Repair existing data: plain-text passwords, old order lines, duplicate carts | X-01, ADR-005, F-09 | **Scripts are ready and tested locally. Not run on the real database** |
+| Repair existing data: plain-text passwords, old order lines, duplicate carts | X-01, ADR-005, F-09 | Not needed. The database holds only test data (owner, 2026-12-19). The scripts were removed without a run on it |
 | Reject a quantity above the stock in `AddItem` | ADR-007 | Done |
 | Validate cart products and handle deleted products | F-07 | Done |
 | Validate pagination | ADR-003 | Done |
@@ -40,31 +41,28 @@ Last update: 2026-12-19. Branch: `server-typescript-upgrade`, including uncommit
 | Fix the admin order and user list filters | X-04 | Done |
 | Check the HTTP status in the client, not the text | F-15 | Done |
 | Fix the type check errors; migrate `product.model` and `user.model` | F-14 | Done |
+| Validate the product ID in the public routes | P-07 | Done |
 
 "Done" means that the code is in the working tree and passed the tests below.
 
-## Before the first start with the real database
+## Before the first start with the hosted database
 
-Not done. These steps change real data, so the owner must approve them.
+1. Find users with more than one cart and delete the extra carts, or clear the test data. The unique index on `cart.user` cannot build while a user has two carts.
+2. Deploy the server and the client together. The old client sends the text `undefined` as the new password when a user saves a profile without a password.
+3. Start the server. The expiry job runs immediately and then every 5 minutes. It closes all unpaid orders that are older than 24 hours and returns their stock.
 
-1. Make a database backup.
-2. Run `node src/scripts/repair_passwords.ts` and `node src/scripts/repair_orders.ts` from `server/`. Without `--apply` they only print counts.
-3. Run them again with `--apply`. `repair_orders.ts` must run before the server starts, because the unique index on `cart.user` cannot build while a user has two carts.
-4. Deploy the server and the client together. The old client sends the text `undefined` as the new password when a user saves a profile without a password.
-5. Start the server. The expiry job runs immediately and then every 5 minutes. It closes all unpaid orders that are older than 24 hours and returns their stock.
+Test users with a plain-text password cannot sign in. Create them again.
 
 ## Waiting for the owner
 
-- Approval for the database steps above
-- P-07 (new, see ADR.md)
 - P-04 to P-06. These need a check or a sandbox test and do not block the approved work
 
 ## Migration to TypeScript
 
 | State | Modules |
 | --- | --- |
-| `.ts` | `cart`, `inventory`, `order`, `product`, `core`, `shared`, `user.model` |
-| `.js` | `review`, `users` (except `user.model`), `app.js` |
+| `.ts` | `cart`, `inventory`, `order`, `product`, `review`, `core`, `shared`, `user.model` |
+| `.js` | `users` (except `user.model`), `app.js` |
 
 ## Audit coverage
 
@@ -82,6 +80,7 @@ Not done. These steps change real data, so the owner must approve them.
 | Client `eslint` and `vite build` | Pass |
 | Orders, cart, inventory and repair script, Midtrans stubbed | 83 of 83 pass |
 | Product API, errors, users, admin lists, reviews, socket, repair script, Cloudinary stubbed | 100 of 100 pass |
+| Both suites again after the `review` migration and P-07, without the repair script checks | 76 of 76 and 105 of 105 pass |
 | Full application with the real Midtrans sandbox: checkout, cancel, cancel after a payment method is chosen, expiry | Pass |
 
 All tests used a temporary local MongoDB replica set. The test scripts are not in the repository.

@@ -3,7 +3,7 @@ import mongoose from 'mongoose'
 import { ErrorResponse } from '../../../shared/error/error_response.ts'
 import { ProductModel as Products } from '../../product/product.model.ts'
 import { ReviewAnalytics } from '../admin/admin.utils.js'
-import { ReviewModel as Reviews } from '../../review/review.model.js'
+import { ReviewModel as Reviews } from '../../review/review.model.ts'
 
 const GetGlobalProductsHelper = async () => {
   return await Products.find()
@@ -12,8 +12,7 @@ const GetGlobalProductsHelper = async () => {
     .sort({ name: 1 })
 }
 
-const FindGlobalProductHelper = async (req) => {
-  const { id } = req.params
+const FindGlobalProductHelper = async (id) => {
   const product = await Products.findById(id)
     .select('name price inventories weightPerUnit image description')
     .populate('inventories', 'remaining expiredAt')
@@ -31,8 +30,7 @@ const GetGlobalReviewsHelper = async () => {
     .lean()
 }
 
-const GetGlobalProductReviewsHelper = async (req) => {
-  const { id } = req.params
+const GetGlobalProductReviewsHelper = async (id) => {
   const product = await Products.findById(id).lean()
   if (!product) throw new ErrorResponse(404, `Product doesn't exist`)
 

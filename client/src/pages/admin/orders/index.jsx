@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { Navbar } from "../../../components/navbar/navbar";
 import { OrderSection } from "./orders";
-import { listenOrderEvents } from "../../../utils/socket";
+import { ListenOrderEvents } from "../../../utils/socket";
 import { toast } from "sonner";
 import { useDebounce } from "use-debounce";
 import { useEffect } from "react";
@@ -94,7 +94,7 @@ const AdminOrders = () => {
 			}
 		}
 
-		return listenOrderEvents(handler);
+		return ListenOrderEvents(handler);
 	}, [queryClient])
 
 	useEffect(() => {

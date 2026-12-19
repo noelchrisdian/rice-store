@@ -8,7 +8,7 @@ import { cloudinaryUploader } from '../../shared/service/multer.service.ts'
 import { ErrorResponse } from '../../shared/error/error_response.ts'
 import { InventoryModel as Inventories } from '../inventory/inventory.model.ts'
 import { ProductModel as Products } from './product.model.ts'
-import { ReviewModel as Reviews } from '../review/review.model.js'
+import { ReviewModel as Reviews } from '../review/review.model.ts'
 
 const GetProductsHelper = async (): Promise<ProductDocument[]> => {
   return await Products.find().populate('inventories', 'remaining expiredAt')

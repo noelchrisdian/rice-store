@@ -19,7 +19,7 @@ import { Loader } from "../../../components/loader";
 import { Navbar } from "../../../components/navbar/navbar";
 import { OrderSection } from "./order";
 import { ProductSection } from "./product";
-import { listenOrderEvents } from "../../../utils/socket";
+import { ListenOrderEvents } from "../../../utils/socket";
 import { toast } from "sonner";
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -86,7 +86,7 @@ const AdminHome = () => {
 			}
 		}
 
-		return listenOrderEvents(handler);
+		return ListenOrderEvents(handler);
 	}, [queryClient])
 
 	return (

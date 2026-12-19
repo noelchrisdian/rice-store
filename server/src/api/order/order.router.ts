@@ -1,7 +1,7 @@
 import { Router } from 'express'
 
 import { CancelOrder, CreateOrder, FindOrder, GetOrders } from './order.controller.ts'
-import { CreateReview } from '../review/review.controller.js'
+import { CreateReview } from '../review/review.controller.ts'
 
 const router: Router = Router()
 

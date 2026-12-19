@@ -14,7 +14,7 @@ Labels in this guide:
 
 ## Project state
 
-The server is in a migration from JavaScript to TypeScript. `cart`, `inventory`, `order`, `product`, `user.model` and `shared/` are `.ts`. `review` and the rest of `users` are still `.js`; they are not style references.
+The server is in a migration from JavaScript to TypeScript. `cart`, `inventory`, `order`, `product`, `review`, `user.model` and `shared/` are `.ts`. The rest of `users` is still `.js`; it is not a style reference.
 
 When you migrate a module:
 
