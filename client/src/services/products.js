@@ -3,7 +3,7 @@ import { api, privateAPI } from "../utils/axios";
 
 const productSchema = z.object({
     name: z.string().min(5, 'Nama produk minimal 5 karakter'),
-    price: z.coerce.number().positive('Angka tidak valid'),
+    price: z.coerce.number().int('Harga harus bilangan bulat').positive('Angka tidak valid'),
     description: z.string().optional(),
     unit: z.string().default('package').optional(),
     weightPerUnit: z.coerce.number().int().positive('Angka tidak valid')

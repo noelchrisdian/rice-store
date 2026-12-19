@@ -83,6 +83,10 @@ const AdminHome = () => {
 				case "LATE_PAYMENT":
 					toast.warning("Pembayaran masuk untuk pesanan yang sudah dibatalkan!");
 					queryClient.invalidateQueries({ queryKey: ["orders"] });
+					break;
+				case "PAYMENT_REVERSED":
+					toast.warning("Pembayaran pesanan dibatalkan oleh bank!");
+					queryClient.invalidateQueries({ queryKey: ["orders"] });
 			}
 		}
 

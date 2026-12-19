@@ -170,7 +170,9 @@ try {
 - The Midtrans sandbox (`isProduction: false`) is intentional. Do not change it without a request.
 - **Rule** (ADR-008): `shipping.fee` is paid in cash. Do not add it to `totalPrice` or the Midtrans amount.
 - Read the payment state from `client.transaction.notification(data)`, which asks Midtrans for it. Do not trust the webhook body.
-- **Accepted** (ADR-004): a job expires unpaid orders after `payment.expiry_time` and restores their stock, cancellation also cancels the Snap session, and a payment on a cancelled order is flagged for an admin in `payment.latePaymentAt`. Use `CloseMidtransPayment`, `ApplyMidtransStatus` and `CancelOrderLocally` in `order.utils.ts`; do not change a payment status in another way.
+- **Accepted** (ADR-004): a job expires unpaid orders after `payment.expiryTime` and restores their stock, cancellation also cancels the Snap session, and a payment on a cancelled order is flagged for an admin in `payment.latePaymentAt`. Use `CloseMidtransPayment`, `ApplyMidtransStatus` and `CancelOrderLocally` in `order.utils.ts`; do not change a payment status in another way.
+- **Accepted** (ADR-009): a `deny` does not close an unpaid order. A `deny` of the successful transaction is a reversal: it sets `payment.reversedAt`, and restores the stock only if the order is not shipped. Add to `payment.history`; do not change or remove its entries.
+- **Accepted** (P-06): prices are whole numbers. Midtrans rejects decimals.
 - Do not start the server with the `DB_URL` in `.env` for a test. It is a hosted database, and the expiry job changes orders at start-up. Set a local `DB_URL` in the command.
 - `payment.midtransTransactionID` holds the Snap token while the order is pending, and the Midtrans transaction ID after a final webhook. The client uses it as the Snap token to resume payment.
 

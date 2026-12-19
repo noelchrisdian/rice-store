@@ -103,7 +103,7 @@ const CreateOrderHelper = async (reqUser: UserAuthentication): Promise<OrderCrea
             payment: {
               method: 'midtrans',
               status: 'pending',
-              expiry_time: dayjs().add(24, 'hour').toDate(),
+              expiryTime: dayjs().add(24, 'hour').toDate(),
               midtransOrderID: String(_id)
             },
             shipping: {
@@ -129,7 +129,7 @@ const CreateOrderHelper = async (reqUser: UserAuthentication): Promise<OrderCrea
       {
         _id: order._id,
         totalPrice: order.totalPrice,
-        expiryTime: order.payment?.expiry_time ?? new Date(),
+        expiryTime: order.payment?.expiryTime ?? new Date(),
         items: order.products.map((item) => ({
           product: item.product,
           name: item.name ?? '',
@@ -165,11 +165,11 @@ const CreateOrderHelper = async (reqUser: UserAuthentication): Promise<OrderCrea
   }
 }
 
-const MidtransWebhookHelper = async (data: Record<string, unknown>): Promise<OrderDocument> => {
+const MidtransWebhookHelper = async (data: Record<string, unknown>): Promise<void> => {
   try {
     const client = InitializeMidtransClient()
     const statusResponse = await client.transaction.notification(data)
-    return await ApplyMidtransStatus(statusResponse)
+    await ApplyMidtransStatus(statusResponse)
   } catch (error) {
     console.error(`WEBHOOK ERROR: ${error}`)
     throw error
@@ -201,7 +201,7 @@ const CancelOrderHelper = async (id: string, user: UserAuthentication): Promise<
 const ExpireOrdersHelper = async (): Promise<void> => {
   const orders = await Orders.find({
     'payment.status': 'pending',
-    'payment.expiry_time': { $lte: new Date() }
+    'payment.expiryTime': { $lte: new Date() }
   })
     .select('payment.midtransTransactionID')
     .lean()

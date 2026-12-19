@@ -10,10 +10,10 @@ Last update: 2026-12-19. Branch: `server-typescript-upgrade`, including uncommit
 | --- | --- |
 | Analyze `cart`, `inventory`, `order` and their dependencies | Done |
 | Audit the reference modules | Done by reading, type check and offline probes |
-| Owner review | Done, except P-04 to P-06 |
+| Owner review | Done |
 | Record decisions in `ADR.md` | Done |
 | Update `AGENTS.md` with the accepted decisions | Done |
-| Application code changes | Done and tested locally. Committed in `a7eee11`, except the `review` migration and P-07. Not deployed |
+| Application code changes | Done and tested locally. Committed, except P-04, P-06 and ADR-009. Not deployed |
 | Migrate `product` to TypeScript | Done |
 | Migrate `review` to TypeScript | Done |
 
@@ -42,6 +42,9 @@ Last update: 2026-12-19. Branch: `server-typescript-upgrade`, including uncommit
 | Check the HTTP status in the client, not the text | F-15 | Done |
 | Fix the type check errors; migrate `product.model` and `user.model` | F-14 | Done |
 | Validate the product ID in the public routes | P-07 | Done |
+| Remove the order from the webhook reply | P-04 | Done |
+| Allow a retry after a denied payment, handle reversed payments, keep the payment history | ADR-009 (P-05) | Done |
+| Accept only whole-number prices | P-06 | Done |
 
 "Done" means that the code is in the working tree and passed the tests below.
 
@@ -55,7 +58,7 @@ Test users with a plain-text password cannot sign in. Create them again.
 
 ## Waiting for the owner
 
-- P-04 to P-06. These need a check or a sandbox test and do not block the approved work
+Nothing.
 
 ## Migration to TypeScript
 
@@ -81,6 +84,7 @@ Test users with a plain-text password cannot sign in. Create them again.
 | Orders, cart, inventory and repair script, Midtrans stubbed | 83 of 83 pass |
 | Product API, errors, users, admin lists, reviews, socket, repair script, Cloudinary stubbed | 100 of 100 pass |
 | Both suites again after the `review` migration and P-07, without the repair script checks | 76 of 76 and 105 of 105 pass |
+| Both suites after P-04, P-06 and ADR-009 | 88 of 88 and 106 of 106 pass |
 | Full application with the real Midtrans sandbox: checkout, cancel, cancel after a payment method is chosen, expiry | Pass |
 
 All tests used a temporary local MongoDB replica set. The test scripts are not in the repository.
@@ -88,7 +92,7 @@ All tests used a temporary local MongoDB replica set. The test scripts are not i
 ### Not verified
 
 - Nothing ran in a browser or against the real database or Cloudinary.
-- A real late payment, and the real Midtrans webhook. They were tested with stubs.
+- A real late, denied or reversed payment, and the real Midtrans webhook. They were tested with stubs.
 - `review`, `auth`, `admin` and `global` got only the approved fixes. They did not get a full audit.
 
 ### Type check baseline

@@ -20,7 +20,6 @@ const OrderSchemaModel = new Schema(
           required: true,
           min: 1
         },
-        // Purchase-time snapshot (ADR-005); missing on orders made before it
         name: String,
         price: Number,
         weightPerUnit: Number,
@@ -61,7 +60,15 @@ const OrderSchemaModel = new Schema(
       },
       paidAt: Date,
       latePaymentAt: Date,
-      expiry_time: Date,
+      reversedAt: Date,
+      history: [
+        {
+          status: String,
+          transactionID: String,
+          recordedAt: Date
+        }
+      ],
+      expiryTime: Date,
       midtransOrderID: String,
       midtransTransactionID: String
     },
@@ -88,7 +95,7 @@ const OrderSchemaModel = new Schema(
 OrderSchemaModel
   .index({ user: 1, createdAt: -1 })
   .index({ 'payment.status': 1, createdAt: -1 })
-  .index({ 'payment.status': 1, 'payment.expiry_time': 1 })
+  .index({ 'payment.status': 1, 'payment.expiryTime': 1 })
   .index({ 'shipping.status': 1, createdAt: -1 })
 
 const OrderModel = model('Order', OrderSchemaModel)

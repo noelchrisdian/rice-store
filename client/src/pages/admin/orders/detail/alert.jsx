@@ -3,7 +3,21 @@ import { Alert } from "antd";
 const StatusAlert = ({ order, setModal }) => {
 	return (
 		<>
-			{order?.payment?.latePaymentAt && (
+			{order?.payment?.reversedAt && (
+				<Alert
+					type="error"
+					banner
+					showIcon
+					message="Pembayaran dibatalkan oleh bank"
+					description={
+						order?.shipping?.status === "cancelled"
+							? "Uang tidak diterima. Pesanan sudah dibatalkan dan stok sudah dikembalikan."
+							: "Uang tidak diterima, tetapi pesanan sudah dikirim. Stok tidak dikembalikan otomatis. Hubungi pelanggan dan tangani secara manual."
+					}
+					className="mt-6! mx-4! flex! items-center! rounded-lg! lg:max-w-185! lg:mx-auto!"
+				/>
+			)}
+			{order?.payment?.latePaymentAt && (order.payment.reversedAt <= order.payment.latePaymentAt) && (
 				<Alert
 					type="warning"
 					banner

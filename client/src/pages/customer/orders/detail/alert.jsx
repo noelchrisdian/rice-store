@@ -4,7 +4,7 @@ const PendingAlert = ({ handlePayment, order }) => {
 	return (
 		<>
 			{order?.payment?.status === "pending" &&
-				new Date() <= new Date(order?.payment?.expiry_time) && (
+				new Date() <= new Date(order?.payment?.expiryTime) && (
 					<Alert
 						className="mt-6! mx-4! flex! items-center! rounded-lg! lg:max-w-185! lg:mx-auto!"
 						banner

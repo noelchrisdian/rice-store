@@ -24,7 +24,7 @@ import { OrderModel as Orders } from './order.model.ts'
 
 dayjs.extend(utc)
 
-type OrderEventType = 'CREATED' | 'PAID' | 'CANCELLED' | 'LATE_PAYMENT'
+type OrderEventType = 'CREATED' | 'PAID' | 'CANCELLED' | 'LATE_PAYMENT' | 'PAYMENT_REVERSED'
 type MidtransStatus = Record<string, any>
 
 const InitializeMidtransClient = (): MidtransCore => {
@@ -307,13 +307,13 @@ const EmitOrderEvent = (orderID: unknown, type: OrderEventType): void => {
   GetIO().to('admin').emit('orders:event', { orderID, type })
 }
 
-const ApplyMidtransStatus = async (status: MidtransStatus): Promise<OrderDocument> => {
+const ApplyMidtransStatus = async (status: MidtransStatus): Promise<void> => {
   const { order_id, transaction_id, transaction_status } = status
   const paid = PaymentSucceeded(status)
 
   const session = await mongoose.startSession()
   try {
-    const { order, event } = await session.withTransaction(async () => {
+    const event = await session.withTransaction(async () => {
       const order = await Orders.findById(order_id).session(session)
       if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
       if (!order.payment || !order.shipping) throw new ErrorResponse(500, 'INVALID ORDER STATE')
@@ -326,7 +326,8 @@ const ApplyMidtransStatus = async (status: MidtransStatus): Promise<OrderDocumen
           order.payment.midtransTransactionID = transaction_id
           order.shipping.status = 'processing'
           event = 'PAID'
-        } else if (['cancel', 'deny', 'expire'].includes(transaction_status)) {
+        } else if (['cancel', 'expire'].includes(transaction_status)) {
+          // Not for 'deny': Snap lets the customer try again, and the expiry job closes the order
           if (order.reservedStocks.length > 0) await RestoreReservedStocks(order, session)
           order.payment.status = transaction_status
           order.payment.midtransTransactionID = transaction_id
@@ -341,14 +342,33 @@ const ApplyMidtransStatus = async (status: MidtransStatus): Promise<OrderDocumen
         order.payment.latePaymentAt = new Date()
         order.payment.midtransTransactionID = transaction_id
         event = 'LATE_PAYMENT'
+      } else if (
+        transaction_status === 'deny' &&
+        transaction_id === order.payment.midtransTransactionID &&
+        (order.payment.paidAt || order.payment.latePaymentAt) &&
+        !order.payment.reversedAt
+      ) {
+        order.payment.reversedAt = new Date()
+        if (order.payment.paidAt) order.payment.status = transaction_status
+        if (order.shipping.status === 'processing') {
+          await RestoreReservedStocks(order, session)
+          order.shipping.status = 'cancelled'
+        }
+        event = 'PAYMENT_REVERSED'
       }
 
-      if (event) await order.save({ session })
-      return { order, event }
+      if (event) {
+        order.payment.history.push({
+          status: transaction_status,
+          transactionID: transaction_id,
+          recordedAt: new Date()
+        })
+        await order.save({ session })
+      }
+      return event
     })
 
-    if (event) EmitOrderEvent(order._id, event)
-    return order
+    if (event) EmitOrderEvent(order_id, event)
   } finally {
     await session.endSession()
   }

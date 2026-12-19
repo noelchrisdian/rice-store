@@ -14,6 +14,7 @@ This file holds the decisions, the audit findings (F, P and X numbers) and the o
 | ADR-006 | Source of truth for expired stock | Accepted |
 | ADR-007 | Stock check when adding to the cart | Accepted |
 | ADR-008 | Shipping fee is paid in cash, outside the order total | Accepted |
+| ADR-009 | Denied and reversed payments | Accepted |
 
 ## ADR-001: One source for coding conventions
 
@@ -85,6 +86,16 @@ This file holds the decisions, the audit findings (F, P and X numbers) and the o
 - **Later, not approved work**: the owner plans to add the fee to the online payment. Do not prepare for it now.
 - **Consequences**: the admin enters the fee when the order is shipped (`admin.helper.js:159`), which is after payment. To add the fee to the online payment later, the fee must be known before checkout. That needs a new decision.
 
+## ADR-009: Denied and reversed payments
+
+- **Date / status**: Accepted by the owner 2026-12-19
+- **Context**: the Midtrans docs say that [a customer can retry one Snap order many times](https://docs.midtrans.com/docs/snap-advanced-feature), and that the server must allow early failed attempts. They also say that [a `settlement` can change to `deny`](https://docs.midtrans.com/docs/transaction-status-cycle) for Permata, Mandiri Bill and Indomaret, usually in 1 to 5 minutes. The old code cancelled the order at the first `deny`, and ignored a reversal.
+- **Decision, unpaid order**: ignore `deny`. The order stays open for a retry, and the expiry job closes it.
+- **Decision, paid order that becomes `deny`**: not shipped: cancel it, restore the stock and notify the admin. Shipped or delivered: do not restore the stock; notify the admin, who handles it manually.
+- **Decision, history**: keep the record of the successful payment. `payment.history` gets one entry for each Midtrans status that changed the order. `paidAt` stays, and `reversedAt` is added. `payment.status` is the current state, so the order is no longer counted as income.
+- **Decision, refunds**: manual, and not recorded in the order for now.
+- **Consequences**: a `deny` is a reversal only if its transaction ID is the ID of the successful payment. A delayed `deny` of an earlier attempt is ignored. Orders paid before this change have no settlement entry in `history`, but they have `paidAt`.
+
 ## Accepted fixes
 
 - **Date / status**: Accepted by the owner 2026-12-19
@@ -121,7 +132,8 @@ This section describes the code before the fixes.
 | P-01 | Closed: sandbox is intentional |
 | P-02 | ADR-008: no change now |
 | P-03 | ADR-007, Accepted |
-| P-04 to P-06 | No decision |
+| P-04, P-06 | Accepted fix |
+| P-05 | ADR-009, Accepted |
 | P-07 | Accepted fix |
 | X-01 to X-04 | Accepted fix |
 
@@ -243,9 +255,9 @@ Audit date: 2026-12-19. Paths are relative to `server/src`.
 | P-01 | `order.utils.ts:21,150` | `isProduction: false` is fixed, but `app.js` has a production origin. Production would use the sandbox. | Closed. The owner confirmed on 2026-12-19 that the sandbox is intentional. Real payments need this setting and the keys changed |
 | P-02 | `order.helper.ts:83`, `admin.helper.js:159` | `shipping.fee` is never in `totalPrice` or the Midtrans amount. | Closed. Intentional, see ADR-008 |
 | P-03 | `cart.helper.ts:65` | `AddItem` has no stock check; `UpdateCart` has one. | Confirmed as a defect by the owner, see ADR-007 |
-| P-04 | `order.controller.ts:63` | The public webhook replies with the full order. A caller needs a valid Midtrans transaction ID. | Whether anything uses the reply. An acknowledgement is probably sufficient |
-| P-05 | `order.helper.ts:149` | `capture` is final, so a later void or refund is not recorded. | Whether card payments are active |
-| P-06 | `product.schema.js:7` | A price with decimals is accepted. Midtrans may reject it for IDR. | A sandbox test |
+| P-04 | `order.controller.ts:63` | The public webhook replies with the full order. A caller needs a valid Midtrans transaction ID. | Accepted by the owner and fixed on 2026-12-19. Nothing uses the reply, and Midtrans needs only a 200. The reply has no order data now |
+| P-05 | `order.helper.ts:149` | `capture` is final, so a later void or refund is not recorded. | See ADR-009. Cards are not active in the sandbox account (checked 2026-12-19), but the problem is not limited to cards |
+| P-06 | `product.schema.js:7` | A price with decimals is accepted. Midtrans may reject it for IDR. | Accepted by the owner and fixed on 2026-12-19. The sandbox rejects it (`must not contain cent for currency IDR`). The server and the client accept only whole numbers |
 | P-07 | `global.helper.js` (`FindGlobalProductHelper`, `GetGlobalProductReviewsHelper`) | The product ID in the public routes is not validated, so a malformed ID gives a 500. Found on 2026-12-19 | Accepted by the owner and fixed on 2026-12-19: `global.controller.js` validates the ID with `ObjectIdSchema`, so a malformed ID gives a 400 |
 
 ### Outside the three modules
@@ -265,12 +277,6 @@ No effect on behavior: 4-space indentation in `cart.router.ts`; `NOT EXIST` and 
 
 ## Open questions
 
-None of these blocks the approved work.
-
-| Finding | What is necessary |
-| --- | --- |
-| P-04 | Find out if anything uses the webhook reply |
-| P-05 | Find out if card payments are active. If they are, a customer whose card is denied can try again on the same page. The first denial cancels the order, so the second payment is flagged as late |
-| P-06 | A test in the Midtrans sandbox |
+None.
 
 Answered on 2026-12-19: Q1 and Q2 (ADR-004), Q3 (ADR-006), Q4 (ADR-005), Q5 (P-01), Q6 (ADR-008), Q7 (ADR-007), Q8 (ADR-001, ADR-002, ADR-003), Q9 (Accepted fixes).

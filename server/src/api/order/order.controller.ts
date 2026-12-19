@@ -64,8 +64,8 @@ const CancelOrder = async (req: UserRequest, res: Response, next: NextFunction) 
 
 const MidtransWebhook = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const order = await MidtransWebhookHelper(req.body)
-    SendSuccess(res, order, 'Payment successful')
+    await MidtransWebhookHelper(req.body)
+    SendSuccess(res, null, 'Notification received')
   } catch (error) {
     next(error)
   }

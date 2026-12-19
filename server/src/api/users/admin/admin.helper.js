@@ -149,8 +149,8 @@ const UpdateOrderShippedHelper = async ({ data, file, id }) => {
 
     uploadImage = await cloudinaryUploader(file.buffer, 'deliveries')
 
-    return await Orders.findOneAndUpdate(
-      { _id: id },
+    const updated = await Orders.findOneAndUpdate(
+      { _id: id, 'shipping.status': 'processing' },
       {
         $set: {
           'shipping.status': 'shipped',
@@ -166,6 +166,10 @@ const UpdateOrderShippedHelper = async ({ data, file, id }) => {
       },
       { new: true }
     )
+    if (!updated)
+      throw new ErrorResponse(400, `ONLY ORDERS WITH STATUS PROCESSING CAN BE MARKED AS SHIPPED`)
+
+    return updated
   } catch (error) {
     if (uploadImage?.public_id) {
       await cloudinary.uploader.destroy(uploadImage.public_id)
