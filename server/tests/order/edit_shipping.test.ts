@@ -74,7 +74,7 @@ describe('PATCH /admin/orders/:id/edit-shipping', () => {
     }
   )
 
-  it.fails('rejects an order that another admin marks as delivered meanwhile', async () => {
+  it('rejects an order that another admin marks as delivered meanwhile', async () => {
     const user = await CreateUser({ role: 'admin' })
     const { order } = await CreateReservedOrder(SHIPPED)
     const update = Orders.findOneAndUpdate.bind(Orders) as (...values: unknown[]) => unknown

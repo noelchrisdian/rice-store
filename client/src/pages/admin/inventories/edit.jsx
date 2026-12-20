@@ -3,12 +3,13 @@ import { CircularLoading } from "respinner";
 import {
 	DatePicker,
 	Form,
-	Input
+	InputNumber
 } from "antd";
 import { toast } from "sonner";
 import { updateInventory, inventorySchema } from "../../../services/inventories";
 import { useLoaderData, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { wholeNumberInput } from "../../../utils/price";
 
 const EditInventoryForm = () => {
 	const { inventory, product } = useLoaderData();
@@ -88,10 +89,10 @@ const EditInventoryForm = () => {
 						rules={[
 							{ required: true, message: "Kuantitas stok wajib diisi" }
 						]}>
-						<Input
+						<InputNumber
 							className="w-full!"
 							placeholder="25"
-							type="number"
+							{...wholeNumberInput}
 							suffix={"kg"}
 						/>
 					</Form.Item>

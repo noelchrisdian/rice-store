@@ -4,7 +4,7 @@ import { NumberInputSchema } from '../../shared/types/input_schema.type.ts'
 
 const ProductSchema = z
   .object({
-    name: z.string().min(5, 'Product name must be at least 5 characters long'),
+    name: z.string().trim().min(5, 'Product name must be at least 5 characters long'),
     price: NumberInputSchema.pipe(
       z.number().int('Price must be a whole number').positive('Price must be positive number')
     ),

@@ -4,6 +4,7 @@ import {
 	Form,
 	Image,
 	Input,
+	InputNumber,
 	Upload
 } from "antd";
 import { productSchema, updateProduct } from "../../../services/products";
@@ -11,6 +12,7 @@ import { toast } from "sonner";
 import { useState } from "react";
 import { useLoaderData, useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
+import { wholeNumberInput } from "../../../utils/price";
 
 const EditProductForm = () => {
 	const product = useLoaderData();
@@ -53,7 +55,7 @@ const EditProductForm = () => {
 		const formData = new FormData();
 		formData.append("name", result.data.name);
 		formData.append("price", result.data.price);
-		formData.append("description", result.data.description);
+		formData.append("description", result.data.description ?? "");
 		formData.append("weightPerUnit", result.data.weightPerUnit);
 
 		if (file) {
@@ -124,11 +126,11 @@ const EditProductForm = () => {
 						name={"price"}
 						required={false}
 						rules={[{ required: true, message: "Harga wajib diisi" }]}>
-						<Input
+						<InputNumber
 							className="w-full!"
-							placeholder="50000"
+							placeholder="50.000"
 							prefix={"Rp"}
-							type="number"
+							{...wholeNumberInput}
 						/>
 					</Form.Item>
 					<Form.Item
@@ -141,10 +143,10 @@ const EditProductForm = () => {
 								message: "Berat per kemasan wajib diisi"
 							}
 						]}>
-						<Input
+						<InputNumber
 							className="w-full!"
 							placeholder="5"
-							type="number"
+							{...wholeNumberInput}
 							suffix={"kg"}
 						/>
 					</Form.Item>

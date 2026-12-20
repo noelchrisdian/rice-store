@@ -122,6 +122,8 @@ const AdminDetailOrder = () => {
 			toast.error(
 				error?.response?.data?.message === "IMAGE IS REQUIRED"
 					? "Bukti foto paket wajib diunggah"
+					: error?.response?.data?.message === "DELIVERY DATE IS BEFORE THE SHIPPING DATE"
+					? "Tanggal diterima tidak boleh sebelum tanggal pengiriman"
 					: "Terjadi kesalahan di sistem"
 			)
 		}

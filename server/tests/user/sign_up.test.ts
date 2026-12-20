@@ -76,8 +76,10 @@ describe('POST /sign-up', () => {
 
   it.each([
     ['a name of 4 characters', { name: 'a'.repeat(4) }],
+    ['a name of only spaces', { name: ' '.repeat(5) }],
     ['a name of 256 characters', { name: 'a'.repeat(256) }],
     ['an address of 4 characters', { address: 'a'.repeat(4) }],
+    ['an address of only spaces', { address: ' '.repeat(5) }],
     ['an address of 256 characters', { address: 'a'.repeat(256) }],
     ['a password of 4 characters', { password: 'abcd', confirmPassword: 'abcd' }],
     ['an email without a domain', { email: 'budi@' }],

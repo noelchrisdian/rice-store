@@ -3,7 +3,7 @@ import { api, privateAPI } from "../utils/axios";
 
 const reviewSchema = z.object({
     rating: z.coerce.number().int().min(1).max(5),
-    comment: z.string().min(5, 'Ulasan minimal 5 karakter')
+    comment: z.string().trim().min(5, 'Ulasan minimal 5 karakter')
 }) 
 
 const getReviews = async (id, { limit, page }) => {

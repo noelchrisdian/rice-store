@@ -7,6 +7,7 @@ const UserSchema = z
   .object({
     name: z
       .string()
+      .trim()
       .min(5, 'Name must be at least 5 characters long')
       .max(255, 'Name must be at most 255 characters long'),
     phoneNumber: phoneNumberSchema,
@@ -15,6 +16,7 @@ const UserSchema = z
     confirmPassword: passwordSchema,
     address: z
       .string()
+      .trim()
       .min(5, 'Address must be at least 5 characters long')
       .max(255, 'Address must be at most 255 characters long')
   })

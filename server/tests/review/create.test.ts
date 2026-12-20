@@ -232,7 +232,7 @@ describe('rating and comment', () => {
     expect((await Reviews.findOne())?.comment).toBe('Enak!')
   })
 
-  it.fails.each(['', 'a', 'Enak'])('rejects the short comment "%s"', async (comment) => {
+  it.each(['', 'a', 'Enak', '     '])('rejects the short comment "%s"', async (comment) => {
     const { user, path } = await PrepareOrder()
 
     const { status } = await Request('POST', path, { user, body: { ...BODY, comment } })

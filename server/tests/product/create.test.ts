@@ -38,6 +38,7 @@ describe('POST /admin/products', () => {
 
   it.each([
     ['a name of 5 characters', { name: 'Beras' }, { name: 'Beras' }],
+    ['spaces around the name', { name: ' Beras ' }, { name: 'Beras' }],
     ['a price of 1', { price: '1' }, { price: 1 }],
     ['a weight of 1 kg', { weightPerUnit: '1' }, { weightPerUnit: 1 }]
   ])('accepts %s', async (_name, fields, saved) => {
@@ -55,6 +56,7 @@ describe('POST /admin/products', () => {
   it.each<[string, Record<string, string>]>([
     ['a name of 4 characters', { ...FIELDS, name: 'Bera' }],
     ['an empty name', { ...FIELDS, name: '' }],
+    ['a name of only spaces', { ...FIELDS, name: '     ' }],
     ['no name', { price: '70000', weightPerUnit: '10' }],
     ['no price', { name: 'Beras Merah', weightPerUnit: '10' }],
     ['no weight', { name: 'Beras Merah', price: '70000' }],

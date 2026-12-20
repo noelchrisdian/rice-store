@@ -7,6 +7,13 @@ const handleCurrency = (price) => {
     }).format(price);
 }
 
+const wholeNumberInput = {
+    formatter: (value) => `${value ?? ''}`.replace(/\B(?=(\d{3})+$)/g, '.'),
+    parser: (value) => value.replace(/\D/g, ''),
+    inputMode: 'numeric'
+}
+
 export {
-    handleCurrency
+    handleCurrency,
+    wholeNumberInput
 }

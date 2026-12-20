@@ -33,7 +33,7 @@ describe('the date range of an order list', () => {
     expect(await CountOrders('today', '2026-03-10T16:59:59.999Z')).toBe(0)
   })
 
-  it.fails.each([
+  it.each([
     ['7d', '2026-03-04T16:59:59.999Z'],
     ['30d', '2026-02-09T16:59:59.999Z'],
     ['90d', '2025-12-11T16:59:59.999Z']

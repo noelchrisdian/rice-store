@@ -301,15 +301,16 @@ Full audit of `server/`. The owner chose what to fix on 2026-12-19. File positio
 
 ### Defects found by the server tests of 2026-12-20
 
-The expected behavior of S-22, S-24 and S-25 is an owner decision of 2026-12-20. No correction is approved yet. The tests mark these defects with `it.fails`. "Tested correction" means that all tests passed with it in a temporary copy.
+The expected behavior of S-22, S-24 and S-25 is an owner decision of 2026-12-20. The owner approved the corrections on 2026-12-20, and all are done. File positions are in the code before the corrections.
 
-| ID | Severity | Location | Defect | Tested correction |
+| ID | Severity | Location | Defect | Correction |
 | --- | --- | --- | --- | --- |
 | S-22 | Medium | `order.utils.ts:71,74,77` | `7d`, `30d` and `90d` return 8, 31 and 91 calendar days. They must include today and have 7, 30 and 90 days. | Subtract 6, 29 and 89 days |
 | S-23 | Medium | `admin.helper.ts:215,250` | The update filters only on `_id`. If two admins mark one order as delivered at the same time, both get a 200 and one image stays unused in Cloudinary. `edit-shipping` can also change an order that was delivered meanwhile. | Add `'shipping.status': 'shipped'` to both filters, as in the shipped route, and reply with a 400 if nothing matches |
-| S-24 | Medium | `admin.helper.ts:232` | A delivery date before the shipping date is accepted. | Compare the two dates before the upload and reply with a 400 |
+| S-24 | Medium | `admin.helper.ts:232` | A delivery date before the shipping date is accepted. | Compare the two days in WIB before the upload and reply with a 400. The same day is accepted at any time, because the date picker has no time field: it sends the current time or 00:00. The owner confirmed this on 2026-12-20. The customer order page shows only the date for shipping and delivery, because the time is not reliable |
 | S-25 | Medium | `review.schema.ts:8` | The server accepts a review comment with less than 5 characters, also an empty one. | `z.string().trim().min(5)` |
 | S-26 | Low | `order.utils.ts:63`, `admin.dashboard.helper.ts:18,67` | If the server's time zone has daylight saving time, the start of a day or month can be one hour wrong. UTC and Jakarta are not affected. | `dayjs.utc().add(7, 'hour').startOf(…).subtract(7, 'hour')`. `dayjs.utc().utcOffset(7)` does not correct it |
+| S-27 | Low | `client/src/pages/admin/products/add.jsx:58`, `edit.jsx:58` | A product without a description is saved with the text `undefined`, and customers see it. Found in the browser check, not by the server tests. | Send an empty text. Products that already have the text `undefined` keep it until an admin edits them |
 
 ### Server tests
 
@@ -334,22 +335,26 @@ Fixed on 2026-12-20. The owner decided the items marked (owner).
 
 ## Open questions
 
-Found on 2026-12-20 during the work on the tests. No rule describes these cases, so no test fixes the current behavior. All are measured, except where the text says "by reading".
+None.
 
-| ID | Current behavior | Recommendation |
+### Closed on 2026-12-20
+
+Found during the work on the tests. The owner decided to correct Q10 and Q13 and to close the others, because the effect is too small for the work. Do not raise them again without a new reason.
+
+| ID | Behavior | Decision |
 | --- | --- | --- |
-| Q10 | A product price sent as the text `50.000` is saved as 50, and `0x10` as 16. | Accept only digits in number text |
-| Q11 | The reply to a product update always has `stock: 0`. A later read is correct. | Correct it: populate `inventories`, as "Stock" in AGENTS.md says |
-| Q12 | A webhook with a valid signature and an order ID that is not an ObjectId gives a 500. | Reply as for an unknown order |
-| Q13 | Text with only spaces is accepted: product name, user name and address. So are an empty courier and the tracking number `"     1"`. Review comments are in S-25. | Trim, then check the length. Require a courier |
-| Q14 | Unclear dates are accepted: `2026-02-30` becomes 2 March, `Beras 5` becomes a date in 2001. | Accept only ISO dates. Check the format that the client sends first |
-| Q15 | Two simultaneous creates with the same product name both succeed. | Add a unique index on `name`, after a check for existing duplicates |
-| Q16 | `unit` is ignored when a product is created, but saved when it is updated. | Save it in both |
-| Q17 | A review has no maximum length. 90,000 characters were accepted. | Set a maximum, for example 1,000 |
-| Q18 | bcrypt uses only the first 72 bytes of a password, so a different ending also signs in. | Reject a password above 72 bytes |
-| Q19 | A review for another customer's order gives a 404. AGENTS.md asks for a 403. | Keep the 404, which does not show that the order exists, and change AGENTS.md |
-| Q20 | Cart: the last line wins if one `PATCH` has a product twice. Simultaneous adds can exceed the stock. A rejected first add leaves an empty cart. A product ID in capital letters is not found. | Keep. The reservation in `CreateOrder` is the final check |
-| Q21 | Orders: Midtrans `cancel` after `capture`, and `failure` on an unpaid order, change nothing. A shipped order with a reversed payment can be marked as delivered. A shipping fee of 1.5 is accepted. | Keep the first three: cards are not active, the expiry job closes the order, and ADR-009 makes the case manual. Accept only a whole fee |
-| Q22 | Minor: an average of 4.05 shows 4.0. `/me` answers for a deleted user until the cookie expires. Two simultaneous product image updates leave one image unused. An admin order search with only spaces hides orders of deleted customers. By reading: the product list sorts capital letters first, and public product routes show `imagePublicID`, `remaining` and `expiredAt`. | Keep for now |
+| Q10 | An admin who types `50.000` in a price field saves 50, because the number input reads the dot as a decimal point. The same applies to the package weight, the batch quantity and the shipping fee. | Corrected in the client: `wholeNumberInput` in `utils/price.js` shows `50.000` and sends 50000. No change in the server, which received a normal 50 |
+| Q11 | The reply to a product update always has `stock: 0`. | Closed. The client does not use this reply |
+| Q12 | A webhook with a valid signature and an order ID that is not an ObjectId gives a 500. | Closed. The server makes all order IDs |
+| Q13 | Names and addresses of only spaces are accepted, and a space at the end of a product name passes the duplicate check. | Corrected: trim before the length check, in the server and the client. No change for the courier and the tracking number |
+| Q14 | Unclear dates are accepted, such as `2026-02-30`. | Closed. The client uses a date picker. A check for ISO dates would break the shipping form, which sends another format |
+| Q15 | Two simultaneous creates with the same product name both succeed. | Closed. Very rare, and an admin can delete one |
+| Q16 | `unit` is ignored when a product is created, but saved when it is updated. | Closed. The client does not send it |
+| Q17 | A review has no maximum length. | Closed. An admin can hide the review |
+| Q18 | bcrypt uses only the first 72 bytes of a password. | Closed |
+| Q19 | A review for another customer's order gives a 404, not a 403. | Keep the 404. AGENTS.md has the exception |
+| Q20 | Cart: the last line wins if one `PATCH` has a product twice. Simultaneous adds can exceed the stock. A rejected first add leaves an empty cart. A product ID in capital letters is not found. | Closed. The reservation in `CreateOrder` is the final check |
+| Q21 | Orders: Midtrans `cancel` after `capture`, and `failure` on an unpaid order, change nothing. A shipped order with a reversed payment can be marked as delivered. The API accepts a shipping fee of 1.5. | Closed. Cards are not active, the expiry job closes unpaid orders, and ADR-009 makes reversals manual |
+| Q22 | Minor: an average of 4.05 shows 4.0. `/me` answers for a deleted user until the cookie expires. Two simultaneous product image updates leave one image unused. An admin order search with only spaces hides orders of deleted customers. The product list sorts capital letters first. Public product routes show `imagePublicID`, `remaining` and `expiredAt`. | Closed |
 
 Answered on 2026-12-19: Q1 and Q2 (ADR-004), Q3 (ADR-006), Q4 (ADR-005), Q5 (P-01), Q6 (ADR-008), Q7 (ADR-007), Q8 (ADR-001, ADR-002, ADR-003), Q9 (Accepted fixes).

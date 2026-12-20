@@ -4,8 +4,10 @@ import {
     Form,
 	Image,
 	Input,
+	InputNumber,
     Upload
 } from "antd";
+import { wholeNumberInput } from "../../../../utils/price";
 
 const StatusForm = ({
 	beforeUpload,
@@ -80,7 +82,12 @@ const StatusForm = ({
 										message: "Biaya pengiriman wajib diisi"
 									}
 								]}>
-								<Input type="number" placeholder="50000" prefix="Rp" />
+								<InputNumber
+									className="w-full!"
+									placeholder="50.000"
+									prefix="Rp"
+									{...wholeNumberInput}
+								/>
 							</Form.Item>
 							<Form.Item
 								label={"Jasa Pengiriman"}

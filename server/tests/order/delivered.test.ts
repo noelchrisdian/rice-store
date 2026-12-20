@@ -133,28 +133,30 @@ describe('PATCH /admin/orders/:id/delivered', () => {
     }
   )
 
-  it('accepts a delivery date equal to the shipping date', async () => {
+  it('accepts the shipping day in WIB, also at an earlier time', async () => {
     const user = await CreateUser({ role: 'admin' })
     const { order } = await CreateReservedOrder(SHIPPED)
 
     const { status } = await Request('PATCH', `/admin/orders/${order._id}/delivered`, {
       user,
-      body: Form({ deliveredAt: SHIPPED.shipping.shippedAt.toISOString() })
+      body: Form({ deliveredAt: '2026-03-09T17:00:00.000Z' })
     })
 
     expect(status).toBe(200)
   })
 
-  it.fails('rejects a delivery date before the shipping date', async () => {
+  it('rejects the day before the shipping day in WIB, and uploads nothing', async () => {
     const user = await CreateUser({ role: 'admin' })
     const { order } = await CreateReservedOrder(SHIPPED)
 
-    const { status } = await Request('PATCH', `/admin/orders/${order._id}/delivered`, {
+    const { status, body } = await Request('PATCH', `/admin/orders/${order._id}/delivered`, {
       user,
-      body: Form({ deliveredAt: '2026-03-09T05:00:00.000Z' })
+      body: Form({ deliveredAt: '2026-03-09T16:59:59.999Z' })
     })
 
     expect(status).toBe(400)
+    expect(body.message).toBe('DELIVERY DATE IS BEFORE THE SHIPPING DATE')
+    expect(images.upload).not.toHaveBeenCalled()
   })
 })
 
@@ -168,13 +170,13 @@ describe('two admins who mark the same order as delivered', () => {
     expect(images.destroy).not.toHaveBeenCalledWith(kept)
   })
 
-  it.fails('get one success and one error', async () => {
+  it('get one success and one error', async () => {
     const { replies } = await DeliverTwice()
 
     expect(replies.map(({ status }) => status).sort()).toEqual([200, 400])
   })
 
-  it.fails('do not leave an unused image behind', async () => {
+  it('do not leave an unused image behind', async () => {
     const { kept } = await DeliverTwice()
 
     expect(images.destroy).toHaveBeenCalledWith(

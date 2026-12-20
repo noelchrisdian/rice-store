@@ -1,5 +1,7 @@
 import { v2 as cloudinary } from 'cloudinary'
 import type { UploadApiResponse } from 'cloudinary'
+import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc.js'
 
 import type {
   AdminOrder,
@@ -23,6 +25,8 @@ import { ProductModel as Products } from '../../product/product.model.ts'
 import { ReviewAnalytics } from './admin.utils.ts'
 import { ReviewModel as Reviews } from '../../review/review.model.ts'
 import { UserModel as Users } from '../user.model.ts'
+
+dayjs.extend(utc)
 
 const GetOrdersHelper = async (
   limit: number,
@@ -213,7 +217,7 @@ const UpdateOrderShippedInfoHelper = async (
   }
 
   const updated = await Orders.findOneAndUpdate(
-    { _id: id },
+    { _id: id, 'shipping.status': 'shipped' },
     {
       $set: {
         'shipping.courier': data.courier,
@@ -224,7 +228,9 @@ const UpdateOrderShippedInfoHelper = async (
     },
     { new: true }
   )
-  if (!updated) throw new ErrorResponse(404, 'ORDER NOT FOUND')
+  if (!updated) {
+    throw new ErrorResponse(400, 'SHIPPING INFO CAN ONLY BE EDITED FOR SHIPPED ORDERS')
+  }
 
   return updated
 }
@@ -245,10 +251,16 @@ const UpdateOrderDeliveredHelper = async (
       throw new ErrorResponse(400, 'ONLY ORDERS WITH STATUS SHIPPED CAN BE MARKED AS DELIVERED')
     }
 
+    const deliveryDay = dayjs.utc(data.deliveredAt).add(7, 'hour')
+    const { shippedAt } = order.shipping
+    if (shippedAt && deliveryDay.isBefore(dayjs.utc(shippedAt).add(7, 'hour'), 'day')) {
+      throw new ErrorResponse(400, 'DELIVERY DATE IS BEFORE THE SHIPPING DATE')
+    }
+
     uploadImage = await CloudinaryUploader(file.buffer, 'deliveries')
     const oldPublicID = order.shipping.proofImage?.imagePublicID
     const updated = await Orders.findOneAndUpdate(
-      { _id: id },
+      { _id: id, 'shipping.status': 'shipped' },
       {
         $set: {
           'shipping.status': 'delivered',
@@ -262,7 +274,9 @@ const UpdateOrderDeliveredHelper = async (
       { new: true }
     )
 
-    if (!updated) throw new ErrorResponse(404, 'ORDER NOT FOUND')
+    if (!updated) {
+      throw new ErrorResponse(400, 'ONLY ORDERS WITH STATUS SHIPPED CAN BE MARKED AS DELIVERED')
+    }
 
     if (oldPublicID) {
       await cloudinary.uploader

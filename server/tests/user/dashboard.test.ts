@@ -206,7 +206,7 @@ describe('GET /admin/user-stats', () => {
     expect(body.data).toEqual({ newThisMonth: 1, total: 3 })
   })
 
-  it.fails('starts the month at 00:00 WIB on a server with daylight saving time', async () => {
+  it('starts the month at 00:00 WIB on a server with daylight saving time', async () => {
     vi.stubEnv('TZ', 'America/New_York')
     onTestFinished(() => {
       vi.unstubAllEnvs()

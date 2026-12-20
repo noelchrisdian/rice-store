@@ -60,21 +60,21 @@ const OrderFilterOptions = (range?: string, status?: string): Record<string, unk
 
   if (range) {
     let startDate
-    const today = dayjs().utcOffset(7).startOf('day')
-    const endDate = today.endOf('day').toDate()
+    const today = dayjs.utc().add(7, 'hour').startOf('day').subtract(7, 'hour')
+    const endDate = today.add(1, 'day').subtract(1, 'ms').toDate()
 
     switch (range) {
       case 'today':
         startDate = today.toDate()
         break
       case '7d':
-        startDate = today.subtract(7, 'day').toDate()
+        startDate = today.subtract(6, 'day').toDate()
         break
       case '30d':
-        startDate = today.subtract(30, 'day').toDate()
+        startDate = today.subtract(29, 'day').toDate()
         break
       case '90d':
-        startDate = today.subtract(90, 'day').toDate()
+        startDate = today.subtract(89, 'day').toDate()
         break
       default:
         break

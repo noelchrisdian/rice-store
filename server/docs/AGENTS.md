@@ -83,7 +83,7 @@ const FindOrder = async (req: UserRequest, res: Response, next: NextFunction) =>
 ### Helper
 
 - **Rule**: take validated values and, when needed, `user: UserAuthentication`. Do not take `req` or `res`. Arguments are positional. For a write, the order is `data`, then IDs, then `user`, then the uploaded `file`.
-- **Rule**: check ownership in the helper, after the document loads. The mismatch error is `403 'USER NOT AUTHORIZED'`. See `FindOrderHelper` and `CancelOrderHelper`.
+- **Rule**: check ownership in the helper, after the document loads. The mismatch error is `403 'USER NOT AUTHORIZED'`. See `FindOrderHelper` and `CancelOrderHelper`. Exception: creating a review for another customer's order gives `404 'ORDER NOT FOUND'` (Q19).
 - **Accepted** (F-12): when a path has a parent ID and a child ID, query the child with both: `{ _id: inventoryId, product: productId }`, as in `FindInventoryHelper`.
 - **Rule** (owner, 2026-12-19): declare the return type of every helper and utils function, such as `Promise<OrderDetail>`.
 
@@ -112,6 +112,7 @@ const FindOrder = async (req: UserRequest, res: Response, next: NextFunction) =>
 - **Accepted** (F-07): use `ObjectIdSchema` for IDs inside bodies. A plain `z.string()` lets a bad ID reach Mongoose and gives a 500.
 - **Accepted** (F-11): reject empty values. `z.coerce.number()` changes `''`, `null` and `false` to `0`, and `z.coerce.date()` changes `null` to 1970-01-01. Use `NumberInputSchema` and `DateInputSchema` from `shared/types/input_schema.type.ts`.
 - **Accepted** (ADR-003): validate pagination with `PaginationSchema` from `shared/types/pagination.type.ts` and `ValidationInput`: `page` is at least 1, default 1; `limit` is 1 to 100, default 10.
+- **Accepted** (Q13): put `.trim()` before `.min(…)` for names, addresses and review comments, in the server and the client schema.
 - **Rule**: do not use `String(req.query.x)`. A missing value becomes the text `undefined` (X-04).
 
 ## Errors and responses
@@ -154,6 +155,8 @@ try {
 - **Rule** (S-14): add `.catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))` to each `cloudinary.uploader.destroy` call, so that a failed cleanup does not hide the first error.
 - **Rule**: emit socket events after the commit: `GetIO().to('admin').emit('orders:event', { orderID, type })`.
 
+- **Rule** (S-23): when an update depends on the current status, put that status in the update filter, also if the code checked it before. Reply with the error of the first check if nothing matches.
+
 ### Stock
 
 - `Inventory.quantity` and `remaining` are kilograms. Cart and order `quantity` are packages. Convert with `quantity * product.weightPerUnit`.
@@ -176,7 +179,7 @@ try {
 
 ### Payment
 
-- **Accepted** (S-08): days follow WIB. Use `dayjs().utcOffset(7)` for "today" and date ranges, with `dayjs.extend(utc)` in the file. Income counts on `payment.paidAt`; order lists filter on `createdAt`.
+- **Accepted** (S-08): days follow WIB. For the start of a day or month use `dayjs.utc().add(7, 'hour').startOf('day').subtract(7, 'hour')`, with `dayjs.extend(utc)` in the file. `utcOffset(7).startOf(…)` can be one hour wrong on a server with daylight saving time (S-26). The ranges `7d`, `30d` and `90d` include today (S-22). Income counts on `payment.paidAt`; order lists filter on `createdAt`.
 - **Accepted** (S-05): each Midtrans call needs a 10-second timeout. The package sets none.
 - The Midtrans sandbox (`isProduction: false`) is intentional. Do not change it without a request.
 - **Rule** (ADR-008): `shipping.fee` is paid in cash. Do not add it to `totalPrice` or the Midtrans amount.

@@ -50,7 +50,7 @@ Last update: 2026-12-20. Branch: `server-typescript-upgrade`.
 | Fix the style inconsistencies | ADR, Style inconsistencies | Done on 2026-12-20. Client `eslint` and `vite build` pass |
 | Use one error for a failed sign-in | S-21 | Done on 2026-12-20 |
 | Add server tests for each module | S-17 | Done on 2026-12-20 |
-| Correct the defects that the tests found | S-22 to S-26 | Not started. Waits for the owner |
+| Correct the defects that the tests found | S-22 to S-27, Q10, Q13 | Done on 2026-12-20 |
 | One custom domain for the client and the API | S-06 | Waiting for the domain |
 | Current password and old sessions at a password change | S-16 | Next development plan |
 
@@ -69,8 +69,6 @@ Test users with a plain-text password cannot sign in. Create them again.
 ## Waiting for the owner
 
 - S-06: a custom domain, for example `store.com` and `api.store.com`. Then change `CLIENT_ORIGIN`, `CLIENT_URL` and `VITE_API_URL`.
-- S-22 to S-26: approval to correct them.
-- Q10 to Q22 in ADR.md: behavior that no rule describes.
 - Tests for the client: planned for later (owner, 2026-12-20).
 
 ## Migration to TypeScript
@@ -110,18 +108,20 @@ The permanent tests are in `server/tests/`.
 
 | Check | Result |
 | --- | --- |
-| `pnpm test`, 5 full runs | Each run: 673 pass, 11 known failures (S-22 to S-26), 684 in total |
+| `pnpm test`, 5 full runs before the corrections | Each run: 673 pass, 11 known failures (S-22 to S-26), 684 in total |
+| `pnpm test` after the corrections | 689 of 689 pass, no known failures |
+| Client `eslint` and `vite build` after the corrections | Pass |
+| Number fields for price, weight, batch quantity and shipping fee, in a browser with a fake API | `50.000` is sent as 50000 |
 | `pnpm typecheck` | 0 errors |
 | Coverage | 97% of statements, 92% of branches |
 | Detection: 29 rules broken one at a time in a temporary copy | A test failed for each one |
-| Trial corrections of S-22 to S-26 in a temporary copy | All 684 tests pass without the known failure marks |
 | `pnpm install --frozen-lockfile` in an empty folder, pnpm 12.9.1 | Pass |
 
 Not covered: database connection errors, the welcome reply of `GET /`, and some error branches that a request cannot reach.
 
 ### Not verified
 
-- Nothing ran in a browser or against the real database or Cloudinary.
+- Nothing ran against the real database or Cloudinary. In a browser, only the admin number fields were checked.
 - A real late, denied or reversed payment, and the real Midtrans webhook. They were tested with stubs.
 - `review`, `auth`, `admin` and `global` got only the approved fixes and the tests. They did not get a full audit.
 
