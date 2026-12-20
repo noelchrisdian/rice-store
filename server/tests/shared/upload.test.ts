@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+
+import { CreateUser } from '../support/data.ts'
+import { Form, Request } from '../support/request.ts'
+import { images } from '../support/cloudinary.ts'
+
+const FIELDS = { name: 'Beras Upload', price: '50000', weightPerUnit: '5' }
+const MB = 1024 * 1024
+
+describe('image uploads', () => {
+  it('sends the file that it received to Cloudinary', async () => {
+    const user = await CreateUser({ role: 'admin' })
+    const file = new File(['file content'], 'a.webp', { type: 'image/webp' })
+
+    const { status } = await Request('POST', '/admin/products', { user, body: Form(FIELDS, file) })
+
+    expect(status).toBe(201)
+    expect(images.upload).toHaveBeenCalledExactlyOnceWith(
+      'rice-store/products',
+      Buffer.from('file content')
+    )
+  })
+
+  it('accepts a file just below 10 MB', async () => {
+    const user = await CreateUser({ role: 'admin' })
+    const file = new File([new Uint8Array(10 * MB - 1)], 'a.png', { type: 'image/png' })
+
+    expect(
+      (await Request('POST', '/admin/products', { user, body: Form(FIELDS, file) })).status
+    ).toBe(201)
+  })
+
+  it.each([
+    [
+      'a file above 10 MB',
+      () => Form(FIELDS, new File([new Uint8Array(10 * MB + 1)], 'a.png', { type: 'image/png' })),
+      413,
+      'FILE TOO LARGE'
+    ],
+    [
+      'a file that is not an image',
+      () => Form(FIELDS, new File(['text'], 'a.pdf', { type: 'application/pdf' })),
+      400,
+      'INVALID FILE FORMAT'
+    ],
+    [
+      'a file in an unknown field',
+      () => {
+        const form = Form(FIELDS, null)
+        form.append('photo', new File(['image'], 'a.png', { type: 'image/png' }))
+        return form
+      },
+      400,
+      'INVALID FILE UPLOAD'
+    ],
+    [
+      'two files',
+      () => {
+        const form = Form(FIELDS)
+        form.append('image', new File(['image'], 'b.png', { type: 'image/png' }))
+        return form
+      },
+      400,
+      'INVALID FILE UPLOAD'
+    ]
+  ])('rejects %s and uploads nothing', async (_name, form, code, message) => {
+    const user = await CreateUser({ role: 'admin' })
+
+    const { status, body } = await Request('POST', '/admin/products', { user, body: form() })
+
+    expect(status).toBe(code)
+    expect(body.message).toBe(message)
+    expect(images.upload).not.toHaveBeenCalled()
+  })
+})

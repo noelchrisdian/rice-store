@@ -2,7 +2,7 @@
 
 Project progress only. Decisions, findings and open questions are in [ADR.md](ADR.md).
 
-Last update: 2026-12-19. Branch: `server-typescript-upgrade`, including uncommitted changes.
+Last update: 2026-12-20. Branch: `server-typescript-upgrade`.
 
 ## Progress
 
@@ -13,7 +13,7 @@ Last update: 2026-12-19. Branch: `server-typescript-upgrade`, including uncommit
 | Owner review | Done |
 | Record decisions in `ADR.md` | Done |
 | Update `AGENTS.md` with the accepted decisions | Done |
-| Application code changes | Done and tested locally. Committed, except the fixes of the server audit. Not deployed |
+| Application code changes | Done and tested locally. Deployment not confirmed |
 | Migrate `product` to TypeScript | Done |
 | Migrate `review` to TypeScript | Done |
 | Migrate `users` and `app` to TypeScript | Done. The server has no `.js` files |
@@ -47,6 +47,10 @@ Last update: 2026-12-19. Branch: `server-typescript-upgrade`, including uncommit
 | Allow a retry after a denied payment, handle reversed payments, keep the payment history | ADR-009 (P-05) | Done |
 | Accept only whole-number prices | P-06 | Done |
 | Server audit fixes: S-01 to S-05, S-08 to S-15, S-18, S-19 | ADR findings S-nn | Done |
+| Fix the style inconsistencies | ADR, Style inconsistencies | Done on 2026-12-20. Client `eslint` and `vite build` pass |
+| Use one error for a failed sign-in | S-21 | Done on 2026-12-20 |
+| Add server tests for each module | S-17 | Done on 2026-12-20 |
+| Correct the defects that the tests found | S-22 to S-26 | Not started. Waits for the owner |
 | One custom domain for the client and the API | S-06 | Waiting for the domain |
 | Current password and old sessions at a password change | S-16 | Next development plan |
 
@@ -65,6 +69,9 @@ Test users with a plain-text password cannot sign in. Create them again.
 ## Waiting for the owner
 
 - S-06: a custom domain, for example `store.com` and `api.store.com`. Then change `CLIENT_ORIGIN`, `CLIENT_URL` and `VITE_API_URL`.
+- S-22 to S-26: approval to correct them.
+- Q10 to Q22 in ADR.md: behavior that no rule describes.
+- Tests for the client: planned for later (owner, 2026-12-20).
 
 ## Migration to TypeScript
 
@@ -95,13 +102,28 @@ Test users with a plain-text password cannot sign in. Create them again.
 | Full application with the real Midtrans sandbox: checkout, cancel, cancel after a payment method is chosen, expiry | Pass |
 | After the server audit fixes: both suites, the sandbox test and a check for each fix | 88 of 88, 131 of 131 and all others pass |
 
-All tests used a temporary local MongoDB replica set. The test scripts are not in the repository.
+These tests used a temporary local MongoDB replica set. Their scripts are not in the repository.
+
+### Tests on 2026-12-20
+
+The permanent tests are in `server/tests/`.
+
+| Check | Result |
+| --- | --- |
+| `pnpm test`, 5 full runs | Each run: 673 pass, 11 known failures (S-22 to S-26), 684 in total |
+| `pnpm typecheck` | 0 errors |
+| Coverage | 97% of statements, 92% of branches |
+| Detection: 29 rules broken one at a time in a temporary copy | A test failed for each one |
+| Trial corrections of S-22 to S-26 in a temporary copy | All 684 tests pass without the known failure marks |
+| `pnpm install --frozen-lockfile` in an empty folder, pnpm 12.9.1 | Pass |
+
+Not covered: database connection errors, the welcome reply of `GET /`, and some error branches that a request cannot reach.
 
 ### Not verified
 
 - Nothing ran in a browser or against the real database or Cloudinary.
 - A real late, denied or reversed payment, and the real Midtrans webhook. They were tested with stubs.
-- `review`, `auth`, `admin` and `global` got only the approved fixes. They did not get a full audit.
+- `review`, `auth`, `admin` and `global` got only the approved fixes and the tests. They did not get a full audit.
 
 ### Type check baseline
 

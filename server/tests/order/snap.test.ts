@@ -1,0 +1,147 @@
+import { describe, expect, it, vi } from 'vitest'
+
+import { CartModel as Carts } from '../../src/api/cart/cart.model.ts'
+import { CreateCart, CreateInventory, CreateProduct, CreateUser } from '../support/data.ts'
+import { events } from '../support/events.ts'
+import { InventoryModel as Inventories } from '../../src/api/inventory/inventory.model.ts'
+import { midtrans, MidtransFailure } from '../support/midtrans.ts'
+import { OrderModel as Orders } from '../../src/api/order/order.model.ts'
+import { Request } from '../support/request.ts'
+
+describe('the payment request to Midtrans', () => {
+  it('has the order ID, an amount equal to the product lines, and the customer', async () => {
+    const user = await CreateUser({ name: 'Budi', email: 'budi@example.com', address: 'Jalan 1' })
+    const first = await CreateProduct({ name: 'A'.repeat(51), price: 50_000 })
+    const second = await CreateProduct({ name: 'B'.repeat(50), price: 72_500 })
+    await CreateInventory(first)
+    await CreateInventory(second)
+    await CreateCart(user, [
+      { product: first, quantity: 2 },
+      { product: second, quantity: 3 }
+    ])
+
+    const { body } = await Request('POST', '/customers/orders', { user })
+
+    expect(midtrans.create).toHaveBeenCalledOnce()
+    const [parameter] = midtrans.create.mock.calls[0]!
+    expect(parameter.transaction_details).toEqual({
+      order_id: body.data.orderID,
+      gross_amount: 317_500
+    })
+    expect(
+      parameter.item_details.map(({ id, name, quantity, price }: Record<string, unknown>) => ({
+        id: String(id),
+        name,
+        quantity,
+        price
+      }))
+    ).toEqual([
+      { id: String(first._id), name: 'A'.repeat(50), quantity: 2, price: 50_000 },
+      { id: String(second._id), name: 'B'.repeat(50), quantity: 3, price: 72_500 }
+    ])
+    expect(parameter.customer_details).toMatchObject({
+      first_name: 'Budi',
+      email: 'budi@example.com',
+      phone: user.phoneNumber,
+      shipping_address: { address: 'Jalan 1' }
+    })
+  })
+
+  it('closes the payment page after 24 hours, with a start time in WIB', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-10T18:30:15Z') })
+    const user = await CreateUser()
+    const product = await CreateProduct()
+    await CreateInventory(product)
+    await CreateCart(user, [{ product, quantity: 1 }])
+
+    await Request('POST', '/customers/orders', { user })
+
+    expect(midtrans.create.mock.calls[0]![0]).toMatchObject({
+      expiry: { start_time: '2026-03-11 01:30:15 +0700', unit: 'minutes', duration: 1440 },
+      page_expiry: { unit: 'minutes', duration: 1440 }
+    })
+  })
+})
+
+describe('a failed payment request', () => {
+  it.each([
+    ['rejects the request', MidtransFailure(400, 'Bad request')],
+    ['does not answer', new Error('timeout of 10000ms exceeded')]
+  ])('cancels the order and restores stock and cart when Midtrans %s', async (_name, error) => {
+    const user = await CreateUser()
+    const first = await CreateProduct({ weightPerUnit: 5 })
+    const second = await CreateProduct({ weightPerUnit: 5 })
+    const depleted = await CreateInventory(first, { quantity: 10 })
+    const partial = await CreateInventory(second, { quantity: 50 })
+    await CreateCart(user, [
+      { product: first, quantity: 2 },
+      { product: second, quantity: 3 }
+    ])
+    midtrans.create.mockRejectedValue(error)
+
+    const { status, body } = await Request('POST', '/customers/orders', { user })
+
+    expect(status).toBe(400)
+    expect(body.message).toBe('Pembayaran gagal diproses. Silakan coba lagi')
+    expect(await Inventories.findById(depleted._id).lean()).toMatchObject({
+      remaining: 10,
+      status: 'available'
+    })
+    expect((await Inventories.findById(partial._id))!.remaining).toBe(50)
+    expect((await Carts.findOne().lean())!.products).toMatchObject([
+      { product: first._id, quantity: 2 },
+      { product: second._id, quantity: 3 }
+    ])
+    expect(await Orders.find().lean()).toMatchObject([
+      { reservedStocks: [], payment: { status: 'cancel' }, shipping: { status: 'cancelled' } }
+    ])
+    expect(events).toEqual([])
+  })
+
+  it('adds the items to what the customer put in the cart meanwhile', async () => {
+    const user = await CreateUser()
+    const ordered = await CreateProduct()
+    const added = await CreateProduct()
+    await CreateInventory(ordered)
+    await CreateInventory(added)
+    await CreateCart(user, [{ product: ordered, quantity: 2 }])
+    let cartStatus = 0
+    midtrans.create.mockImplementation(async () => {
+      const products = [
+        { product: String(added._id), quantity: 4 },
+        { product: String(ordered._id), quantity: 1 }
+      ]
+      cartStatus = (await Request('POST', '/customers/cart', { user, body: { products } })).status
+      throw new Error('timeout')
+    })
+
+    const { status } = await Request('POST', '/customers/orders', { user })
+
+    expect([cartStatus, status]).toEqual([200, 400])
+    expect((await Carts.findOne().lean())!.products).toMatchObject([
+      { product: added._id, quantity: 4 },
+      { product: ordered._id, quantity: 3 }
+    ])
+  })
+
+  it('closes the new payment page when the customer cancelled the order meanwhile', async () => {
+    const user = await CreateUser()
+    const product = await CreateProduct()
+    const inventory = await CreateInventory(product)
+    await CreateCart(user, [{ product, quantity: 1 }])
+    midtrans.create.mockImplementation(async ({ transaction_details }) => {
+      const path = `/customers/orders/${transaction_details.order_id}/cancel-order`
+      await Request('POST', path, { user })
+      return { token: 'late-token', redirect_url: 'http://snap.test/late' }
+    })
+
+    const { status, body } = await Request('POST', '/customers/orders', { user })
+
+    expect(status).toBe(400)
+    expect(body.message).toBe('Pesanan sudah tidak menunggu pembayaran')
+    expect(midtrans.cancelSnap).toHaveBeenCalledExactlyOnceWith('late-token')
+    expect((await Orders.findOne())!.payment!.status).toBe('cancel')
+    expect((await Inventories.findById(inventory._id))!.remaining).toBe(100)
+    expect(events.map(({ data }) => data.type)).toEqual(['CANCELLED'])
+  })
+})

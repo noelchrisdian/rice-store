@@ -49,7 +49,7 @@ When you migrate a module:
 - **Rule**: relative imports include the real extension (`.ts`). Node runs the TypeScript directly; there is no build step. Use only erasable TypeScript syntax (no `enum`, no parameter properties).
 - **Rule**: import order is packages, blank line, then local files.
 - **Varies**: in the local group, put `import type` lines first, then value imports sorted by the first imported name. Use `import type` when all the imported names are types.
-- **Varies**: formatting. Use 2 spaces, single quotes, no semicolons, no trailing commas, lines up to 100 characters. `cart.router.ts` uses 4 spaces; do not copy it. The server has no formatter configuration.
+- **Varies**: formatting. Use 2 spaces, single quotes, no semicolons, no trailing commas, lines up to 100 characters. The server has no formatter configuration.
 
 ## Layers
 
@@ -119,8 +119,9 @@ const FindOrder = async (req: UserRequest, res: Response, next: NextFunction) =>
 - **Rule**: throw `new ErrorResponse(status, message, errors?)` from `shared/error/error_response.ts`. ADR-002 makes it the only application error class.
 - `ErrorHandler` also maps JWT errors to 401, duplicate keys to `400 '<FIELD> EXISTED'`, and Multer and body-parser errors to 4xx. Every other error is logged and becomes `500 'INTERNAL SERVER ERROR'`.
 - **Rule**: never return a password. `user.model` removes it in `toJSON`, but `.lean()` and `aggregate` skip that. Exclude it in those queries (X-02).
-- **Rule**: error messages in modules are uppercase English. Success messages are sentence case. The Indonesian stock messages in `order.utils.ts` are exceptions.
-- **Varies**: both `… NOT EXIST` and `… NOT FOUND` are in use. The client compares some message strings, so search `client/src` before you change a message (F-15).
+- **Rule** (owner, 2026-12-20): order, payment and cancel errors that the client shows directly to customers are Indonesian sentences. All other error messages are uppercase English. Success messages are sentence case.
+- **Rule** (owner, 2026-12-20): a missing record is `… NOT FOUND`.
+- The client compares some message strings, so search `client/src` before you change a message (F-15).
 - **Rule**: reply with `SendSuccess(res, data, message, status?)`. Pass `201` for a create. The body is `{ data, code, message }`.
 
 ## Database
@@ -188,4 +189,11 @@ try {
 
 ## Tests and checks
 
-There are no tests, and `pnpm test` always fails. Do not report that tests pass. Run `pnpm typecheck` and compare the errors with the baseline in STATUS.md. Do not add a test framework without approval.
+Run `pnpm test` and `pnpm typecheck` after each change. `pnpm test tests/cart` runs one folder, and `pnpm test --coverage` writes a report to `coverage/`. The first run downloads MongoDB.
+
+- The tests start the real `app.ts` with an in-memory MongoDB replica set and fakes for Midtrans and Cloudinary. `vitest.config.ts` sets all environment values, so `.env` is not used.
+- **Rule**: a test file imports its helpers from `tests/support/`. `setup.ts` imports `database.ts` before anything from `src`, because `src` reads `DB_URL` when it loads. Keep that order.
+- **Rule** (owner, 2026-12-20): one folder for each module, and each rule is tested in one place. Rules for all routes (sign-in, roles, origin, request limits, page limits, upload type and size, error mapping) are in `tests/shared/`.
+- **Rule**: send HTTP requests to the real routes with `Request`, and check the reply and the saved data. Call a function directly only when a request cannot reach it, such as the expiry job.
+- **Rule**: take the expected result from ADR.md, this file or the owner, not from the current code. If the rule is not clear, ask.
+- **Rule** (owner, 2026-12-20): `it.fails` marks a known defect from ADR.md. It passes while the defect exists and fails after the correction. Then change it to `it`.
