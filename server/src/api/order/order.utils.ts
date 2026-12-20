@@ -89,7 +89,7 @@ const OrderFilterOptions = (range?: string, status?: string): Record<string, unk
 }
 
 // *************** CREATE ORDER HELPERS ***************
-const GetCart = async (
+const GetCheckoutCart = async (
   user: UserAuthentication,
   session: ClientSession
 ): Promise<OrderPopulatedCart> => {
@@ -99,7 +99,7 @@ const GetCart = async (
       select: 'name price weightPerUnit'
     })
     .session(session)
-  if (!cart || cart.products.length === 0) throw new ErrorResponse(400, 'CART NOT FOUND OR EMPTY')
+  if (!cart || cart.products.length === 0) throw new ErrorResponse(400, 'Keranjang Anda kosong')
 
   const products = cart.products.map((item) => {
     if (!item.product) {
@@ -235,14 +235,14 @@ const CreateMidtransSnap = async (
     return await snap.createTransaction(parameter)
   } catch (error) {
     console.error(`SNAP ERROR: ${error}`)
-    throw new ErrorResponse(400, 'PAYMENT PROCESS FAILED')
+    throw new ErrorResponse(400, 'Pembayaran gagal diproses. Silakan coba lagi')
   }
 }
 
 // *************** MIDTRANS PAYMENT HELPERS ***************
 const UnclearPayment = (reason: unknown): ErrorResponse => {
   console.error(`MIDTRANS UNCLEAR: ${reason}`)
-  return new ErrorResponse(502, 'PAYMENT STATUS CANNOT BE CONFIRMED, PLEASE TRY AGAIN LATER')
+  return new ErrorResponse(502, 'Status pembayaran belum dapat dipastikan. Silakan coba lagi nanti')
 }
 
 const CancelSnapSession = async (token: string): Promise<boolean> => {
@@ -441,7 +441,7 @@ export {
   CloseMidtransPayment,
   CreateMidtransSnap,
   CreateReservedStocks,
-  GetCart,
+  GetCheckoutCart,
   InitializeMidtransClient,
   OrderFilterOptions,
   RestoreReservedStocks

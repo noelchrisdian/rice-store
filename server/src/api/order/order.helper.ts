@@ -18,7 +18,7 @@ import {
   CloseMidtransPayment,
   CreateMidtransSnap,
   CreateReservedStocks,
-  GetCart,
+  GetCheckoutCart,
   InitializeMidtransClient,
   OrderFilterOptions
 } from './order.utils.ts'
@@ -68,7 +68,7 @@ const FindOrderHelper = async (id: string, user: UserAuthentication): Promise<Or
     >('products.product', 'name image weightPerUnit')
     .populate<Pick<OrderPopulatedDetail, 'user'>>('user', 'name phoneNumber email address')
     .lean()
-  if (!order) throw new ErrorResponse(404, `ORDER NOT EXIST`)
+  if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
   if (String(order.user?._id) !== user.id) throw new ErrorResponse(403, 'USER NOT AUTHORIZED')
 
   return order
@@ -76,13 +76,13 @@ const FindOrderHelper = async (id: string, user: UserAuthentication): Promise<Or
 
 const CreateOrderHelper = async (reqUser: UserAuthentication): Promise<OrderCreateResponse> => {
   const user = await Users.findById(reqUser.id).lean()
-  if (!user) throw new ErrorResponse(404, `USER NOT FOUND`)
+  if (!user) throw new ErrorResponse(404, 'USER NOT FOUND')
 
   const session = await mongoose.startSession()
   let created
   try {
     created = await session.withTransaction(async () => {
-      const cart = await GetCart(reqUser, session)
+      const cart = await GetCheckoutCart(reqUser, session)
       const reservedStocks = await CreateReservedStocks(cart, session)
 
       const items = cart.products.map((item) => ({
@@ -149,13 +149,13 @@ const CreateOrderHelper = async (reqUser: UserAuthentication): Promise<OrderCrea
 
   const saved = await Orders.updateOne(
     { _id: order._id, 'payment.status': 'pending' },
-    { $set: { 'payment.midtransTransactionID': snap?.token } }
+    { $set: { 'payment.midtransTransactionID': snap.token } }
   )
   if (saved.matchedCount === 0) {
-    await CancelSnapSession(snap?.token).catch((cancelError) =>
+    await CancelSnapSession(snap.token).catch((cancelError) =>
       console.error(`SNAP CANCEL ERROR: ${cancelError}`)
     )
-    throw new ErrorResponse(400, 'ORDER IS NO LONGER PENDING')
+    throw new ErrorResponse(400, 'Pesanan sudah tidak menunggu pembayaran')
   }
 
   GetIO().to('admin').emit('orders:event', { orderID: order._id, type: 'CREATED' })
@@ -191,12 +191,12 @@ const CancelOrderHelper = async (id: string, user: UserAuthentication): Promise<
   if (!order.payment || !order.shipping) throw new ErrorResponse(500, 'INVALID ORDER STATE')
   if (!order.user.equals(user.id)) throw new ErrorResponse(403, 'USER NOT AUTHORIZED')
   if (order.payment.status !== 'pending')
-    throw new ErrorResponse(400, `ONLY PENDING ORDERS CAN BE CANCELLED`)
+    throw new ErrorResponse(400, 'Hanya pesanan yang belum dibayar yang dapat dibatalkan')
 
   const paid = await CloseMidtransPayment(String(order._id), order.payment.midtransTransactionID)
   if (paid) {
     await ApplyMidtransStatus(paid)
-    throw new ErrorResponse(400, 'ORDER IS ALREADY PAID')
+    throw new ErrorResponse(400, 'Pesanan sudah dibayar')
   }
 
   const cancelled = await CancelOrderLocally(id, 'cancel')
@@ -204,7 +204,7 @@ const CancelOrderHelper = async (id: string, user: UserAuthentication): Promise<
     const closed = await Orders.findById(id)
     if (closed?.payment && ['cancel', 'expire'].includes(closed.payment.status)) return closed
 
-    throw new ErrorResponse(400, `ONLY PENDING ORDERS CAN BE CANCELLED`)
+    throw new ErrorResponse(400, 'Hanya pesanan yang belum dibayar yang dapat dibatalkan')
   }
 
   GetIO().to('admin').emit('orders:event', { orderID: cancelled._id, type: 'CANCELLED' })

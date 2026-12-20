@@ -16,7 +16,7 @@ const InitializeWebsocket = (server: HttpServer) => {
     }
   })
 
-  io?.on('connection', (socket) => {
+  io.on('connection', (socket) => {
     socket.on('join:admin', () => {
       const { origin } = socket.request.headers
       if (origin && origin !== CLIENT_ORIGIN) return

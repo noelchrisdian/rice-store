@@ -17,16 +17,16 @@ const CreateReviewHelper = async (
   try {
     return await session.withTransaction(async () => {
       const order = await Orders.findOne({ _id: orderId, user: user.id }).session(session)
-      if (!order) throw new ErrorResponse(404, 'ORDER NOT EXIST')
+      if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
       if (order.shipping?.status !== 'delivered')
         throw new ErrorResponse(403, 'ORDER NOT COMPLETED YET')
 
       const item = order.products.find((line) => String(line.product) === productId)
-      if (!item) throw new ErrorResponse(400, 'PRODUCT NOT EXIST')
+      if (!item) throw new ErrorResponse(400, 'PRODUCT NOT FOUND')
       if (item.reviewed) throw new ErrorResponse(400, 'PRODUCT REVIEWED')
 
       const product = await Products.exists({ _id: productId }).session(session)
-      if (!product) throw new ErrorResponse(404, 'PRODUCT NOT EXIST')
+      if (!product) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
       const existing = await Reviews.findOne({
         product: productId,

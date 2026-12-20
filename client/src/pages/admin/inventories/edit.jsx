@@ -56,10 +56,10 @@ const EditInventoryForm = () => {
 			navigate(`/admin/products/${product._id}`);
 		} catch (error) {
 			switch (error?.response?.data?.message) {
-				case `PRODUCT NOT EXIST`:
+				case `PRODUCT NOT FOUND`:
 					toast.error("Produk tidak ditemukan");
 					break;
-				case `INVENTORY NOT EXIST`:
+				case `INVENTORY NOT FOUND`:
 					toast.error("Stok tidak ditemukan");
 					break;
 				case `REMAINING STOCK SHOULD NOT BE NEGATIVE NUMBER`:

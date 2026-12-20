@@ -16,7 +16,7 @@ const ErrorHandler = (err: unknown, _req: Request, res: Response, next: NextFunc
   if (err instanceof ErrorResponse) return Reply(res, err.status, err.message, err.errors)
 
   if (err instanceof jwt.JsonWebTokenError) {
-    return Reply(res, 401, 'Authentication failed, please sign in again')
+    return Reply(res, 401, 'AUTHENTICATION FAILED, PLEASE SIGN IN AGAIN')
   }
 
   if (err instanceof MulterError) {

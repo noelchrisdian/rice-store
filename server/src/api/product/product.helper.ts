@@ -66,7 +66,7 @@ const UpdateProductHelper = async (
   file?: Express.Multer.File
 ): Promise<ProductDocument> => {
   const product = await Products.findOne({ _id: id })
-  if (!product) throw new ErrorResponse(404, 'PRODUCT NOT EXIST')
+  if (!product) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
   const check = await Products.findOne({ name: data.name, _id: { $ne: id } })
   if (check) throw new ErrorResponse(400, 'PRODUCT EXISTED')
@@ -83,7 +83,7 @@ const UpdateProductHelper = async (
     }
 
     const updated = await Products.findOneAndUpdate({ _id: id }, updateData, { new: true })
-    if (!updated) throw new ErrorResponse(404, 'PRODUCT NOT EXIST')
+    if (!updated) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
     if (file && product.image?.imagePublicID) {
       await cloudinary.uploader
@@ -109,7 +109,7 @@ const DeleteProductHelper = async (id: string): Promise<ProductDocument> => {
   try {
     product = await session.withTransaction(async () => {
       const deleted = await Products.findOneAndDelete({ _id: id }).session(session)
-      if (!deleted) throw new ErrorResponse(404, 'PRODUCT NOT EXIST')
+      if (!deleted) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
       await Inventories.deleteMany({ product: deleted._id }).session(session)
       await Reviews.deleteMany({ product: deleted._id }).session(session)

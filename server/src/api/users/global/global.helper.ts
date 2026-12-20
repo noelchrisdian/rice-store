@@ -16,7 +16,7 @@ const FindGlobalProductHelper = async (id: string): Promise<ProductDocument> => 
   const product = await Products.findById(id)
     .select('name price inventories weightPerUnit image description')
     .populate('inventories', 'remaining expiredAt')
-  if (!product) throw new ErrorResponse(404, `Product doesn't exist`)
+  if (!product) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
   return product
 }
@@ -34,7 +34,7 @@ const GetGlobalProductReviewsHelper = async (
   id: string
 ): Promise<GlobalProductReviewsResponse> => {
   const product = await Products.findById(id).lean()
-  if (!product) throw new ErrorResponse(404, `Product doesn't exist`)
+  if (!product) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
   const [reviews, analytics] = await Promise.all([
     Reviews.find({ product: id, deleted: false })

@@ -1,6 +1,5 @@
 import type { HydratedDocument, InferSchemaType, Types } from 'mongoose'
 
-import type { ObjectId } from '../../shared/types/id_schema.type.ts'
 import type { OrderSchemaModel } from './order.model.ts'
 import type { Page } from '../../shared/types/pagination.type.ts'
 import type { Product } from '../product/product.type.ts'
@@ -70,16 +69,11 @@ type OrderMidtransUser = {
   address: string
 }
 
-type OrderIdParams = {
-  id: ObjectId
-}
-
 export type {
   Order,
   OrderCreateResponse,
   OrderDetail,
   OrderDocument,
-  OrderIdParams,
   OrderMidtransUser,
   OrderPaginationResponse,
   OrderPopulatedCart,

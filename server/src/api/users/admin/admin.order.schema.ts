@@ -5,9 +5,7 @@ import { DateInputSchema, NumberInputSchema } from '../../../shared/types/input_
 const OrderShippedSchema = z
   .object({
     courier: z.string(),
-    fee: NumberInputSchema.pipe(
-      z.number().min(0, `Shipping fee couldn't be negative number`)
-    ),
+    fee: NumberInputSchema.pipe(z.number().min(0, "Shipping fee couldn't be negative number")),
     trackingNumber: z.string().min(5, 'Tracking number must be at least 5 characters long'),
     shippedAt: DateInputSchema
   })

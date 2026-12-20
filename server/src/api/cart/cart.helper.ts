@@ -34,7 +34,7 @@ const CheckStock = async (items: CartRequest['products']): Promise<void> => {
 
   for (const item of items) {
     const weightPerUnit = weightMap.get(item.product)
-    if (weightPerUnit === undefined) throw new ErrorResponse(404, 'PRODUCT NOT EXIST')
+    if (weightPerUnit === undefined) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
     const totalRemaining = stockMap.get(item.product)
     if (!totalRemaining) throw new ErrorResponse(404, 'STOCK NOT FOUND')
@@ -148,12 +148,12 @@ const AddItemHelper = async (data: CartRequest, user: UserAuthentication): Promi
 
 const UpdateCartHelper = async (data: CartRequest, user: UserAuthentication): Promise<Cart> => {
   const cart = await Carts.findOne({ user: user.id })
-  if (!cart) throw new ErrorResponse(404, 'CART NOT EXIST')
+  if (!cart) throw new ErrorResponse(404, 'CART NOT FOUND')
 
   const wanted = new Map(data.products.map((item) => [item.product, item.quantity]))
   for (const product of wanted.keys()) {
     if (!cart.products.some((item) => String(item.product) === product))
-      throw new ErrorResponse(404, 'PRODUCT NOT EXIST')
+      throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
   }
 
   const checked = [...wanted]
@@ -168,7 +168,7 @@ const UpdateCartHelper = async (data: CartRequest, user: UserAuthentication): Pr
         ? { $pull: { products: { product } } }
         : { $set: { 'products.$.quantity': quantity } }
     )
-    if (matchedCount === 0) throw new ErrorResponse(404, 'PRODUCT NOT EXIST')
+    if (matchedCount === 0) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
   }
 
   const updated = await Carts.findById(cart._id)

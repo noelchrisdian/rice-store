@@ -67,7 +67,7 @@ const FindOrderHelper = async (id: string): Promise<OrderDetail> => {
     >('products.product', 'name image weightPerUnit')
     .populate<Pick<OrderPopulatedDetail, 'user'>>('user', 'name phoneNumber email address')
     .lean()
-  if (!order) throw new ErrorResponse(404, `ORDER NOT EXIST`)
+  if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
 
   return order
 }
@@ -78,7 +78,7 @@ const GetReviewsHelper = async (
   productId: string
 ): Promise<AdminReviewsResponse> => {
   const product = await Products.findById(productId)
-  if (!product) throw new ErrorResponse(404, `PRODUCT NOT EXIST`)
+  if (!product) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
   const skip = (page - 1) * limit
 
@@ -149,7 +149,7 @@ const GetUsersHelper = async (
 
 const FindUserHelper = async (reqUser: UserAuthentication): Promise<AdminUser> => {
   const user = await Users.findById(reqUser.id).select('-password').lean()
-  if (!user) throw new ErrorResponse(404, `USER NOT EXIST`)
+  if (!user) throw new ErrorResponse(404, 'USER NOT FOUND')
 
   return user
 }
@@ -164,9 +164,9 @@ const UpdateOrderShippedHelper = async (
 
   try {
     const order = await Orders.findById(id)
-    if (!order) throw new ErrorResponse(404, `ORDER NOT EXIST`)
+    if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
     if (order.shipping?.status !== 'processing')
-      throw new ErrorResponse(400, `ONLY ORDERS WITH STATUS PROCESSING CAN BE MARKED AS SHIPPED`)
+      throw new ErrorResponse(400, 'ONLY ORDERS WITH STATUS PROCESSING CAN BE MARKED AS SHIPPED')
 
     uploadImage = await CloudinaryUploader(file.buffer, 'deliveries')
 
@@ -188,7 +188,7 @@ const UpdateOrderShippedHelper = async (
       { new: true }
     )
     if (!updated)
-      throw new ErrorResponse(400, `ONLY ORDERS WITH STATUS PROCESSING CAN BE MARKED AS SHIPPED`)
+      throw new ErrorResponse(400, 'ONLY ORDERS WITH STATUS PROCESSING CAN BE MARKED AS SHIPPED')
 
     return updated
   } catch (error) {
@@ -206,7 +206,7 @@ const UpdateOrderShippedInfoHelper = async (
   id: string
 ): Promise<OrderDocument> => {
   const order = await Orders.findById(id)
-  if (!order) throw new ErrorResponse(404, `ORDER NOT EXIST`)
+  if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
 
   if (order.shipping?.status !== 'shipped') {
     throw new ErrorResponse(400, 'SHIPPING INFO CAN ONLY BE EDITED FOR SHIPPED ORDERS')
@@ -224,7 +224,7 @@ const UpdateOrderShippedInfoHelper = async (
     },
     { new: true }
   )
-  if (!updated) throw new ErrorResponse(404, `ORDER NOT EXIST`)
+  if (!updated) throw new ErrorResponse(404, 'ORDER NOT FOUND')
 
   return updated
 }
@@ -239,14 +239,14 @@ const UpdateOrderDeliveredHelper = async (
 
   try {
     const order = await Orders.findById(id)
-    if (!order) throw new ErrorResponse(404, `ORDER NOT EXIST`)
+    if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
 
     if (order.shipping?.status !== 'shipped') {
-      throw new ErrorResponse(400, `ONLY ORDERS WITH STATUS SHIPPED CAN BE MARKED AS DELIVERED`)
+      throw new ErrorResponse(400, 'ONLY ORDERS WITH STATUS SHIPPED CAN BE MARKED AS DELIVERED')
     }
 
     uploadImage = await CloudinaryUploader(file.buffer, 'deliveries')
-    const oldPublicID = order.shipping?.proofImage?.imagePublicID
+    const oldPublicID = order.shipping.proofImage?.imagePublicID
     const updated = await Orders.findOneAndUpdate(
       { _id: id },
       {
@@ -262,7 +262,7 @@ const UpdateOrderDeliveredHelper = async (
       { new: true }
     )
 
-    if (!updated) throw new ErrorResponse(404, `ORDER NOT EXIST`)
+    if (!updated) throw new ErrorResponse(404, 'ORDER NOT FOUND')
 
     if (oldPublicID) {
       await cloudinary.uploader
@@ -292,7 +292,7 @@ const UpdateReviewStatusHelper = async (
   )
     .populate<Pick<AdminReviewReferences, 'product'>>('product', 'name')
     .populate<Pick<AdminReviewReferences, 'user'>>('user', 'name')
-  if (!review) throw new ErrorResponse(404, `Review doesn't exist`)
+  if (!review) throw new ErrorResponse(404, 'REVIEW NOT FOUND')
 
   return review
 }

@@ -18,7 +18,7 @@ const upload = multer({
     if (file.mimetype.startsWith('image/')) {
       cb(null, true)
     } else {
-      cb(new ErrorResponse(400, 'Invalid file format'))
+      cb(new ErrorResponse(400, 'INVALID FILE FORMAT'))
     }
   },
   limits: { fileSize: 10 * 1024 * 1024 }

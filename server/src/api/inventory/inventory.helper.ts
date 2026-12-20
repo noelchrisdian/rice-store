@@ -12,7 +12,7 @@ const GetInventoriesHelper = async (
   productId: string
 ): Promise<InventoryPaginationResponse> => {
   const product = await Products.findOne({ _id: productId })
-  if (!product) throw new ErrorResponse(404, `PRODUCT NOT EXIST`)
+  if (!product) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
   const skip = (page - 1) * limit
 
@@ -35,13 +35,13 @@ const GetInventoriesHelper = async (
 
 const FindInventoryHelper = async (inventoryId: string, productId: string): Promise<Inventory> => {
   const product = await Products.findById(productId)
-  if (!product) throw new ErrorResponse(404, `PRODUCT NOT EXIST`)
+  if (!product) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
   const inventory = await Inventories.findOne({
     _id: inventoryId,
     product: productId
   }).lean()
-  if (!inventory) throw new ErrorResponse(404, `INVENTORY NOT EXIST`)
+  if (!inventory) throw new ErrorResponse(404, 'INVENTORY NOT FOUND')
 
   return inventory
 }
@@ -55,7 +55,7 @@ const CreateInventoryHelper = async (
   try {
     return await session.withTransaction(async () => {
       const product = await Products.findOne({ _id: productId }).session(session)
-      if (!product) throw new ErrorResponse(404, `PRODUCT NOT EXIST`)
+      if (!product) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
       const [inventory] = await Inventories.create(
         [
@@ -71,7 +71,7 @@ const CreateInventoryHelper = async (
       )
       if (!inventory) throw new ErrorResponse(500, 'FAILED TO CREATE INVENTORY')
 
-      product.inventories.push(inventory?._id)
+      product.inventories.push(inventory._id)
       await product.save({ session })
 
       return inventory
@@ -91,17 +91,17 @@ const UpdateInventoryHelper = async (
   try {
     return await session.withTransaction(async () => {
       const product = await Products.findOne({ _id: productId }).session(session)
-      if (!product) throw new ErrorResponse(404, `PRODUCT NOT EXIST`)
+      if (!product) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
       const existing = await Inventories.findOne({ _id: inventoryId, product: productId }).session(
         session
       )
-      if (!existing) throw new ErrorResponse(404, `INVENTORY NOT EXIST`)
+      if (!existing) throw new ErrorResponse(404, 'INVENTORY NOT FOUND')
 
       const consumed = existing.quantity - existing.remaining
       const remaining = data.quantity - consumed
       if (remaining < 0)
-        throw new ErrorResponse(400, `REMAINING STOCK SHOULD NOT BE NEGATIVE NUMBER`)
+        throw new ErrorResponse(400, 'REMAINING STOCK SHOULD NOT BE NEGATIVE NUMBER')
 
       const inventory = await Inventories.findOneAndUpdate(
         { _id: inventoryId, product: productId },
@@ -115,7 +115,7 @@ const UpdateInventoryHelper = async (
       )
       if (!inventory) throw new ErrorResponse(500, 'FAILED TO UPDATE INVENTORY')
 
-      await inventory?.save({ session })
+      await inventory.save({ session })
 
       return inventory
     })

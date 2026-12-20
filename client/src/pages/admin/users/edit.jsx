@@ -82,7 +82,7 @@ const EditUserForm = () => {
 			navigate(user.role === "admin" ? "/admin" : "/");
 		} catch (error) {
 			switch (error?.response?.data?.message) {
-				case `USER NOT EXIST`:
+				case `USER NOT FOUND`:
 					toast.error("Pengguna belum terdaftar");
 					break;
 				case `EMAIL EXISTED`:

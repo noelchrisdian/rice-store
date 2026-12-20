@@ -20,7 +20,7 @@ const GetInventories = async (req: Request, res: Response, next: NextFunction) =
       page: req.query.page
     })
     const inventories = await GetInventoriesHelper(limit, page, productId)
-    SendSuccess(res, inventories, `Inventories fetched successfully`)
+    SendSuccess(res, inventories, 'Inventories fetched successfully')
   } catch (error) {
     next(error)
   }
@@ -31,7 +31,7 @@ const FindInventory = async (req: Request, res: Response, next: NextFunction) =>
     const inventoryId = await ValidationInput(ObjectIdSchema, req.params.inventoryId)
     const productId = await ValidationInput(ObjectIdSchema, req.params.productId)
     const inventory = await FindInventoryHelper(inventoryId, productId)
-    SendSuccess(res, inventory, `Inventory fetched successfully`)
+    SendSuccess(res, inventory, 'Inventory fetched successfully')
   } catch (error) {
     next(error)
   }

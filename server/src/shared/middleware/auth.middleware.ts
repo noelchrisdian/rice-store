@@ -8,7 +8,7 @@ import { ErrorResponse } from '../error/error_response.ts'
 const Authenticated = async (req: UserRequest, _res: Response, next: NextFunction) => {
   try {
     const token = req.cookies.token
-    if (!token) throw new ErrorResponse(401, 'Authentication failed, please sign in again')
+    if (!token) throw new ErrorResponse(401, 'AUTHENTICATION FAILED, PLEASE SIGN IN AGAIN')
 
     const payload = jwt.verify(token, JWT_SECRET!) as UserAuthentication
     req.user = {
@@ -23,11 +23,11 @@ const Authenticated = async (req: UserRequest, _res: Response, next: NextFunctio
 }
 
 const Authorize = (role: string) => (req: UserRequest, _res: Response, next: NextFunction) => {
-  if (req?.user?.role === role) {
+  if (req.user?.role === role) {
     return next()
   }
 
-  throw new ErrorResponse(403, `Only ${role === 'admin' ? 'administrators' : 'customers'}`)
+  throw new ErrorResponse(403, `ONLY ${role === 'admin' ? 'ADMINISTRATORS' : 'CUSTOMERS'}`)
 }
 
 export { Authenticated, Authorize }

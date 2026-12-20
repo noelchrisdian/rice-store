@@ -23,13 +23,13 @@ const SignInHelper = async (data: SignInRequest): Promise<SignInResponse> => {
   }
 
   const user = await Users.findOne({ phoneNumber })
-  if (!user) {
-    throw new ErrorResponse(401, `PHONE NUMBER NOT EXIST`)
-  }
-
-  const passwordMatch = await compare(password, user.password)
-  if (!passwordMatch) {
-    throw new ErrorResponse(401, 'INCORRECT PASSWORD')
+  // Compare with a dummy hash when there is no user, so the response time does not show it
+  const passwordMatch = await compare(
+    password,
+    user?.password ?? '$2b$12$7aiXgrcxip1Cd79LiTlT0ev6Sowusxw2uKy7t82w739vflEmtbLQa'
+  )
+  if (!user || !passwordMatch) {
+    throw new ErrorResponse(401, 'INCORRECT PHONE NUMBER OR PASSWORD')
   }
 
   const token = jwt.sign(
@@ -67,7 +67,7 @@ const SignUpHelper = async (
       }
     }
 
-    if (data.password !== data.confirmPassword) throw new ErrorResponse(400, `PASSWORD NOT MATCH`)
+    if (data.password !== data.confirmPassword) throw new ErrorResponse(400, 'PASSWORD NOT MATCH')
     const salt = await genSalt(12)
     const hashedPassword = await hash(data.password, salt)
 
@@ -106,11 +106,11 @@ const UpdateUserHelper = async (
 
   try {
     const user = await Users.findOne({ _id: reqUser.id })
-    if (!user) throw new ErrorResponse(404, `USER NOT EXIST`)
+    if (!user) throw new ErrorResponse(404, 'USER NOT FOUND')
 
     if (data.email && data.email !== user.email) {
       const exist = await Users.findOne({ email: data.email, _id: { $ne: user._id } })
-      if (exist) throw new ErrorResponse(400, `EMAIL EXISTED`)
+      if (exist) throw new ErrorResponse(400, 'EMAIL EXISTED')
     }
 
     if (data.phoneNumber && data.phoneNumber !== user.phoneNumber) {
@@ -118,7 +118,7 @@ const UpdateUserHelper = async (
         phoneNumber: data.phoneNumber,
         _id: { $ne: user._id }
       })
-      if (exist) throw new ErrorResponse(400, `PHONE NUMBER EXISTED`)
+      if (exist) throw new ErrorResponse(400, 'PHONE NUMBER EXISTED')
     }
 
     if (data.name) user.name = data.name
@@ -128,7 +128,7 @@ const UpdateUserHelper = async (
 
     if (data.password || data.confirmPassword) {
       if (!data.password || data.password !== data.confirmPassword)
-        throw new ErrorResponse(400, `PASSWORD NOT MATCH`)
+        throw new ErrorResponse(400, 'PASSWORD NOT MATCH')
 
       user.password = await hash(data.password, await genSalt(12))
     }

@@ -47,17 +47,11 @@ const LoginForm = () => {
 				return;
 			}
 
-			switch (error?.response?.data?.message) {
-				case "PHONE NUMBER NOT EXIST":
-					toast.error("Akun tidak ditemukan");
-					break;
-				case "INCORRECT PASSWORD":
-					toast.error("Kata sandi salah");
-					break;
-				default:
-					toast.error("Terjadi kesalahan di sistem");
-					break;
-			}
+			toast.error(
+				error?.response?.status === 401
+					? "Nomor telepon atau kata sandi salah"
+					: "Terjadi kesalahan di sistem"
+			);
 		}
 	}
 
