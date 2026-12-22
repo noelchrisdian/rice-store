@@ -30,7 +30,7 @@ When you migrate a module:
 | `<module>.router.ts` | Routes and route-level middleware |
 | `<module>.controller.ts` | HTTP input and output |
 | `<module>.helper.ts` | Business logic, queries, transactions, socket events |
-| `<module>.utils.ts` | Sub-steps of large helpers. Only `order` has one |
+| `<module>.utils.ts` | Sub-steps of large helpers, and functions that several helpers share. Only `order` and `address` have one |
 | `<module>.model.ts` | Mongoose schema, indexes, hooks, model |
 | `<module>.schema.ts` | Zod body schemas. Omit it if there is no body (`order`) |
 | `<module>.type.ts` | Types |
@@ -149,6 +149,7 @@ try {
 
 - Session syntax: `.session(session)` on queries, `{ session }` in the options of writes, and an array as the first argument of `Model.create`.
 - **Rule**: await `endSession()`.
+- **Rule** (ADR-010): when a transaction counts or selects documents that a simultaneous request can add or remove, first write to one document that all these requests share, so that they conflict and retry. Addresses update `updatedAt` on the user. See `CreateAddressHelper`.
 - **Rule** (S-04): change cart lines with `updateOne` and the product ID. Do not load a cart and `save()` it; a simultaneous checkout corrupts it.
 - **Accepted** (F-13): call external services outside the transaction, and emit after the commit, outside the `try` that aborts it.
 - **Rule** (S-12): use `session.withTransaction(…)`, which retries temporary write conflicts. The callback can run more than once, so load the documents inside it and do not change outer variables.

@@ -15,6 +15,8 @@ This file holds the decisions, the audit findings (F, P, X and S numbers) and th
 | ADR-007 | Stock check when adding to the cart | Accepted |
 | ADR-008 | Shipping fee is paid in cash, outside the order total | Accepted |
 | ADR-009 | Denied and reversed payments | Accepted |
+| ADR-010 | Saved addresses, and a copy on the order | Accepted |
+| ADR-011 | Delivery area | Accepted |
 
 ## ADR-001: One source for coding conventions
 
@@ -95,6 +97,24 @@ This file holds the decisions, the audit findings (F, P, X and S numbers) and th
 - **Decision, history**: keep the record of the successful payment. `payment.history` gets one entry for each Midtrans status that changed the order. `paidAt` stays, and `reversedAt` is added. `payment.status` is the current state, so the order is no longer counted as income.
 - **Decision, refunds**: manual, and not recorded in the order for now.
 - **Consequences**: a `deny` is a reversal only if its transaction ID is the ID of the successful payment. A delayed `deny` of an earlier attempt is ignored. Orders paid before this change have no settlement entry in `history`, but they have `paidAt`.
+
+## ADR-010: Saved addresses, and a copy on the order
+
+- **Date / status**: Accepted by the owner 2026-12-20
+- **Context**: a customer has one address, the text `User.address`. Orders store no address, so old orders and invoices change when the customer edits the profile.
+- **Alternatives for the order**: (A) Copy the chosen address to the order. (B) Store only a reference to the saved address. (C) Keep the profile address.
+- **Decision**: a separate `address` module with several addresses for each customer, and A. The client must send the address ID at checkout; the server does not choose the default address silently. `User.address` stays until the client uses the new addresses, and is then removed. With B, an edit or a deletion would change or break old orders.
+- **Consequences**: the checkout change breaks the current client, so release the server and the client together.
+- **Details**: [specs/address_feature.md](specs/address_feature.md)
+
+## ADR-011: Delivery area
+
+- **Date / status**: Accepted by the owner 2026-12-20
+- **Context**: the server accepts an order for any place, also if the store cannot deliver there.
+- **Alternatives**: (A) Straight-line distance from the store. (B) Road distance from a routing service. (C) No limit.
+- **Decision**: A, with a radius of 10 km. Each address needs a latitude and a longitude. The server checks the distance when the address is saved and again at checkout.
+- **Consequences**: a customer cannot save an address without a map position. The road can be longer than 10 km. B would add an outside service to each save and checkout.
+- **Details**: [specs/address_feature.md](specs/address_feature.md)
 
 ## Accepted fixes
 

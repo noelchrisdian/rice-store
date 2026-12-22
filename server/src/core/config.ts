@@ -24,6 +24,8 @@ const PORT = process.env.PORT || 3000
 const CLIENT_ORIGIN =
   NODE_ENV === 'production' ? 'https://tokoberasad.up.railway.app' : 'http://localhost:5173'
 
+const STORE = { LATITUDE: -7.505165, LONGITUDE: 110.207374, DELIVERY_RADIUS_KM: 10 }
+
 export {
   AVATAR,
   CLIENT_ORIGIN,
@@ -32,5 +34,6 @@ export {
   JWT_SECRET,
   MIDTRANS_CONFIG,
   NODE_ENV,
-  PORT
+  PORT,
+  STORE
 }

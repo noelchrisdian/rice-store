@@ -2,7 +2,7 @@
 
 Project progress only. Decisions, findings and open questions are in [ADR.md](ADR.md).
 
-Last update: 2026-12-20. Branch: `server-typescript-upgrade`.
+Last update: 2026-12-23. Branch: `server-typescript-upgrade`.
 
 ## Progress
 
@@ -53,6 +53,9 @@ Last update: 2026-12-20. Branch: `server-typescript-upgrade`.
 | Correct the defects that the tests found | S-22 to S-27, Q10, Q13 | Done on 2026-12-20 |
 | One custom domain for the client and the API | S-06 | Waiting for the domain |
 | Current password and old sessions at a password change | S-16 | Next development plan |
+| Address module | ADR-010, ADR-011, [spec](specs/address_feature.md) step 1 | Done on 2026-12-23 |
+| Address at checkout and on the order, released with the client | ADR-010, ADR-011, spec step 2 | Not started |
+| Remove `User.address`, released with the client | ADR-010, spec step 3 | Not started |
 
 "Done" means that the code is in the working tree and passed the tests below.
 
@@ -118,6 +121,11 @@ The permanent tests are in `server/tests/`.
 | `pnpm install --frozen-lockfile` in an empty folder, pnpm 12.9.1 | Pass |
 
 Not covered: database connection errors, the welcome reply of `GET /`, and some error branches that a request cannot reach.
+
+### Tests on 2026-12-23
+
+- Address module: `pnpm typecheck` passes, and `pnpm test` passes with 832 tests, 143 of them in `tests/address`.
+- The tests for simultaneous requests passed in 6 repeated runs. They fail when the update of the user document is removed from create or delete.
 
 ### Not verified
 

@@ -2,6 +2,7 @@ import { hash } from 'bcrypt'
 import dayjs from 'dayjs'
 import { Types } from 'mongoose'
 
+import { AddressModel as Addresses } from '../../src/api/address/address.model.ts'
 import { CartModel as Carts } from '../../src/api/cart/cart.model.ts'
 import { InventoryModel as Inventories } from '../../src/api/inventory/inventory.model.ts'
 import { OrderModel as Orders } from '../../src/api/order/order.model.ts'
@@ -16,7 +17,7 @@ const PASSWORD = 'correct-password'
 let count = 0
 
 const CreateUser = async (fields: Fields = {}) => {
-  count += 1
+  count++
   return await Users.create({
     name: `Customer ${count}`,
     phoneNumber: `+62812${String(count).padStart(7, '0')}`,
@@ -27,6 +28,20 @@ const CreateUser = async (fields: Fields = {}) => {
     ...fields
   })
 }
+
+const CreateAddress = async (user: { _id: Types.ObjectId }, fields: Fields = {}) =>
+  await Addresses.create({
+    user: user._id,
+    label: 'Home',
+    recipientName: 'Budi',
+    phoneNumber: '+6281234567890',
+    fullAddress: 'Jalan Contoh 1',
+    latitude: -7.506,
+    longitude: 110.208,
+    notes: 'Pagar hijau',
+    default: false,
+    ...fields
+  })
 
 const CreateProduct = async (fields: Fields = {}) => {
   count++
@@ -109,6 +124,7 @@ const CreateReview = async (
   })
 
 export {
+  CreateAddress,
   CreateCart,
   CreateInventory,
   CreateOrder,
