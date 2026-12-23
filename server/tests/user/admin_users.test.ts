@@ -19,7 +19,6 @@ describe('GET /admin/users', () => {
         name: user.name,
         phoneNumber: user.phoneNumber,
         email: user.email,
-        address: user.address,
         createdAt: user.createdAt.toISOString()
       })),
       meta: { total: 3, page: 1, limit: 10, totalPages: 1 }

@@ -7,8 +7,7 @@ import { UserModel as Users } from '../../src/api/users/user.model.ts'
 const FIELDS = {
   name: 'Siti Rahayu',
   phoneNumber: '+6281234567890',
-  email: 'siti@example.com',
-  address: 'Jalan Mawar 2'
+  email: 'siti@example.com'
 }
 
 describe('PUT /change-profile', () => {
@@ -78,7 +77,7 @@ describe('PUT /change-profile', () => {
 
   it.each([
     ['a short name', { name: 'abcd' }],
-    ['a long address', { address: 'a'.repeat(256) }],
+    ['a profile address', { address: 'Jalan Mawar 2' }],
     ['an invalid email', { email: 'siti@' }],
     ['an invalid phone number', { phoneNumber: '081234567890' }],
     ['an empty password', { password: '', confirmPassword: '' }],

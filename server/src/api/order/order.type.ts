@@ -72,7 +72,6 @@ type OrderMidtransUser = {
   name: string
   email: string
   phoneNumber: string
-  address: string
 }
 
 export type {

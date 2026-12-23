@@ -104,7 +104,7 @@ describe.each([
   ['/products/:id/reviews', (id: unknown) => `/products/${id}/reviews`]
 ])('customer data in GET %s', (_name, Path) => {
   it('shows the name but no private data', async () => {
-    const user = await CreateUser({ name: 'Budi Santoso', address: 'Jalan Rahasia 7' })
+    const user = await CreateUser({ name: 'Budi Santoso' })
     const product = await CreateProduct()
     await CreateReview(user, product)
 
@@ -112,7 +112,7 @@ describe.each([
 
     const reply = JSON.stringify(body)
     expect(reply).toContain('Budi Santoso')
-    for (const secret of [user.phoneNumber, user.email, user.address, user.password]) {
+    for (const secret of [user.phoneNumber, user.email, user.password]) {
       expect(reply).not.toContain(secret)
     }
   })

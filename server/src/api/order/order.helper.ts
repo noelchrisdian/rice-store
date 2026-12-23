@@ -69,7 +69,7 @@ const FindOrderHelper = async (id: string, user: UserAuthentication): Promise<Or
     .populate<
       Pick<OrderPopulatedDetail, 'products'>
     >('products.product', 'name image weightPerUnit')
-    .populate<Pick<OrderPopulatedDetail, 'user'>>('user', 'name phoneNumber email address')
+    .populate<Pick<OrderPopulatedDetail, 'user'>>('user', 'name phoneNumber email')
     .lean()
   if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
   if (String(order.user?._id) !== user.id) throw new ErrorResponse(403, 'USER NOT AUTHORIZED')

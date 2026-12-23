@@ -76,8 +76,7 @@ describe('POST /sign-in', () => {
           phoneNumber: PHONE_NUMBER,
           email: 'budi@example.com',
           password,
-          confirmPassword: password,
-          address: 'Jalan Melati 1'
+          confirmPassword: password
         },
         null
       )

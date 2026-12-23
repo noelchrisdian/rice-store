@@ -54,8 +54,9 @@ Last update: 2026-12-23. Branch: `server-typescript-upgrade`.
 | One custom domain for the client and the API | S-06 | Waiting for the domain |
 | Current password and old sessions at a password change | S-16 | Next development plan |
 | Address module | ADR-010, ADR-011, [spec](specs/address_feature.md) step 1 | Done on 2026-12-23 |
-| Address at checkout and on the order, released with the client | ADR-010, ADR-011, spec step 2 | Server done on 2026-12-23. Client not started, so do not deploy yet: the current checkout page gets a 400 |
-| Remove `User.address`, released with the client | ADR-010, spec step 3 | Not started |
+| Address at checkout and on the order, released with the client | ADR-010, ADR-011, spec step 2 | Server done on 2026-12-23. Client not started |
+| Remove `User.address`, released with the client | ADR-010, spec step 3 | Server done on 2026-12-23. Client not started |
+| Rebuild the client with a new architecture | Owner, 2026-12-23 | Planned. Do not deploy the server before it: checkout, sign-up and profile edit of the current client get a 400 |
 
 "Done" means that the code is in the working tree and passed the tests below.
 
@@ -63,9 +64,10 @@ Last update: 2026-12-23. Branch: `server-typescript-upgrade`.
 
 1. Delete all test orders, not only the unpaid ones. They have no delivery address, which the order model requires, so their payment, cancellation and expiry fail. Unpaid old orders also use `payment.expiry_time`, and the expiry job reads `payment.expiryTime`, so it does not find them and their stock stays reserved.
 2. Find users with more than one cart and delete the extra carts, or clear the test data. The unique index on `cart.user` cannot build while a user has two carts.
-3. Deploy the server and the client together, after the client sends the address ID at checkout. The old client sends the text `undefined` as the new password when a user saves a profile without a password.
-4. Check that no batch has decimal kilograms. The new check applies only to new and edited batches.
-5. Start the server. The expiry job runs immediately and then every 5 minutes. It closes all unpaid orders that are older than 24 hours and returns their stock.
+3. Remove the old profile address from the test users, or clear them: `db.users.updateMany({}, { $unset: { address: '' } })`. Replies that read the raw user document would still contain it.
+4. Deploy the server together with the new client. The current client cannot check out, sign up or edit a profile with this server. The old client sends the text `undefined` as the new password when a user saves a profile without a password.
+5. Check that no batch has decimal kilograms. The new check applies only to new and edited batches.
+6. Start the server. The expiry job runs immediately and then every 5 minutes. It closes all unpaid orders that are older than 24 hours and returns their stock.
 
 Test users with a plain-text password cannot sign in. Create them again.
 
@@ -127,6 +129,7 @@ Not covered: database connection errors, the welcome reply of `GET /`, and some 
 - Address module: `pnpm typecheck` passes, and `pnpm test` passes with 832 tests, 143 of them in `tests/address`.
 - The tests for simultaneous requests passed in 6 repeated runs. They fail when the update of the user document is removed from create or delete.
 - Delivery address on orders: `pnpm typecheck` passes, and `pnpm test` passes with 848 tests. A test fails when the ownership check, the area check or the copy is removed. The real Midtrans sandbox is not checked with the new address fields.
+- Removal of `User.address`: `pnpm typecheck` passes, and `pnpm test` passes with 845 tests.
 
 ### Not verified
 

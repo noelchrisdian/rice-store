@@ -178,7 +178,7 @@ try {
 
 - **Accepted** (ADR-005): an order line stores `name`, `price` and `weightPerUnit` from the time of purchase. Read these for invoices and order details. Use the populated `product` only for the image, links and reviews. The fields are optional, because old orders can be without them.
 
-- **Accepted** (ADR-010): `shipping.address` is the delivery address of the order, copied at checkout. Do not use the saved address or `User.address` for it. Update single fields of `shipping`; do not replace the whole object.
+- **Accepted** (ADR-010): `shipping.address` is the delivery address of the order, copied at checkout. Do not use the saved address for it. Users have no address field. Update single fields of `shipping`; do not replace the whole object.
 
 ### Payment
 

@@ -33,10 +33,6 @@ const UserSchemaModel = new Schema(
       imagePublicID: {
         type: String
       }
-    },
-    address: {
-      type: String,
-      required: true
     }
   },
   { timestamps: true }

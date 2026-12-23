@@ -38,8 +38,7 @@ describe.each([
       _id: String(customer._id),
       name: 'Budi',
       phoneNumber: customer.phoneNumber,
-      email: customer.email,
-      address: customer.address
+      email: customer.email
     })
   })
 

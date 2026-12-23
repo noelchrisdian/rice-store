@@ -23,7 +23,6 @@ const CreateUser = async (fields: Fields = {}) => {
     phoneNumber: `+62812${String(count).padStart(7, '0')}`,
     email: `customer${count}@example.com`,
     password: await hash(PASSWORD, 4),
-    address: 'Jalan Contoh 1',
     avatar: { imageURL: 'http://images.test/avatar.png', imagePublicID: `avatar-${count}` },
     ...fields
   })

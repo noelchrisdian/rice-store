@@ -1,7 +1,7 @@
 # Customer addresses
 
 - **Date**: 2026-12-20
-- **Status**: agreed with the owner. Step 1 and the server part of step 2 are implemented (2026-12-23). The client part of step 2 and step 3 are not started.
+- **Status**: agreed with the owner. All three steps are implemented on the server (2026-12-23). The client is not started: the owner plans to rebuild it.
 - **Major decisions**: ADR-010 and ADR-011 in [ADR.md](../ADR.md). This file holds the details.
 
 ## Goal
@@ -28,7 +28,7 @@ A customer saves several addresses, each with a map position, and picks one at c
 | **Delivery address** | The copy of an address that an order keeps | Order address |
 | **Delivery area** | The circle around the store in which the store delivers | Coverage, range |
 
-## Current situation
+## Situation before this feature
 
 - `User.address` is one required text field. Sign-up, profile edit, the admin pages, order details, invoices and Midtrans use it.
 - An order stores no address. Order details and invoices show the current profile address, so they change when the customer edits the profile. ADR-005 corrected the same type of defect for product prices.
@@ -174,13 +174,13 @@ After this change, Midtrans does not use `User.address`.
 | --- | --- | --- |
 | 1 | The address module and its tests | Can go live alone. It changes no existing behavior |
 | 2 | The address at checkout, the copy on the order, Midtrans | Together with the client. The current checkout page sends no body and would get a 400 |
-| 3 | Remove `User.address` from sign-up, profile edit, the admin user list and the order replies | Together with the client, after it uses the new addresses |
+| 3 | Remove `User.address` from sign-up, profile edit, the admin user list and the order replies | Together with the client. The current sign-up and profile pages send `address` and get a 400 |
 
 There are no real users, and the hosted database has only test data (owner, 2026-12-20). So no data is converted:
 
 - Existing test customers start with no saved addresses. Their profile address has no position, so it cannot become an address.
 - Delete all test orders before the first start of the server with step 2, because the order model requires a delivery address.
-- Until step 3, the order replies also contain the profile address, in `user.address`. It is not the delivery address.
+- Remove the old `address` value from the test users, or clear them. Mongoose ignores it, but replies that read the raw user document would still contain it.
 
 ## Tests
 
@@ -202,3 +202,5 @@ Follow the test rules in [AGENTS.md](../AGENTS.md).
 - The order does not change after the saved address is edited or deleted.
 - The recipient and address that go to Midtrans.
 - Existing tests that call `POST /customers/orders` must send an address: `order/create.test.ts`, `order/snap.test.ts` and `inventory/update.test.ts`.
+
+**Step 3**, in `tests/user/`: sign-up and profile edit reject an `address` field, and no reply contains an address on a user.

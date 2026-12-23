@@ -11,8 +11,7 @@ const FIELDS = {
   phoneNumber: '+6281234567890',
   email: 'budi@example.com',
   password: 'sign-up-password',
-  confirmPassword: 'sign-up-password',
-  address: 'Jalan Melati 1'
+  confirmPassword: 'sign-up-password'
 }
 
 describe('POST /sign-up', () => {
@@ -24,7 +23,6 @@ describe('POST /sign-up', () => {
       name: FIELDS.name,
       phoneNumber: FIELDS.phoneNumber,
       email: FIELDS.email,
-      address: FIELDS.address,
       role: 'customer',
       avatar: {
         imageURL: 'http://images.test/default-avatar.png',
@@ -63,24 +61,22 @@ describe('POST /sign-up', () => {
     expect((await Users.findOne().orFail()).email).toBe('budi@example.com')
   })
 
-  it.each([5, 255])('accepts a name and an address of %i characters', async (length) => {
+  it.each([5, 255])('accepts a name of %i characters', async (length) => {
     const text = 'a'.repeat(length)
 
     const { status } = await Request('POST', '/sign-up', {
-      body: Form({ ...FIELDS, name: text, address: text }, null)
+      body: Form({ ...FIELDS, name: text }, null)
     })
 
     expect(status).toBe(201)
-    expect(await Users.countDocuments({ name: text, address: text })).toBe(1)
+    expect(await Users.countDocuments({ name: text })).toBe(1)
   })
 
   it.each([
     ['a name of 4 characters', { name: 'a'.repeat(4) }],
     ['a name of only spaces', { name: ' '.repeat(5) }],
     ['a name of 256 characters', { name: 'a'.repeat(256) }],
-    ['an address of 4 characters', { address: 'a'.repeat(4) }],
-    ['an address of only spaces', { address: ' '.repeat(5) }],
-    ['an address of 256 characters', { address: 'a'.repeat(256) }],
+    ['a profile address', { address: 'Jalan Melati 1' }],
     ['a password of 4 characters', { password: 'abcd', confirmPassword: 'abcd' }],
     ['an email without a domain', { email: 'budi@' }],
     ['an email without @', { email: 'budi.example.com' }],

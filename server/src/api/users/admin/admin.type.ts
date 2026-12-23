@@ -36,7 +36,7 @@ type AdminTodayOrdersResponse = {
 type AdminRecentUser = Pick<AdminUser, '_id' | 'name' | 'phoneNumber' | 'avatar'>
 
 type AdminUsersResponse = {
-  users: Pick<AdminUser, '_id' | 'name' | 'phoneNumber' | 'email' | 'address' | 'createdAt'>[]
+  users: Pick<AdminUser, '_id' | 'name' | 'phoneNumber' | 'email' | 'createdAt'>[]
   meta: Page
 }
 

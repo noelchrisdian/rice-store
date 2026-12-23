@@ -84,8 +84,7 @@ const SignUpHelper = async (
       avatar: {
         imageURL: uploadImage?.secure_url || AVATAR.DEFAULT_URL,
         imagePublicID: uploadImage?.public_id || AVATAR.DEFAULT_PUBLIC_ID
-      },
-      address: data.address
+      }
     })
   } catch (error) {
     if (uploadImage?.public_id) {
@@ -124,7 +123,6 @@ const UpdateUserHelper = async (
     if (data.name) user.name = data.name
     if (data.phoneNumber) user.phoneNumber = data.phoneNumber
     if (data.email) user.email = data.email
-    if (data.address) user.address = data.address
 
     if (data.password || data.confirmPassword) {
       if (!data.password || data.password !== data.confirmPassword)

@@ -21,11 +21,11 @@ describe.each([
       name: user.name,
       phoneNumber: user.phoneNumber,
       email: user.email,
-      address: user.address,
       role,
       avatar: user.toObject().avatar
     })
     expect(body.data).not.toHaveProperty('password')
+    expect(body.data).not.toHaveProperty('address')
   })
 
   it('replies with 404 when the user is deleted', async () => {

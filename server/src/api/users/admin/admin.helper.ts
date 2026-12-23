@@ -69,7 +69,7 @@ const FindOrderHelper = async (id: string): Promise<OrderDetail> => {
     .populate<
       Pick<OrderPopulatedDetail, 'products'>
     >('products.product', 'name image weightPerUnit')
-    .populate<Pick<OrderPopulatedDetail, 'user'>>('user', 'name phoneNumber email address')
+    .populate<Pick<OrderPopulatedDetail, 'user'>>('user', 'name phoneNumber email')
     .lean()
   if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
 
@@ -131,7 +131,7 @@ const GetUsersHelper = async (
 
   const [users, total] = await Promise.all([
     Users.find(filter)
-      .select('name phoneNumber email address createdAt')
+      .select('name phoneNumber email createdAt')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)

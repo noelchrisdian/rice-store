@@ -17,7 +17,7 @@ import { Request } from '../support/request.ts'
 
 describe('the payment request to Midtrans', () => {
   it('has the order ID, an amount equal to the product lines, and the customer', async () => {
-    const user = await CreateUser({ name: 'Budi', email: 'budi@example.com', address: 'Jalan 1' })
+    const user = await CreateUser({ name: 'Budi', email: 'budi@example.com' })
     const first = await CreateProduct({ name: 'A'.repeat(51), price: 50_000 })
     const second = await CreateProduct({ name: 'B'.repeat(50), price: 72_500 })
     await CreateInventory(first)

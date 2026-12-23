@@ -13,12 +13,7 @@ const UserSchema = z
     phoneNumber: phoneNumberSchema,
     email: z.email().toLowerCase(),
     password: passwordSchema,
-    confirmPassword: passwordSchema,
-    address: z
-      .string()
-      .trim()
-      .min(5, 'Address must be at least 5 characters long')
-      .max(255, 'Address must be at most 255 characters long')
+    confirmPassword: passwordSchema
   })
   .strict()
 

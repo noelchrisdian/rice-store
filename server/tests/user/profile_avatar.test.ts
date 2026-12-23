@@ -8,8 +8,7 @@ import { UserModel as Users } from '../../src/api/users/user.model.ts'
 const FIELDS = {
   name: 'Siti Rahayu',
   phoneNumber: '+6281234567890',
-  email: 'siti@example.com',
-  address: 'Jalan Mawar 2'
+  email: 'siti@example.com'
 }
 const NEW_AVATAR = {
   imageURL: 'http://images.test/rice-store/avatar/1.png',
