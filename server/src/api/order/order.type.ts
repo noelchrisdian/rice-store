@@ -1,11 +1,16 @@
 import type { HydratedDocument, InferSchemaType, Types } from 'mongoose'
+import type { z } from 'zod'
 
+import type { Address } from '../address/address.type.ts'
+import type { OrderSchema } from './order.schema.ts'
 import type { OrderSchemaModel } from './order.model.ts'
 import type { Page } from '../../shared/types/pagination.type.ts'
 import type { Product } from '../product/product.type.ts'
 
 type Order = InferSchemaType<typeof OrderSchemaModel>
 type OrderDocument = HydratedDocument<Order>
+
+type OrderRequest = z.infer<typeof OrderSchema>
 
 type OrderPopulatedDetail = {
   user: (OrderMidtransUser & { _id: Types.ObjectId }) | null
@@ -59,6 +64,7 @@ type OrderSnapInput = {
   _id: Types.ObjectId
   totalPrice: number
   expiryTime: Date
+  address: Pick<Address, 'recipientName' | 'phoneNumber' | 'fullAddress'>
   items: { product: Types.ObjectId; name: string; price: number; quantity: number }[]
 }
 
@@ -79,6 +85,7 @@ export type {
   OrderPopulatedCart,
   OrderPopulatedDetail,
   OrderPopulatedItem,
+  OrderRequest,
   OrderSnap,
   OrderSnapInput
 }

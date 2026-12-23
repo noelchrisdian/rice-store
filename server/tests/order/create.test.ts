@@ -2,6 +2,7 @@ import dayjs from 'dayjs'
 import { describe, expect, it, vi } from 'vitest'
 
 import { CartModel as Carts } from '../../src/api/cart/cart.model.ts'
+import { Checkout } from './support.ts'
 import { CreateCart, CreateInventory, CreateProduct, CreateUser } from '../support/data.ts'
 import { events } from '../support/events.ts'
 import { InventoryModel as Inventories } from '../../src/api/inventory/inventory.model.ts'
@@ -26,7 +27,7 @@ describe('POST /customers/orders', () => {
       { product: second, quantity: 3 }
     ])
 
-    const { status, body } = await Request('POST', '/customers/orders', { user })
+    const { status, body } = await Checkout(user)
 
     const order = await Orders.findOne().lean()
     expect(status).toBe(201)
@@ -70,7 +71,7 @@ describe('POST /customers/orders', () => {
     const product = await CreateProduct({ name: 'Beras Lama', price: 70_000, weightPerUnit: 5 })
     await CreateInventory(product)
     await CreateCart(user, [{ product, quantity: 2 }])
-    const created = await Request('POST', '/customers/orders', { user })
+    const created = await Checkout(user)
 
     await Products.updateOne(
       { _id: product._id },
@@ -102,7 +103,7 @@ describe('POST /customers/orders', () => {
     })
     await CreateCart(user, [{ product, quantity: 4 }])
 
-    const { status } = await Request('POST', '/customers/orders', { user })
+    const { status } = await Checkout(user)
 
     expect(status).toBe(201)
     expect(await Inventories.findById(oldest._id).lean()).toMatchObject({
@@ -127,7 +128,7 @@ describe('POST /customers/orders', () => {
     const inventory = await CreateInventory(product, { quantity: 10 })
     await CreateCart(user, [{ product, quantity: 2 }])
 
-    expect((await Request('POST', '/customers/orders', { user })).status).toBe(201)
+    expect((await Checkout(user)).status).toBe(201)
     expect(await Inventories.findById(inventory._id).lean()).toMatchObject({
       remaining: 0,
       status: 'depleted'
@@ -145,7 +146,7 @@ describe('POST /customers/orders', () => {
       { product: short, quantity: 2 }
     ])
 
-    const { status, body } = await Request('POST', '/customers/orders', { user })
+    const { status, body } = await Checkout(user)
 
     expect(status).toBe(400)
     expect(body.message).toBe('Stok tidak mencukupi untuk Beras Kurang')
@@ -166,7 +167,7 @@ describe('POST /customers/orders', () => {
     expect(inventory.status).toBe('available')
     await CreateCart(user, [{ product, quantity: 1 }])
 
-    const { status, body } = await Request('POST', '/customers/orders', { user })
+    const { status, body } = await Checkout(user)
 
     expect(status).toBe(400)
     expect(body.message).toBe(`Stok tidak mencukupi untuk ${product.name}`)
@@ -187,7 +188,7 @@ describe('POST /customers/orders', () => {
     })
     await CreateCart(user, [{ product, quantity: 1 }])
 
-    expect((await Request('POST', '/customers/orders', { user })).status).toBe(201)
+    expect((await Checkout(user)).status).toBe(201)
     expect((await Inventories.findById(expired._id))!.remaining).toBe(100)
     expect((await Inventories.findById(valid._id))!.remaining).toBe(95)
   })
@@ -195,7 +196,7 @@ describe('POST /customers/orders', () => {
   it('rejects a customer without a cart', async () => {
     const user = await CreateUser()
 
-    const { status, body } = await Request('POST', '/customers/orders', { user })
+    const { status, body } = await Checkout(user)
 
     expect(status).toBe(400)
     expect(body.message).toBe(EMPTY_CART)
@@ -206,7 +207,7 @@ describe('POST /customers/orders', () => {
     const user = await CreateUser()
     await CreateCart(user, [])
 
-    const { status, body } = await Request('POST', '/customers/orders', { user })
+    const { status, body } = await Checkout(user)
 
     expect(status).toBe(400)
     expect(body.message).toBe(EMPTY_CART)
@@ -224,7 +225,7 @@ describe('POST /customers/orders', () => {
     ])
     await Products.deleteOne({ _id: deleted._id })
 
-    const { status, body } = await Request('POST', '/customers/orders', { user })
+    const { status, body } = await Checkout(user)
 
     expect(status).toBe(400)
     expect(body.message).toBe(
@@ -241,7 +242,7 @@ describe('POST /customers/orders', () => {
     await CreateCart(user, [{ product, quantity: 1 }])
     await Users.deleteOne({ _id: user._id })
 
-    const { status, body } = await Request('POST', '/customers/orders', { user })
+    const { status, body } = await Checkout(user)
 
     expect(status).toBe(404)
     expect(body.message).toBe('USER NOT FOUND')
@@ -258,7 +259,7 @@ describe('simultaneous checkouts', () => {
     for (const user of users) await CreateCart(user, [{ product, quantity: 1 }])
 
     const replies = await Promise.all(
-      users.map((user) => Request('POST', '/customers/orders', { user }))
+      users.map((user) => Checkout(user))
     )
 
     expect(replies.map(({ status }) => status).sort()).toEqual([201, 400])
@@ -276,7 +277,7 @@ describe('simultaneous checkouts', () => {
     for (const user of users) await CreateCart(user, [{ product, quantity: 1 }])
 
     const replies = await Promise.all(
-      users.map((user) => Request('POST', '/customers/orders', { user }))
+      users.map((user) => Checkout(user))
     )
 
     expect(replies.map(({ status }) => status)).toEqual([201, 201, 201, 201])
@@ -290,8 +291,8 @@ describe('simultaneous checkouts', () => {
     await CreateCart(user, [{ product, quantity: 1 }])
 
     const replies = await Promise.all([
-      Request('POST', '/customers/orders', { user }),
-      Request('POST', '/customers/orders', { user })
+      Checkout(user),
+      Checkout(user)
     ])
 
     expect(replies.map(({ status }) => status).sort()).toEqual([201, 400])
@@ -316,7 +317,7 @@ describe('simultaneous checkouts', () => {
       return await create(...values)
     }) as never)
 
-    expect((await Request('POST', '/customers/orders', { user })).status).toBe(201)
+    expect((await Checkout(user)).status).toBe(201)
 
     const order = await Orders.findOne().lean()
     const cart = await Carts.findOne().lean()

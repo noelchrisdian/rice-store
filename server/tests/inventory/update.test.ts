@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { CreateCart, CreateInventory, CreateProduct, CreateUser } from '../support/data.ts'
+import {
+  CreateAddress,
+  CreateCart,
+  CreateInventory,
+  CreateProduct,
+  CreateUser
+} from '../support/data.ts'
 import { InventoryModel as Inventories } from '../../src/api/inventory/inventory.model.ts'
 import { Request } from '../support/request.ts'
 
@@ -192,11 +198,13 @@ describe('an update at the same time as a checkout', () => {
     const customer = await CreateUser()
     const inventory = await CreateInventory(product, { quantity: 100 })
     await CreateCart(customer, [{ product, quantity: 2 }])
+    const address = String((await CreateAddress(customer))._id)
     let checkout = 0
     vi.spyOn(Inventories, 'findOneAndUpdate').mockImplementationOnce((async (
       ...args: Parameters<typeof Inventories.findOneAndUpdate>
     ) => {
-      checkout = (await Request('POST', '/customers/orders', { user: customer })).status
+      const options = { user: customer, body: { address } }
+      checkout = (await Request('POST', '/customers/orders', options)).status
       return await Inventories.findOneAndUpdate(...args)
     }) as never)
 

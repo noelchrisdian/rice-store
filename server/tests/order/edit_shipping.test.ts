@@ -26,7 +26,12 @@ describe('PATCH /admin/orders/:id/edit-shipping', () => {
     expect(await Orders.findById(order._id).lean()).toEqual({
       ...order.toObject(),
       updatedAt: expect.any(Date),
-      shipping: { ...SHIPPED.shipping, ...CHANGES, shippedAt: new Date(CHANGES.shippedAt) }
+      shipping: {
+        address: order.toObject().shipping!.address,
+        ...SHIPPED.shipping,
+        ...CHANGES,
+        shippedAt: new Date(CHANGES.shippedAt)
+      }
     })
   })
 

@@ -8,8 +8,10 @@ import type {
   OrderDetail,
   OrderDocument,
   OrderPaginationResponse,
-  OrderPopulatedDetail
+  OrderPopulatedDetail,
+  OrderRequest
 } from './order.type.ts'
+import { AddressModel as Addresses } from '../address/address.model.ts'
 import { CartModel as Carts } from '../cart/cart.model.ts'
 import {
   ApplyMidtransStatus,
@@ -24,8 +26,9 @@ import {
 } from './order.utils.ts'
 import { ErrorResponse } from '../../shared/error/error_response.ts'
 import { GetIO } from '../../shared/service/socket_io.service.ts'
-import { MIDTRANS_CONFIG } from '../../core/config.ts'
+import { MIDTRANS_CONFIG, STORE } from '../../core/config.ts'
 import { OrderModel as Orders } from './order.model.ts'
+import { StoreDistance } from '../address/address.utils.ts'
 import { UserModel as Users } from '../users/user.model.ts'
 
 const GetOrdersHelper = async (
@@ -74,7 +77,10 @@ const FindOrderHelper = async (id: string, user: UserAuthentication): Promise<Or
   return order
 }
 
-const CreateOrderHelper = async (reqUser: UserAuthentication): Promise<OrderCreateResponse> => {
+const CreateOrderHelper = async (
+  data: OrderRequest,
+  reqUser: UserAuthentication
+): Promise<OrderCreateResponse> => {
   const user = await Users.findById(reqUser.id).lean()
   if (!user) throw new ErrorResponse(404, 'USER NOT FOUND')
 
@@ -82,6 +88,12 @@ const CreateOrderHelper = async (reqUser: UserAuthentication): Promise<OrderCrea
   let created
   try {
     created = await session.withTransaction(async () => {
+      const address = await Addresses.findById(data.address).session(session).lean()
+      if (!address) throw new ErrorResponse(404, 'Alamat pengiriman tidak ditemukan')
+      if (String(address.user) !== reqUser.id) throw new ErrorResponse(403, 'USER NOT AUTHORIZED')
+      if (StoreDistance(address.latitude, address.longitude) > STORE.DELIVERY_RADIUS_KM)
+        throw new ErrorResponse(400, 'Alamat pengiriman berada di luar jangkauan pengiriman')
+
       const cart = await GetCheckoutCart(reqUser, session)
       const reservedStocks = await CreateReservedStocks(cart, session)
 
@@ -108,7 +120,15 @@ const CreateOrderHelper = async (reqUser: UserAuthentication): Promise<OrderCrea
               midtransOrderID: String(_id)
             },
             shipping: {
-              status: 'pending'
+              status: 'pending',
+              address: {
+                recipientName: address.recipientName,
+                phoneNumber: address.phoneNumber,
+                fullAddress: address.fullAddress,
+                latitude: address.latitude,
+                longitude: address.longitude,
+                notes: address.notes
+              }
             }
           }
         ],
@@ -117,13 +137,13 @@ const CreateOrderHelper = async (reqUser: UserAuthentication): Promise<OrderCrea
       if (!order) throw new ErrorResponse(500, 'FAILED TO CREATE ORDER')
 
       await Carts.updateOne({ _id: cart._id }, { $set: { products: [] } }, { session })
-      return order
+      return { order, address }
     })
   } finally {
     await session.endSession()
   }
 
-  const order = created
+  const { order, address } = created
   let snap
   try {
     snap = await CreateMidtransSnap(
@@ -131,6 +151,7 @@ const CreateOrderHelper = async (reqUser: UserAuthentication): Promise<OrderCrea
         _id: order._id,
         totalPrice: order.totalPrice,
         expiryTime: order.payment?.expiryTime ?? new Date(),
+        address,
         items: order.products.map((item) => ({
           product: item.product,
           name: item.name ?? '',

@@ -32,7 +32,7 @@ When you migrate a module:
 | `<module>.helper.ts` | Business logic, queries, transactions, socket events |
 | `<module>.utils.ts` | Sub-steps of large helpers, and functions that several helpers share. Only `order` and `address` have one |
 | `<module>.model.ts` | Mongoose schema, indexes, hooks, model |
-| `<module>.schema.ts` | Zod body schemas. Omit it if there is no body (`order`) |
+| `<module>.schema.ts` | Zod body schemas. Omit it if there is no body |
 | `<module>.type.ts` | Types |
 
 **Rule**: the module folder is singular, in `api/<module>/`. Shared files are in `shared/{error,middleware,service,types,utils}/`, in `snake_case`, usually with a category suffix: `input_validation.utils.ts`.
@@ -177,6 +177,8 @@ try {
 ### Order data
 
 - **Accepted** (ADR-005): an order line stores `name`, `price` and `weightPerUnit` from the time of purchase. Read these for invoices and order details. Use the populated `product` only for the image, links and reviews. The fields are optional, because old orders can be without them.
+
+- **Accepted** (ADR-010): `shipping.address` is the delivery address of the order, copied at checkout. Do not use the saved address or `User.address` for it. Update single fields of `shipping`; do not replace the whole object.
 
 ### Payment
 

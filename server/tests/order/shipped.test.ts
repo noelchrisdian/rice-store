@@ -39,6 +39,7 @@ describe('PATCH /admin/orders/:id/shipped', () => {
       ...order.toObject(),
       updatedAt: expect.any(Date),
       shipping: {
+        address: order.toObject().shipping!.address,
         status: 'shipped',
         courier: 'JNE',
         fee: 15_000,

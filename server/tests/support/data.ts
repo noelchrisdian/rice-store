@@ -104,7 +104,18 @@ const CreateOrder = async (
       midtransTransactionID: `snap-${_id}`,
       ...payment
     },
-    shipping: { status: 'pending', ...shipping },
+    shipping: {
+      status: 'pending',
+      address: {
+        recipientName: 'Budi',
+        phoneNumber: '+6281234567890',
+        fullAddress: 'Jalan Contoh 1',
+        latitude: -7.506,
+        longitude: 110.208,
+        notes: 'Pagar hijau'
+      },
+      ...shipping
+    },
     ...rest
   })
 }

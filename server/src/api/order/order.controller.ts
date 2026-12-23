@@ -9,6 +9,7 @@ import {
   MidtransWebhookHelper
 } from './order.helper.ts'
 import { ObjectIdSchema } from '../../shared/types/id_schema.type.ts'
+import { OrderSchema } from './order.schema.ts'
 import { PaginationSchema } from '../../shared/types/pagination.type.ts'
 import { SendSuccess } from '../../shared/utils/response.utils.ts'
 import { ValidationInput } from '../../shared/utils/input_validation.utils.ts'
@@ -45,7 +46,8 @@ const FindOrder = async (req: UserRequest, res: Response, next: NextFunction) =>
 
 const CreateOrder = async (req: UserRequest, res: Response, next: NextFunction) => {
   try {
-    const order = await CreateOrderHelper(req.user!)
+    const data = await ValidationInput(OrderSchema, req.body)
+    const order = await CreateOrderHelper(data, req.user!)
     SendSuccess(res, order, 'Order has been created', 201)
   } catch (error) {
     next(error)

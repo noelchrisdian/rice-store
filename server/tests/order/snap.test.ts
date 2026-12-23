@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { CartModel as Carts } from '../../src/api/cart/cart.model.ts'
-import { CreateCart, CreateInventory, CreateProduct, CreateUser } from '../support/data.ts'
+import { Checkout } from './support.ts'
+import {
+  CreateAddress,
+  CreateCart,
+  CreateInventory,
+  CreateProduct,
+  CreateUser
+} from '../support/data.ts'
 import { events } from '../support/events.ts'
 import { InventoryModel as Inventories } from '../../src/api/inventory/inventory.model.ts'
 import { midtrans, MidtransFailure } from '../support/midtrans.ts'
@@ -20,7 +27,16 @@ describe('the payment request to Midtrans', () => {
       { product: second, quantity: 3 }
     ])
 
-    const { body } = await Request('POST', '/customers/orders', { user })
+    const address = await CreateAddress(user, {
+      recipientName: 'Siti',
+      phoneNumber: '+6289876543210',
+      fullAddress: 'Jalan Penerima 2'
+    })
+
+    const { body } = await Request('POST', '/customers/orders', {
+      user,
+      body: { address: String(address._id) }
+    })
 
     expect(midtrans.create).toHaveBeenCalledOnce()
     const [parameter] = midtrans.create.mock.calls[0]!
@@ -39,11 +55,16 @@ describe('the payment request to Midtrans', () => {
       { id: String(first._id), name: 'A'.repeat(50), quantity: 2, price: 50_000 },
       { id: String(second._id), name: 'B'.repeat(50), quantity: 3, price: 72_500 }
     ])
-    expect(parameter.customer_details).toMatchObject({
-      first_name: 'Budi',
-      email: 'budi@example.com',
-      phone: user.phoneNumber,
-      shipping_address: { address: 'Jalan 1' }
+    const account = { first_name: 'Budi', email: 'budi@example.com', phone: user.phoneNumber }
+    expect(parameter.customer_details).toEqual({
+      ...account,
+      billing_address: { ...account, address: 'Jalan Penerima 2' },
+      shipping_address: {
+        first_name: 'Siti',
+        phone: '+6289876543210',
+        email: 'budi@example.com',
+        address: 'Jalan Penerima 2'
+      }
     })
   })
 
@@ -54,7 +75,7 @@ describe('the payment request to Midtrans', () => {
     await CreateInventory(product)
     await CreateCart(user, [{ product, quantity: 1 }])
 
-    await Request('POST', '/customers/orders', { user })
+    await Checkout(user)
 
     expect(midtrans.create.mock.calls[0]![0]).toMatchObject({
       expiry: { start_time: '2026-03-11 01:30:15 +0700', unit: 'minutes', duration: 1440 },
@@ -79,7 +100,7 @@ describe('a failed payment request', () => {
     ])
     midtrans.create.mockRejectedValue(error)
 
-    const { status, body } = await Request('POST', '/customers/orders', { user })
+    const { status, body } = await Checkout(user)
 
     expect(status).toBe(400)
     expect(body.message).toBe('Pembayaran gagal diproses. Silakan coba lagi')
@@ -115,7 +136,7 @@ describe('a failed payment request', () => {
       throw new Error('timeout')
     })
 
-    const { status } = await Request('POST', '/customers/orders', { user })
+    const { status } = await Checkout(user)
 
     expect([cartStatus, status]).toEqual([200, 400])
     expect((await Carts.findOne().lean())!.products).toMatchObject([
@@ -135,7 +156,7 @@ describe('a failed payment request', () => {
       return { token: 'late-token', redirect_url: 'http://snap.test/late' }
     })
 
-    const { status, body } = await Request('POST', '/customers/orders', { user })
+    const { status, body } = await Checkout(user)
 
     expect(status).toBe(400)
     expect(body.message).toBe('Pesanan sudah tidak menunggu pembayaran')

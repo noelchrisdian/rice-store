@@ -78,6 +78,14 @@ const OrderSchemaModel = new Schema(
         enum: ['cancelled', 'processing', 'shipped', 'delivered', 'pending'],
         default: 'pending'
       },
+      address: {
+        recipientName: { type: String, required: true },
+        phoneNumber: { type: String, required: true },
+        fullAddress: { type: String, required: true },
+        latitude: { type: Number, required: true },
+        longitude: { type: Number, required: true },
+        notes: String
+      },
       courier: String,
       fee: Number,
       trackingNumber: String,

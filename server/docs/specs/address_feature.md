@@ -1,7 +1,7 @@
 # Customer addresses
 
 - **Date**: 2026-12-20
-- **Status**: agreed with the owner. Step 1 is implemented (2026-12-23). Steps 2 and 3 are not started.
+- **Status**: agreed with the owner. Step 1 and the server part of step 2 are implemented (2026-12-23). The client part of step 2 and step 3 are not started.
 - **Major decisions**: ADR-010 and ADR-011 in [ADR.md](../ADR.md). This file holds the details.
 
 ## Goal
@@ -156,7 +156,7 @@ The order stores a copy in `shipping.address`: `recipientName`, `phoneNumber`, `
 - Customers can edit and delete an address at any time, also while an order is open.
 - The address of an existing order cannot be changed. The customer can cancel an unpaid order and place it again. For a paid order, the customer contacts the store.
 - Customers see the delivery address on their own orders. Admins see it on all orders, and do not see the saved addresses.
-- The fields are optional in the order model, because older orders do not have them.
+- The order model requires all the fields except `notes` (owner, 2026-12-23). An order from before this change can be read and shipped, but `order.save()` fails on it, so payment, cancellation and expiry fail.
 
 ### Midtrans
 
@@ -179,8 +179,8 @@ After this change, Midtrans does not use `User.address`.
 There are no real users, and the hosted database has only test data (owner, 2026-12-20). So no data is converted:
 
 - Existing test customers start with no saved addresses. Their profile address has no position, so it cannot become an address.
-- Until step 3, orders without a delivery address show the profile address, as now.
-- Clear the test orders before step 3, because they have no other address. If there are real orders at that time, copy the profile address into them first.
+- Delete all test orders before the first start of the server with step 2, because the order model requires a delivery address.
+- Until step 3, the order replies also contain the profile address, in `user.address`. It is not the delivery address.
 
 ## Tests
 
@@ -202,5 +202,3 @@ Follow the test rules in [AGENTS.md](../AGENTS.md).
 - The order does not change after the saved address is edited or deleted.
 - The recipient and address that go to Midtrans.
 - Existing tests that call `POST /customers/orders` must send an address: `order/create.test.ts`, `order/snap.test.ts` and `inventory/update.test.ts`.
-
-Step 2 also changes `AGENTS.md`, which says that the `order` module has no body schema.

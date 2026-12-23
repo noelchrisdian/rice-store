@@ -200,13 +200,13 @@ const CreateMidtransSnap = async (
         first_name: user.name,
         email: user.email,
         phone: user.phoneNumber,
-        address: user.address
+        address: order.address.fullAddress
       },
       shipping_address: {
-        first_name: user.name,
+        first_name: order.address.recipientName,
         email: user.email,
-        phone: user.phoneNumber,
-        address: user.address
+        phone: order.address.phoneNumber,
+        address: order.address.fullAddress
       }
     },
     item_details: order.items.map((item) => ({

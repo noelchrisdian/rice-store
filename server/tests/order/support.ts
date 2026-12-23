@@ -1,4 +1,10 @@
-import { CreateInventory, CreateOrder, CreateProduct, CreateUser } from '../support/data.ts'
+import {
+  CreateAddress,
+  CreateInventory,
+  CreateOrder,
+  CreateProduct,
+  CreateUser
+} from '../support/data.ts'
 import { images } from '../support/cloudinary.ts'
 import { midtrans, WebhookBody } from '../support/midtrans.ts'
 import { Request } from '../support/request.ts'
@@ -30,6 +36,11 @@ const CreateReservedOrder = async (fields: Record<string, any> = {}) => {
   return { user, product, inventory, order }
 }
 
+const Checkout = async (user: Awaited<ReturnType<typeof CreateUser>>) => {
+  const address = await CreateAddress(user)
+  return await Request('POST', '/customers/orders', { user, body: { address: String(address._id) } })
+}
+
 const Notify = async (
   order: { _id: unknown; totalPrice: number },
   transaction_status: string,
@@ -55,4 +66,4 @@ const HoldUploads = () => {
   })
 }
 
-export { CreateReservedOrder, HoldUploads, Notify, SHIPPED }
+export { Checkout, CreateReservedOrder, HoldUploads, Notify, SHIPPED }
