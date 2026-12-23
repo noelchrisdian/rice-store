@@ -5,6 +5,7 @@ import type { UploadApiResponse } from 'cloudinary'
 import type { ProductDocument, ProductRequest } from './product.type.ts'
 import { CartModel as Carts } from '../cart/cart.model.ts'
 import { CloudinaryUploader } from '../../shared/service/multer.service.ts'
+import { CreateProductSlug } from './product.utils.ts'
 import { ErrorResponse } from '../../shared/error/error_response.ts'
 import { InventoryModel as Inventories } from '../inventory/inventory.model.ts'
 import { ProductModel as Products } from './product.model.ts'
@@ -30,16 +31,18 @@ const CreateProductHelper = async (
   file?: Express.Multer.File
 ): Promise<ProductDocument> => {
   if (!file) throw new ErrorResponse(400, 'IMAGE IS REQUIRED')
+  const slug = CreateProductSlug(data.name)
   let uploadImage: UploadApiResponse | undefined
 
   try {
-    const check = await Products.findOne({ name: data.name })
-    if (check) throw new ErrorResponse(400, 'PRODUCT EXISTED')
+    const check = await Products.findOne({ slug })
+    if (check) throw new ErrorResponse(400, 'PRODUCT NAME EXISTED')
 
     uploadImage = await CloudinaryUploader(file.buffer, 'products')
 
     return await Products.create({
       name: data.name,
+      slug,
       price: data.price,
       image: {
         imageURL: uploadImage.secure_url,
@@ -68,12 +71,16 @@ const UpdateProductHelper = async (
   const product = await Products.findOne({ _id: id })
   if (!product) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
-  const check = await Products.findOne({ name: data.name, _id: { $ne: id } })
-  if (check) throw new ErrorResponse(400, 'PRODUCT EXISTED')
+  const slug = CreateProductSlug(data.name)
+  const check = await Products.findOne({ slug, _id: { $ne: id } })
+  if (check) throw new ErrorResponse(400, 'PRODUCT NAME EXISTED')
 
   let uploadImage: UploadApiResponse | undefined
   try {
-    const updateData: ProductRequest & { image?: ProductDocument['image'] } = { ...data }
+    const updateData: ProductRequest & { slug: string; image?: ProductDocument['image'] } = {
+      ...data,
+      slug
+    }
     if (file) {
       uploadImage = await CloudinaryUploader(file.buffer, 'products')
       updateData.image = {

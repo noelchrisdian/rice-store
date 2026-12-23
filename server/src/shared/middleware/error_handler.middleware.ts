@@ -27,6 +27,7 @@ const ErrorHandler = (err: unknown, _req: Request, res: Response, next: NextFunc
 
   if (err instanceof mongoose.mongo.MongoServerError && err.code === 11_000) {
     const [field = 'data'] = Object.keys(err.keyPattern ?? {})
+    if (field === 'slug') return Reply(res, 400, 'PRODUCT NAME EXISTED')
     return Reply(res, 400, `${field.replace(/([A-Z])/g, ' $1').toUpperCase()} EXISTED`)
   }
 

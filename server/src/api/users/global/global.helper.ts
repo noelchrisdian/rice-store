@@ -7,14 +7,14 @@ import { ReviewModel as Reviews } from '../../review/review.model.ts'
 
 const GetGlobalProductsHelper = async (): Promise<ProductDocument[]> => {
   return await Products.find()
-    .select('name price image description inventories weightPerUnit')
+    .select('name slug price image description inventories weightPerUnit')
     .populate('inventories', 'remaining expiredAt')
     .sort({ name: 1 })
 }
 
-const FindGlobalProductHelper = async (id: string): Promise<ProductDocument> => {
-  const product = await Products.findById(id)
-    .select('name price inventories weightPerUnit image description')
+const FindGlobalProductHelper = async (slug: string): Promise<ProductDocument> => {
+  const product = await Products.findOne({ slug })
+    .select('name slug price inventories weightPerUnit image description')
     .populate('inventories', 'remaining expiredAt')
   if (!product) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
@@ -31,13 +31,13 @@ const GetGlobalReviewsHelper = async (): Promise<GlobalReview[]> => {
 }
 
 const GetGlobalProductReviewsHelper = async (
-  id: string
+  slug: string
 ): Promise<GlobalProductReviewsResponse> => {
-  const product = await Products.findById(id).lean()
+  const product = await Products.findOne({ slug }).lean()
   if (!product) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
   const [reviews, analytics] = await Promise.all([
-    Reviews.find({ product: id, deleted: false })
+    Reviews.find({ product: product._id, deleted: false })
       .select('user rating comment createdAt')
       .limit(5)
       .sort({ createdAt: -1 })
@@ -46,7 +46,7 @@ const GetGlobalProductReviewsHelper = async (
         'name avatar'
       )
       .lean(),
-    ReviewAnalytics(id)
+    ReviewAnalytics(String(product._id))
   ])
 
   return {

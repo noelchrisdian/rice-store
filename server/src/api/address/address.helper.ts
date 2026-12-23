@@ -3,8 +3,8 @@ import mongoose from 'mongoose'
 import type { Address, AddressDocument, AddressRequest } from './address.type.ts'
 import type { UserAuthentication } from '../../shared/types/user.type.ts'
 import { AddressModel as Addresses } from './address.model.ts'
+import { CalculateStoreDistance, FindOwnAddress } from './address.utils.ts'
 import { ErrorResponse } from '../../shared/error/error_response.ts'
-import { FindOwnAddress, StoreDistance } from './address.utils.ts'
 import { STORE } from '../../core/config.ts'
 import { UserModel as Users } from '../users/user.model.ts'
 
@@ -19,7 +19,7 @@ const CreateAddressHelper = async (
   data: AddressRequest,
   user: UserAuthentication
 ): Promise<AddressDocument> => {
-  if (StoreDistance(data.latitude, data.longitude) > STORE.DELIVERY_RADIUS_KM)
+  if (CalculateStoreDistance(data.latitude, data.longitude) > STORE.DELIVERY_RADIUS_KM)
     throw new ErrorResponse(400, 'ADDRESS OUTSIDE DELIVERY AREA')
 
   const session = await mongoose.startSession()
@@ -53,7 +53,7 @@ const UpdateAddressHelper = async (
   user: UserAuthentication
 ): Promise<AddressDocument> => {
   await FindOwnAddress(id, user)
-  if (StoreDistance(data.latitude, data.longitude) > STORE.DELIVERY_RADIUS_KM)
+  if (CalculateStoreDistance(data.latitude, data.longitude) > STORE.DELIVERY_RADIUS_KM)
     throw new ErrorResponse(400, 'ADDRESS OUTSIDE DELIVERY AREA')
 
   const address = await Addresses.findOneAndUpdate(

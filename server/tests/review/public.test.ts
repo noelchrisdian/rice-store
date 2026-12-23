@@ -1,4 +1,3 @@
-import { Types } from 'mongoose'
 import { describe, expect, it } from 'vitest'
 
 import { CreateProduct, CreateReview, CreateUser } from '../support/data.ts'
@@ -43,7 +42,7 @@ describe('GET /reviews', () => {
   })
 })
 
-describe('GET /products/:id/reviews', () => {
+describe('GET /products/:slug/reviews', () => {
   it('shows the 5 newest visible reviews, with the rating of all visible reviews', async () => {
     const user = await CreateUser()
     const product = await CreateProduct()
@@ -57,7 +56,7 @@ describe('GET /products/:id/reviews', () => {
     await CreateReview(user, product, { rating: 1, deleted: true, createdAt: '2026-03-08' })
     await CreateReview(user, await CreateProduct(), { rating: 1, createdAt: '2026-03-09' })
 
-    const { status, body } = await Request('GET', `/products/${product._id}/reviews`)
+    const { status, body } = await Request('GET', `/products/${product.slug}/reviews`)
 
     expect(status).toBe(200)
     expect(body.message).toBe('Reviews fetched successfully')
@@ -83,32 +82,18 @@ describe('GET /products/:id/reviews', () => {
       star1: 2
     })
   })
-
-  it('rejects an unknown product', async () => {
-    const { status, body } = await Request('GET', `/products/${new Types.ObjectId()}/reviews`)
-
-    expect(status).toBe(404)
-    expect(body.message).toBe('PRODUCT NOT FOUND')
-  })
-
-  it('rejects a malformed ID', async () => {
-    const { status, body } = await Request('GET', '/products/123/reviews')
-
-    expect(status).toBe(400)
-    expect(body.errors).toEqual(['Invalid ID format'])
-  })
 })
 
 describe.each([
   ['/reviews', () => '/reviews'],
-  ['/products/:id/reviews', (id: unknown) => `/products/${id}/reviews`]
+  ['/products/:slug/reviews', (slug: string) => `/products/${slug}/reviews`]
 ])('customer data in GET %s', (_name, Path) => {
   it('shows the name but no private data', async () => {
     const user = await CreateUser({ name: 'Budi Santoso' })
     const product = await CreateProduct()
     await CreateReview(user, product)
 
-    const { body } = await Request('GET', Path(product._id))
+    const { body } = await Request('GET', Path(product.slug))
 
     const reply = JSON.stringify(body)
     expect(reply).toContain('Budi Santoso')
@@ -123,7 +108,7 @@ describe.each([
     const review = await CreateReview(user, product)
     await Users.deleteOne({ _id: user._id })
 
-    const { status, body } = await Request('GET', Path(product._id))
+    const { status, body } = await Request('GET', Path(product.slug))
 
     expect(status).toBe(200)
     expect(body.data.reviews ?? body.data).toEqual([

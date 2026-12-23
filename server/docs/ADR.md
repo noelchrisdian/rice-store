@@ -116,6 +116,26 @@ This file holds the decisions, the audit findings (F, P, X and S numbers) and th
 - **Consequences**: a customer cannot save an address without a map position. The road can be longer than 10 km. B would add an outside service to each save and checkout.
 - **Details**: [specs/address_feature.md](specs/address_feature.md)
 
+## ADR-012: Product slug, and stricter product names
+
+- **Date / status**: Accepted by the owner 2026-12-24
+- **Context**: the public product URL contains a database ID. A slug made from the name must be unique, but names that differ only in letter case were allowed (owner, 2026-12-20). Such names give the same slug.
+- **Alternatives for equal slugs**: (A) Reject the second product. (B) Add a number to the slug, such as `beras-pandan-2`.
+- **Decision**: A. This replaces the decision of 2026-12-20. Customers cannot tell two products apart if their names differ only in letter case or punctuation, and B gives them URLs that do not explain the difference. A unique index on the slug also stops two simultaneous creates with the same name, which closes Q15.
+- **Also decided**: only the public routes use the slug, because an ID stays the same when a name changes. A new name changes the slug, and the old link gives a 404. The site has no real users with saved links; a list of old slugs is possible later.
+- **Consequences**: an admin must choose a clearly different name. A name needs at least one letter or number.
+- **Details**: [specs/product_review_feature.md](specs/product_review_feature.md)
+
+## ADR-013: Several images, and a cleanup that can be retried
+
+- **Date / status**: Accepted by the owner 2026-12-24
+- **Context**: products get up to 5 images and reviews up to 3. MongoDB and Cloudinary cannot share a transaction, and a failed image deletion was only logged, so the image stayed in Cloudinary.
+- **Alternatives for the cleanup**: (A) Log the failure, as before. (B) Save the images to delete in a collection, in the same transaction as the product change, and let a job retry them.
+- **Decision**: B. Old images are deleted only after the database change is committed, and a failed deletion never makes the product incorrect. New images are deleted if the database change fails.
+- **Also decided**: one save contains the complete new list of images, so that it succeeds or fails as one change. `images` replaces `image`; the two do not exist together. Avatars and delivery proof do not use this cleanup yet.
+- **Consequences**: a new collection and a second background job. The current client shows no product images, so release the server together with the new client.
+- **Details**: [specs/product_review_feature.md](specs/product_review_feature.md)
+
 ## Accepted fixes
 
 - **Date / status**: Accepted by the owner 2026-12-19
@@ -334,7 +354,7 @@ The expected behavior of S-22, S-24 and S-25 is an owner decision of 2026-12-20.
 
 ### Server tests
 
-Decided by the owner on 2026-12-20: Vitest; an in-memory MongoDB; mostly HTTP requests to the real routes; one folder for each module and one shared folder; a coverage report without a minimum; a defect is marked as a known failure and reported, and the source does not change without approval. Product names that differ only in letter case are allowed.
+Decided by the owner on 2026-12-20: Vitest; an in-memory MongoDB; mostly HTTP requests to the real routes; one folder for each module and one shared folder; a coverage report without a minimum; a defect is marked as a known failure and reported, and the source does not change without approval. Product names that differ only in letter case are allowed (replaced by ADR-012 on 2026-12-24).
 
 ### Answers to the server audit
 
@@ -368,7 +388,7 @@ Found during the work on the tests. The owner decided to correct Q10 and Q13 and
 | Q12 | A webhook with a valid signature and an order ID that is not an ObjectId gives a 500. | Closed. The server makes all order IDs |
 | Q13 | Names and addresses of only spaces are accepted, and a space at the end of a product name passes the duplicate check. | Corrected: trim before the length check, in the server and the client. No change for the courier and the tracking number |
 | Q14 | Unclear dates are accepted, such as `2026-02-30`. | Closed. The client uses a date picker. A check for ISO dates would break the shipping form, which sends another format |
-| Q15 | Two simultaneous creates with the same product name both succeed. | Closed. Very rare, and an admin can delete one |
+| Q15 | Two simultaneous creates with the same product name both succeed. | Closed. Very rare, and an admin can delete one. Replaced by ADR-012: the unique index on the slug stops the second one |
 | Q16 | `unit` is ignored when a product is created, but saved when it is updated. | Closed. The client does not send it |
 | Q17 | A review has no maximum length. | Closed. An admin can hide the review |
 | Q18 | bcrypt uses only the first 72 bytes of a password. | Closed |

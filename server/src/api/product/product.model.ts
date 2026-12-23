@@ -6,6 +6,11 @@ const ProductSchemaModel = new Schema(
       type: String,
       required: true
     },
+    slug: {
+      type: String,
+      required: true,
+      unique: true
+    },
     price: {
       type: Number,
       required: true

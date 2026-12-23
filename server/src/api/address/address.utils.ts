@@ -6,7 +6,7 @@ import { AddressModel as Addresses } from './address.model.ts'
 import { ErrorResponse } from '../../shared/error/error_response.ts'
 import { STORE } from '../../core/config.ts'
 
-const StoreDistance = (latitude: number, longitude: number): number => {
+const CalculateStoreDistance = (latitude: number, longitude: number): number => {
   const radians = Math.PI / 180
   const haversine =
     Math.sin(((latitude - STORE.LATITUDE) * radians) / 2) ** 2 +
@@ -29,4 +29,4 @@ const FindOwnAddress = async (
   return address
 }
 
-export { FindOwnAddress, StoreDistance }
+export { CalculateStoreDistance, FindOwnAddress }

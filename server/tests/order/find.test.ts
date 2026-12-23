@@ -30,7 +30,11 @@ describe.each([
           name: 'Beras Pandan',
           price: 70_000,
           quantity: 1,
-          product: { _id: String(product._id), image: { imageURL: product.image!.imageURL } }
+          product: {
+            _id: String(product._id),
+            slug: 'beras-pandan',
+            image: { imageURL: product.image!.imageURL }
+          }
         }
       ]
     })

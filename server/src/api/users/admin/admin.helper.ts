@@ -68,7 +68,7 @@ const FindOrderHelper = async (id: string): Promise<OrderDetail> => {
   const order = await Orders.findById(id)
     .populate<
       Pick<OrderPopulatedDetail, 'products'>
-    >('products.product', 'name image weightPerUnit')
+    >('products.product', 'name slug image weightPerUnit')
     .populate<Pick<OrderPopulatedDetail, 'user'>>('user', 'name phoneNumber email')
     .lean()
   if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')

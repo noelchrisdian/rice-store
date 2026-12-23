@@ -11,8 +11,8 @@ const router: Router = Router()
 
 router
   .get('/products', GetGlobalProducts)
-  .get('/products/:id', FindGlobalProduct)
-  .get('/products/:id/reviews', GetGlobalProductReviews)
+  .get('/products/:slug', FindGlobalProduct)
+  .get('/products/:slug/reviews', GetGlobalProductReviews)
   .get('/reviews', GetGlobalReviews)
 
 export { router }

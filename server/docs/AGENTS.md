@@ -170,6 +170,10 @@ try {
 - **Accepted** (ADR-007): `AddItem` must reject a quantity above the stock. Check the quantity already in the cart plus the added quantity. Use `CheckStock` in `cart.helper.ts`.
 - The cart checks are an early warning. The reservation in `CreateOrder` is the final check.
 
+### Products
+
+- **Accepted** (ADR-012): the slug comes from the name. Set it in the helper with `CreateProductSlug`, not in a `save` hook, because `findOneAndUpdate` skips hooks. Only the public product routes use the slug; all other routes use the ID.
+
 ### Reviews
 
 - **Rule** (owner, 2026-12-19): a hidden review (`deleted: true`) does not count in any rating or star count. The admin list still shows it, so `meta.total` includes it.

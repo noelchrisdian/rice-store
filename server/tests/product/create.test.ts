@@ -19,6 +19,7 @@ describe('POST /admin/products', () => {
 
     const expected = {
       name: 'Beras Merah',
+      slug: 'beras-merah',
       price: 70_000,
       weightPerUnit: 10,
       description: 'Pulen',
@@ -57,6 +58,7 @@ describe('POST /admin/products', () => {
     ['a name of 4 characters', { ...FIELDS, name: 'Bera' }],
     ['an empty name', { ...FIELDS, name: '' }],
     ['a name of only spaces', { ...FIELDS, name: '     ' }],
+    ['a name of only symbols', { ...FIELDS, name: '!!!!!' }],
     ['no name', { price: '70000', weightPerUnit: '10' }],
     ['no price', { name: 'Beras Merah', weightPerUnit: '10' }],
     ['no weight', { name: 'Beras Merah', price: '70000' }],
@@ -93,26 +95,61 @@ describe('POST /admin/products', () => {
     expect(await Products.countDocuments()).toBe(0)
   })
 
-  it('rejects the name of another product, and uploads nothing', async () => {
+  it.each([
+    ['Beras Pandan Wangi 5 Kg', 'beras-pandan-wangi-5-kg'],
+    ['Beras  Pandan!', 'beras-pandan'],
+    ['Beras 2.5 Kg', 'beras-2-5-kg'],
+    ['Beras Crème', 'beras-creme']
+  ])('gives "%s" the slug "%s"', async (name, slug) => {
     const user = await CreateUser({ role: 'admin' })
-    await CreateProduct({ name: 'Beras Merah' })
+
+    const { body } = await Request('POST', '/admin/products', {
+      user,
+      body: Form({ ...FIELDS, name })
+    })
+
+    expect(body.data).toMatchObject({ name, slug })
+  })
+
+  it.each([
+    ['the name of another product', 'Beras Merah'],
+    ['the name of another product in another letter case', 'BERAS MERAH'],
+    ['the name of another product with other punctuation', 'Beras-Merah!']
+  ])('rejects %s, and uploads nothing', async (_name, name) => {
+    const user = await CreateUser({ role: 'admin' })
+    await CreateProduct({ name })
 
     const { status, body } = await Request('POST', '/admin/products', { user, body: Form(FIELDS) })
 
     expect(status).toBe(400)
-    expect(body.message).toBe('PRODUCT EXISTED')
+    expect(body.message).toBe('PRODUCT NAME EXISTED')
     expect(await Products.countDocuments()).toBe(1)
     expect(images.upload).not.toHaveBeenCalled()
   })
 
-  it('accepts the name of another product in another letter case', async () => {
+  it('saves one of several simultaneous products with the same name', async () => {
     const user = await CreateUser({ role: 'admin' })
-    await CreateProduct({ name: 'BERAS MERAH' })
+    let waiting = 0
+    let release = () => {}
+    const all = new Promise<void>((resolve) => (release = resolve))
+    images.upload.mockImplementation(async () => {
+      const id = `image-${++waiting}`
+      if (waiting === 3) release()
+      await all
+      return { secure_url: `http://images.test/${id}.png`, public_id: id }
+    })
 
-    const { status } = await Request('POST', '/admin/products', { user, body: Form(FIELDS) })
+    const replies = await Promise.all(
+      [1, 2, 3].map(() => Request('POST', '/admin/products', { user, body: Form(FIELDS) }))
+    )
 
-    expect(status).toBe(201)
-    expect((await Products.distinct('name')).sort()).toEqual(['BERAS MERAH', 'Beras Merah'])
+    expect(replies.map(({ status }) => status).sort()).toEqual([201, 400, 400])
+    for (const { body } of replies.filter(({ status }) => status === 400)) {
+      expect(body.message).toBe('PRODUCT NAME EXISTED')
+    }
+    expect(await Products.countDocuments()).toBe(1)
+    expect(images.destroy).toHaveBeenCalledTimes(2)
+    expect(images.destroy).not.toHaveBeenCalledWith((await Products.findOne())!.image!.imagePublicID)
   })
 
   it('saves nothing when the upload fails', async () => {

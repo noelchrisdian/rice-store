@@ -12,6 +12,7 @@ import type {
   OrderRequest
 } from './order.type.ts'
 import { AddressModel as Addresses } from '../address/address.model.ts'
+import { CalculateStoreDistance } from '../address/address.utils.ts'
 import { CartModel as Carts } from '../cart/cart.model.ts'
 import {
   ApplyMidtransStatus,
@@ -28,7 +29,6 @@ import { ErrorResponse } from '../../shared/error/error_response.ts'
 import { GetIO } from '../../shared/service/socket_io.service.ts'
 import { MIDTRANS_CONFIG, STORE } from '../../core/config.ts'
 import { OrderModel as Orders } from './order.model.ts'
-import { StoreDistance } from '../address/address.utils.ts'
 import { UserModel as Users } from '../users/user.model.ts'
 
 const GetOrdersHelper = async (
@@ -68,7 +68,7 @@ const FindOrderHelper = async (id: string, user: UserAuthentication): Promise<Or
   const order = await Orders.findById(id)
     .populate<
       Pick<OrderPopulatedDetail, 'products'>
-    >('products.product', 'name image weightPerUnit')
+    >('products.product', 'name slug image weightPerUnit')
     .populate<Pick<OrderPopulatedDetail, 'user'>>('user', 'name phoneNumber email')
     .lean()
   if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
@@ -91,7 +91,7 @@ const CreateOrderHelper = async (
       const address = await Addresses.findById(data.address).session(session).lean()
       if (!address) throw new ErrorResponse(404, 'Alamat pengiriman tidak ditemukan')
       if (String(address.user) !== reqUser.id) throw new ErrorResponse(403, 'USER NOT AUTHORIZED')
-      if (StoreDistance(address.latitude, address.longitude) > STORE.DELIVERY_RADIUS_KM)
+      if (CalculateStoreDistance(address.latitude, address.longitude) > STORE.DELIVERY_RADIUS_KM)
         throw new ErrorResponse(400, 'Alamat pengiriman berada di luar jangkauan pengiriman')
 
       const cart = await GetCheckoutCart(reqUser, session)

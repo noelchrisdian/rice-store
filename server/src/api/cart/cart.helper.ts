@@ -48,7 +48,7 @@ const GetCartHelper = async (user: UserAuthentication): Promise<CartResponse> =>
     .select('-__v')
     .populate<{ products: PopulatedCartItem[] }>({
       path: 'products.product',
-      select: 'name price image inventories weightPerUnit',
+      select: 'name slug price image inventories weightPerUnit',
       populate: {
         path: 'inventories',
         select: 'remaining expiredAt'
@@ -86,6 +86,7 @@ const GetCartHelper = async (user: UserAuthentication): Promise<CartResponse> =>
         product: {
           _id: String(product._id),
           name: product.name,
+          slug: product.slug,
           price: product.price,
           weightPerUnit: product.weightPerUnit,
           image: product.image,

@@ -4,6 +4,7 @@ import { Types } from 'mongoose'
 
 import { AddressModel as Addresses } from '../../src/api/address/address.model.ts'
 import { CartModel as Carts } from '../../src/api/cart/cart.model.ts'
+import { CreateProductSlug } from '../../src/api/product/product.utils.ts'
 import { InventoryModel as Inventories } from '../../src/api/inventory/inventory.model.ts'
 import { OrderModel as Orders } from '../../src/api/order/order.model.ts'
 import { ProductModel as Products } from '../../src/api/product/product.model.ts'
@@ -44,8 +45,10 @@ const CreateAddress = async (user: { _id: Types.ObjectId }, fields: Fields = {})
 
 const CreateProduct = async (fields: Fields = {}) => {
   count++
+  const name = fields.name ?? `Beras ${count}`
   return await Products.create({
-    name: `Beras ${count}`,
+    name,
+    slug: CreateProductSlug(name),
     price: 50_000,
     image: { imageURL: 'http://images.test/product.png', imagePublicID: `product-${count}` },
     weightPerUnit: 5,

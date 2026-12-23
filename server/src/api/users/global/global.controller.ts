@@ -6,9 +6,7 @@ import {
   GetGlobalProductReviewsHelper,
   GetGlobalReviewsHelper
 } from './global.helper.ts'
-import { ObjectIdSchema } from '../../../shared/types/id_schema.type.ts'
 import { SendSuccess } from '../../../shared/utils/response.utils.ts'
-import { ValidationInput } from '../../../shared/utils/input_validation.utils.ts'
 
 const GetGlobalProducts = async (_req: Request, res: Response, next: NextFunction) => {
   try {
@@ -19,10 +17,13 @@ const GetGlobalProducts = async (_req: Request, res: Response, next: NextFunctio
   }
 }
 
-const FindGlobalProduct = async (req: Request, res: Response, next: NextFunction) => {
+const FindGlobalProduct = async (
+  req: Request<{ slug: string }>,
+  res: Response,
+  next: NextFunction
+) => {
   try {
-    const id = await ValidationInput(ObjectIdSchema, req.params.id)
-    const product = await FindGlobalProductHelper(id)
+    const product = await FindGlobalProductHelper(req.params.slug)
     SendSuccess(res, product, `${product.name} fetched successfully`)
   } catch (error) {
     next(error)
@@ -38,10 +39,13 @@ const GetGlobalReviews = async (_req: Request, res: Response, next: NextFunction
   }
 }
 
-const GetGlobalProductReviews = async (req: Request, res: Response, next: NextFunction) => {
+const GetGlobalProductReviews = async (
+  req: Request<{ slug: string }>,
+  res: Response,
+  next: NextFunction
+) => {
   try {
-    const id = await ValidationInput(ObjectIdSchema, req.params.id)
-    const reviews = await GetGlobalProductReviewsHelper(id)
+    const reviews = await GetGlobalProductReviewsHelper(req.params.slug)
     SendSuccess(res, reviews, 'Reviews fetched successfully')
   } catch (error) {
     next(error)

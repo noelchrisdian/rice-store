@@ -16,6 +16,7 @@ type CartPopulatedProduct = {
   _id: Types.ObjectId
   stock: number
   name: string
+  slug: string
   price: number
   weightPerUnit: number
   image: {
@@ -36,6 +37,7 @@ type CartProductResponse = {
   _id: string
   stock: number
   name: string
+  slug: string
   price: number
   weightPerUnit: number
   image: {

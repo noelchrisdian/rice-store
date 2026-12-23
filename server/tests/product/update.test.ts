@@ -22,6 +22,7 @@ describe('PUT /admin/products/:id', () => {
 
     const expected = {
       name: 'Beras Merah',
+      slug: 'beras-merah',
       price: 70_000,
       weightPerUnit: 10,
       description: 'Pulen',
@@ -103,10 +104,13 @@ describe('PUT /admin/products/:id', () => {
     expect(body.message).toBe('INVALID DATA TYPE')
   })
 
-  it('rejects the name of another product, and changes and uploads nothing', async () => {
+  it.each([
+    ['the name of another product', 'Beras Merah'],
+    ['the name of another product in another letter case', 'BERAS MERAH']
+  ])('rejects %s, and changes and uploads nothing', async (_name, name) => {
     const user = await CreateUser({ role: 'admin' })
     const product = await CreateProduct()
-    await CreateProduct({ name: 'Beras Merah' })
+    await CreateProduct({ name })
 
     const { status, body } = await Request('PUT', `/admin/products/${product._id}`, {
       user,
@@ -114,7 +118,7 @@ describe('PUT /admin/products/:id', () => {
     })
 
     expect(status).toBe(400)
-    expect(body.message).toBe('PRODUCT EXISTED')
+    expect(body.message).toBe('PRODUCT NAME EXISTED')
     expect(await Products.findById(product._id).lean()).toEqual(
       product.toObject({ virtuals: false })
     )
@@ -123,8 +127,7 @@ describe('PUT /admin/products/:id', () => {
 
   it.each([
     ['its own name', 'Beras Merah'],
-    ['its own name in another letter case', 'BERAS MERAH'],
-    ['the name of another product in another letter case', 'beras putih']
+    ['its own name in another letter case', 'BERAS MERAH']
   ])('accepts %s', async (_name, name) => {
     const user = await CreateUser({ role: 'admin' })
     const product = await CreateProduct({ name: 'Beras Merah' })
@@ -137,6 +140,16 @@ describe('PUT /admin/products/:id', () => {
 
     expect(status).toBe(200)
     expect(await Products.findById(product._id).lean()).toMatchObject({ name, price: 70_000 })
+  })
+
+  it('changes the slug with the name, so the old link gives a 404', async () => {
+    const user = await CreateUser({ role: 'admin' })
+    const product = await CreateProduct({ name: 'Beras Putih' })
+
+    await Request('PUT', `/admin/products/${product._id}`, { user, body: Form(FIELDS, null) })
+
+    expect((await Request('GET', '/products/beras-merah')).body.data._id).toBe(String(product._id))
+    expect((await Request('GET', '/products/beras-putih')).status).toBe(404)
   })
 
   it('changes nothing when the upload fails', async () => {

@@ -16,7 +16,9 @@ type OrderPopulatedDetail = {
   user: (OrderMidtransUser & { _id: Types.ObjectId }) | null
   products: {
     _id: Types.ObjectId
-    product: (Pick<Product, 'name' | 'image' | 'weightPerUnit'> & { _id: Types.ObjectId }) | null
+    product: (Pick<Product, 'name' | 'slug' | 'image' | 'weightPerUnit'> & {
+      _id: Types.ObjectId
+    }) | null
     quantity: number
     name?: string | null
     price?: number | null

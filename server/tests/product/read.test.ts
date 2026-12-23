@@ -8,11 +8,11 @@ import { Request } from '../support/request.ts'
 
 const NOW = new Date('2026-03-10T05:00:00.000Z')
 
-const ROUTES: [string, (id: unknown) => string, (data: any) => any][] = [
+const ROUTES: [string, (product: { _id: unknown; slug: string }) => string, (data: any) => any][] = [
   ['GET /admin/products', () => '/admin/products', (data) => data[0]],
-  ['GET /admin/products/:id', (id) => `/admin/products/${id}`, (data) => data],
+  ['GET /admin/products/:id', ({ _id }) => `/admin/products/${_id}`, (data) => data],
   ['GET /products', () => '/products', (data) => data[0]],
-  ['GET /products/:id', (id) => `/products/${id}`, (data) => data]
+  ['GET /products/:slug', ({ slug }) => `/products/${slug}`, (data) => data]
 ]
 
 describe('stock in packages', () => {
@@ -28,7 +28,7 @@ describe('stock in packages', () => {
       expiredAt: dayjs(NOW).subtract(1, 'ms').toDate()
     })
 
-    const { status, body } = await Request('GET', path(product._id), { user })
+    const { status, body } = await Request('GET', path(product), { user })
 
     expect(status).toBe(200)
     expect(read(body.data).stock).toBe(3)
@@ -38,7 +38,7 @@ describe('stock in packages', () => {
     const user = await CreateUser({ role: 'admin' })
     const product = await CreateProduct()
 
-    const { body } = await Request('GET', path(product._id), { user })
+    const { body } = await Request('GET', path(product), { user })
 
     expect(read(body.data)).toMatchObject({ name: product.name, stock: 0 })
   })
@@ -53,7 +53,7 @@ describe('stock in packages', () => {
     const product = await CreateProduct({ weightPerUnit: 5 })
     await CreateInventory(product, { quantity: 100, remaining })
 
-    const { body } = await Request('GET', `/products/${product._id}`)
+    const { body } = await Request('GET', `/products/${product.slug}`)
 
     expect(body.data.stock).toBe(stock)
   })
@@ -63,7 +63,7 @@ describe('stock in packages', () => {
     await CreateInventory(product, { quantity: 10 })
     await CreateInventory(await CreateProduct(), { quantity: 50 })
 
-    const { body } = await Request('GET', `/products/${product._id}`)
+    const { body } = await Request('GET', `/products/${product.slug}`)
 
     expect(body.data.stock).toBe(2)
   })
@@ -154,12 +154,13 @@ describe('the public product routes', () => {
     const product = await CreateProduct({ name: 'Beras Merah', description: 'Pulen' })
     await CreateInventory(product)
 
-    const { body } = await Request('GET', path(product._id))
+    const { body } = await Request('GET', path(product))
 
     const shown = read(body.data)
     expect(shown).toMatchObject({
       _id: String(product._id),
       name: 'Beras Merah',
+      slug: 'beras-merah',
       description: 'Pulen',
       price: 50_000,
       weightPerUnit: 5,
@@ -175,10 +176,22 @@ describe('the public product routes', () => {
   })
 })
 
+describe('the product slug in the public paths', () => {
+  it.each(['', '/reviews'])('GET /products/:slug%s gives a 404 for other text', async (path) => {
+    const product = await CreateProduct()
+
+    for (const slug of ['unknown', product._id]) {
+      const { status, body } = await Request('GET', `/products/${slug}${path}`)
+
+      expect(status).toBe(404)
+      expect(body).toEqual({ data: null, code: 404, message: 'PRODUCT NOT FOUND' })
+    }
+  })
+})
+
 describe('the product ID in the path', () => {
   const fields = { name: 'Beras Merah', price: 50_000, weightPerUnit: 5 }
   const requests: [string, string, object | undefined][] = [
-    ['GET', '/products', undefined],
     ['GET', '/admin/products', undefined],
     ['PUT', '/admin/products', fields],
     ['DELETE', '/admin/products', undefined]

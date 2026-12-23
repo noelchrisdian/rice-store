@@ -50,6 +50,7 @@ describe('GET /customers/cart', () => {
       product: {
         _id: String(large._id),
         name: 'Beras Besar',
+        slug: 'beras-besar',
         price: 120_000,
         weightPerUnit: 10,
         image: { imageURL: 'http://images.test/product.png' },

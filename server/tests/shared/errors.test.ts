@@ -41,7 +41,9 @@ describe('error replies', () => {
 
 describe('IDs in a path', () => {
   it.each(['123', 'z'.repeat(24), 'a'.repeat(25), '%20'])('rejects the ID "%s"', async (id) => {
-    const { status, body } = await Request('GET', `/products/${id}`)
+    const user = await CreateUser({ role: 'admin' })
+
+    const { status, body } = await Request('GET', `/admin/products/${id}`, { user })
 
     expect(status).toBe(400)
     expect(body).toEqual({
