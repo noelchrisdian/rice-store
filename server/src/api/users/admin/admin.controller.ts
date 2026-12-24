@@ -105,44 +105,44 @@ const FindUser = async (req: UserRequest, res: Response, next: NextFunction) => 
   }
 }
 
-const UpdateShipped = async (req: Request, res: Response, next: NextFunction) => {
+const UpdateShipped = async (req: UserRequest, res: Response, next: NextFunction) => {
   try {
     const id = await ValidationInput(ObjectIdSchema, req.params.id)
     const data = await ValidationInput(OrderShippedSchema, req.body)
-    const order = await UpdateOrderShippedHelper(data, id, req.file)
+    const order = await UpdateOrderShippedHelper(data, id, req.user!, req.file)
     SendSuccess(res, order, 'Order updated successfully')
   } catch (error) {
     next(error)
   }
 }
 
-const UpdateShippedInfo = async (req: Request, res: Response, next: NextFunction) => {
+const UpdateShippedInfo = async (req: UserRequest, res: Response, next: NextFunction) => {
   try {
     const id = await ValidationInput(ObjectIdSchema, req.params.id)
     const data = await ValidationInput(OrderShippedSchema, req.body)
-    const order = await UpdateOrderShippedInfoHelper(data, id)
+    const order = await UpdateOrderShippedInfoHelper(data, id, req.user!)
     SendSuccess(res, order, 'Order updated successfully')
   } catch (error) {
     next(error)
   }
 }
 
-const UpdateDelivered = async (req: Request, res: Response, next: NextFunction) => {
+const UpdateDelivered = async (req: UserRequest, res: Response, next: NextFunction) => {
   try {
     const id = await ValidationInput(ObjectIdSchema, req.params.id)
     const data = await ValidationInput(OrderDeliveredSchema, req.body)
-    const order = await UpdateOrderDeliveredHelper(data, id, req.file)
+    const order = await UpdateOrderDeliveredHelper(data, id, req.user!, req.file)
     SendSuccess(res, order, 'Order updated successfully')
   } catch (error) {
     next(error)
   }
 }
 
-const UpdateReviewStatus = async (req: Request, res: Response, next: NextFunction) => {
+const UpdateReviewStatus = async (req: UserRequest, res: Response, next: NextFunction) => {
   try {
     const reviewId = await ValidationInput(ObjectIdSchema, req.params.reviewId)
     const productId = await ValidationInput(ObjectIdSchema, req.params.id)
-    const review = await UpdateReviewStatusHelper(reviewId, productId)
+    const review = await UpdateReviewStatusHelper(reviewId, productId, req.user!)
     const userName = review.user?.name ?? 'deleted user'
     const productName = review.product?.name ?? 'deleted product'
     SendSuccess(

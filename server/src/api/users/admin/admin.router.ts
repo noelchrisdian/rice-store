@@ -14,6 +14,7 @@ import {
   UpdateShipped,
   UpdateShippedInfo
 } from './admin.controller.ts'
+import { router as ActivityRouter } from '../../activity/activity.router.ts'
 import { router as ProductRouter } from '../../product/product.router.ts'
 import { upload } from '../../../shared/service/multer.service.ts'
 
@@ -33,6 +34,7 @@ router
   .get('/today-orders', GetTodayOrders)
   .get('/users', GetUsers)
   .get('/user', FindUser)
+  .use('/activities', ActivityRouter)
   .use('/products', ProductRouter)
 
 export { router }

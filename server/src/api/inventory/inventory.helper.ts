@@ -2,9 +2,13 @@ import dayjs from 'dayjs'
 import mongoose from 'mongoose'
 
 import type { Inventory, InventoryPaginationResponse, InventoryRequest } from './inventory.type.ts'
+import type { UserAuthentication } from '../../shared/types/user.type.ts'
+import { CompareValues, LogActivity } from '../activity/activity.utils.ts'
 import { ErrorResponse } from '../../shared/error/error_response.ts'
 import { InventoryModel as Inventories } from './inventory.model.ts'
 import { ProductModel as Products } from '../product/product.model.ts'
+
+const INVENTORY_FIELDS = ['quantity', 'remaining', 'receivedAt']
 
 const GetInventoriesHelper = async (
   limit: number,
@@ -48,7 +52,8 @@ const FindInventoryHelper = async (inventoryId: string, productId: string): Prom
 
 const CreateInventoryHelper = async (
   data: InventoryRequest,
-  productId: string
+  productId: string,
+  user: UserAuthentication
 ): Promise<Inventory> => {
   const session = await mongoose.startSession()
 
@@ -73,6 +78,16 @@ const CreateInventoryHelper = async (
 
       product.inventories.push(inventory._id)
       await product.save({ session })
+      await LogActivity(
+        {
+          type: 'inventory',
+          action: 'created',
+          item: { id: inventory._id, name: product.name },
+          changes: CompareValues({}, inventory, INVENTORY_FIELDS)
+        },
+        user,
+        session
+      )
 
       return inventory
     })
@@ -84,7 +99,8 @@ const CreateInventoryHelper = async (
 const UpdateInventoryHelper = async (
   data: InventoryRequest,
   inventoryId: string,
-  productId: string
+  productId: string,
+  user: UserAuthentication
 ): Promise<Inventory> => {
   const session = await mongoose.startSession()
 
@@ -116,6 +132,16 @@ const UpdateInventoryHelper = async (
       if (!inventory) throw new ErrorResponse(500, 'FAILED TO UPDATE INVENTORY')
 
       await inventory.save({ session })
+      await LogActivity(
+        {
+          type: 'inventory',
+          action: 'updated',
+          item: { id: inventory._id, name: product.name },
+          changes: CompareValues(existing, inventory, INVENTORY_FIELDS)
+        },
+        user,
+        session
+      )
 
       return inventory
     })

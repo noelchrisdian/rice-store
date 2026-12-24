@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express'
 
+import type { UserRequest } from '../../shared/types/user.type.ts'
 import {
   CreateProductHelper,
   DeleteProductHelper,
@@ -31,23 +32,28 @@ const FindProduct = async (req: Request, res: Response, next: NextFunction) => {
   }
 }
 
-const CreateProduct = async (req: Request, res: Response, next: NextFunction) => {
+const CreateProduct = async (req: UserRequest, res: Response, next: NextFunction) => {
   try {
     const data = await ValidationInput(ProductSchema, req.body)
-    const product = await CreateProductHelper(data, (req.files ?? []) as Express.Multer.File[])
+    const product = await CreateProductHelper(
+      data,
+      req.user!,
+      (req.files ?? []) as Express.Multer.File[]
+    )
     SendSuccess(res, product, `${product.name} has been created`, 201)
   } catch (error) {
     next(error)
   }
 }
 
-const UpdateProduct = async (req: Request, res: Response, next: NextFunction) => {
+const UpdateProduct = async (req: UserRequest, res: Response, next: NextFunction) => {
   try {
     const id = await ValidationInput(ObjectIdSchema, req.params.id)
     const data = await ValidationInput(UpdateProductSchema, req.body)
     const product = await UpdateProductHelper(
       data,
       id,
+      req.user!,
       (req.files ?? []) as Express.Multer.File[]
     )
     SendSuccess(res, product, `${product.name} has been updated`)
@@ -56,10 +62,10 @@ const UpdateProduct = async (req: Request, res: Response, next: NextFunction) =>
   }
 }
 
-const DeleteProduct = async (req: Request, res: Response, next: NextFunction) => {
+const DeleteProduct = async (req: UserRequest, res: Response, next: NextFunction) => {
   try {
     const id = await ValidationInput(ObjectIdSchema, req.params.id)
-    const product = await DeleteProductHelper(id)
+    const product = await DeleteProductHelper(id, req.user!)
     SendSuccess(res, product, `${product.name} has been deleted`)
   } catch (error) {
     next(error)

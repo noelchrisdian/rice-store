@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express'
 
+import type { UserRequest } from '../../shared/types/user.type.ts'
 import {
   CreateInventoryHelper,
   GetInventoriesHelper,
@@ -37,23 +38,23 @@ const FindInventory = async (req: Request, res: Response, next: NextFunction) =>
   }
 }
 
-const CreateInventory = async (req: Request, res: Response, next: NextFunction) => {
+const CreateInventory = async (req: UserRequest, res: Response, next: NextFunction) => {
   try {
     const productId = await ValidationInput(ObjectIdSchema, req.params.productId)
     const data = await ValidationInput(InventorySchema, req.body)
-    const inventory = await CreateInventoryHelper(data, productId)
+    const inventory = await CreateInventoryHelper(data, productId, req.user!)
     SendSuccess(res, inventory, 'New inventory has been created', 201)
   } catch (error) {
     next(error)
   }
 }
 
-const UpdateInventory = async (req: Request, res: Response, next: NextFunction) => {
+const UpdateInventory = async (req: UserRequest, res: Response, next: NextFunction) => {
   try {
     const inventoryId = await ValidationInput(ObjectIdSchema, req.params.inventoryId)
     const productId = await ValidationInput(ObjectIdSchema, req.params.productId)
     const data = await ValidationInput(InventorySchema, req.body)
-    const inventory = await UpdateInventoryHelper(data, inventoryId, productId)
+    const inventory = await UpdateInventoryHelper(data, inventoryId, productId, req.user!)
     SendSuccess(res, inventory, 'Inventory has been updated')
   } catch (error) {
     next(error)

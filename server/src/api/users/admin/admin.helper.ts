@@ -1,6 +1,8 @@
-import { v2 as cloudinary } from 'cloudinary'
 import type { UploadApiResponse } from 'cloudinary'
+import type { UpdateQuery } from 'mongoose'
+import { v2 as cloudinary } from 'cloudinary'
 import dayjs from 'dayjs'
+import mongoose from 'mongoose'
 import utc from 'dayjs/plugin/utc.js'
 
 import type {
@@ -14,9 +16,16 @@ import type {
   OrderDeliveredRequest,
   OrderShippedRequest
 } from './admin.type.ts'
-import type { OrderDetail, OrderDocument, OrderPopulatedDetail } from '../../order/order.type.ts'
+import type { Activity } from '../../activity/activity.type.ts'
+import type {
+  Order,
+  OrderDetail,
+  OrderDocument,
+  OrderPopulatedDetail
+} from '../../order/order.type.ts'
 import type { UserAuthentication } from '../../../shared/types/user.type.ts'
 import { CloudinaryUploader } from '../../../shared/service/multer.service.ts'
+import { CompareValues, LogActivity } from '../../activity/activity.utils.ts'
 import { ErrorResponse } from '../../../shared/error/error_response.ts'
 import { escape } from '../../../shared/utils/escape_characters.utils.ts'
 import { LogError } from '../../../shared/service/error_log.service.ts'
@@ -159,9 +168,55 @@ const FindUserHelper = async (reqUser: UserAuthentication): Promise<AdminUser> =
   return user
 }
 
+const UpdateShipping = async (
+  id: string,
+  status: 'processing' | 'shipped',
+  changes: UpdateQuery<Order>['$set'],
+  action: Activity['action'],
+  error: string,
+  user: UserAuthentication
+): Promise<OrderDocument> => {
+  const session = await mongoose.startSession()
+
+  try {
+    return await session.withTransaction(async () => {
+      const before = await Orders.findById(id).session(session)
+      const updated = await Orders.findOneAndUpdate(
+        { _id: id, 'shipping.status': status },
+        { $set: changes },
+        { new: true, session }
+      )
+      if (!before?.shipping || !updated?.shipping) throw new ErrorResponse(400, error)
+
+      await LogActivity(
+        {
+          type: 'order',
+          action,
+          item: { id: updated._id },
+          changes: CompareValues(before.shipping, updated.shipping, [
+            'status',
+            'courier',
+            'fee',
+            'trackingNumber',
+            'shippedAt',
+            'deliveredAt'
+          ])
+        },
+        user,
+        session
+      )
+
+      return updated
+    })
+  } finally {
+    await session.endSession()
+  }
+}
+
 const UpdateOrderShippedHelper = async (
   data: OrderShippedRequest,
   id: string,
+  user: UserAuthentication,
   file?: Express.Multer.File
 ): Promise<OrderDocument> => {
   if (!file) throw new ErrorResponse(400, 'IMAGE IS REQUIRED')
@@ -175,27 +230,24 @@ const UpdateOrderShippedHelper = async (
 
     uploadImage = await CloudinaryUploader(file.buffer, 'deliveries')
 
-    const updated = await Orders.findOneAndUpdate(
-      { _id: id, 'shipping.status': 'processing' },
+    return await UpdateShipping(
+      id,
+      'processing',
       {
-        $set: {
-          'shipping.status': 'shipped',
-          'shipping.courier': data.courier,
-          'shipping.fee': data.fee,
-          'shipping.trackingNumber': data.trackingNumber,
-          'shipping.shippedAt': data.shippedAt,
-          'shipping.proofImage': {
-            imageURL: uploadImage.secure_url,
-            imagePublicID: uploadImage.public_id
-          }
+        'shipping.status': 'shipped',
+        'shipping.courier': data.courier,
+        'shipping.fee': data.fee,
+        'shipping.trackingNumber': data.trackingNumber,
+        'shipping.shippedAt': data.shippedAt,
+        'shipping.proofImage': {
+          imageURL: uploadImage.secure_url,
+          imagePublicID: uploadImage.public_id
         }
       },
-      { new: true }
+      'shipped',
+      'ONLY ORDERS WITH STATUS PROCESSING CAN BE MARKED AS SHIPPED',
+      user
     )
-    if (!updated)
-      throw new ErrorResponse(400, 'ONLY ORDERS WITH STATUS PROCESSING CAN BE MARKED AS SHIPPED')
-
-    return updated
   } catch (error) {
     if (uploadImage?.public_id) {
       await cloudinary.uploader
@@ -210,7 +262,8 @@ const UpdateOrderShippedHelper = async (
 
 const UpdateOrderShippedInfoHelper = async (
   data: OrderShippedRequest,
-  id: string
+  id: string,
+  user: UserAuthentication
 ): Promise<OrderDocument> => {
   const order = await Orders.findById(id)
   if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
@@ -219,28 +272,25 @@ const UpdateOrderShippedInfoHelper = async (
     throw new ErrorResponse(400, 'SHIPPING INFO CAN ONLY BE EDITED FOR SHIPPED ORDERS')
   }
 
-  const updated = await Orders.findOneAndUpdate(
-    { _id: id, 'shipping.status': 'shipped' },
+  return await UpdateShipping(
+    id,
+    'shipped',
     {
-      $set: {
-        'shipping.courier': data.courier,
-        'shipping.fee': data.fee,
-        'shipping.trackingNumber': data.trackingNumber,
-        'shipping.shippedAt': data.shippedAt
-      }
+      'shipping.courier': data.courier,
+      'shipping.fee': data.fee,
+      'shipping.trackingNumber': data.trackingNumber,
+      'shipping.shippedAt': data.shippedAt
     },
-    { new: true }
+    'updated',
+    'SHIPPING INFO CAN ONLY BE EDITED FOR SHIPPED ORDERS',
+    user
   )
-  if (!updated) {
-    throw new ErrorResponse(400, 'SHIPPING INFO CAN ONLY BE EDITED FOR SHIPPED ORDERS')
-  }
-
-  return updated
 }
 
 const UpdateOrderDeliveredHelper = async (
   data: OrderDeliveredRequest,
   id: string,
+  user: UserAuthentication,
   file?: Express.Multer.File
 ): Promise<OrderDocument> => {
   if (!file) throw new ErrorResponse(400, 'IMAGE IS REQUIRED')
@@ -262,24 +312,21 @@ const UpdateOrderDeliveredHelper = async (
 
     uploadImage = await CloudinaryUploader(file.buffer, 'deliveries')
     const oldPublicID = order.shipping.proofImage?.imagePublicID
-    const updated = await Orders.findOneAndUpdate(
-      { _id: id, 'shipping.status': 'shipped' },
+    const updated = await UpdateShipping(
+      id,
+      'shipped',
       {
-        $set: {
-          'shipping.status': 'delivered',
-          'shipping.deliveredAt': data.deliveredAt,
-          'shipping.proofImage': {
-            imageURL: uploadImage.secure_url,
-            imagePublicID: uploadImage.public_id
-          }
+        'shipping.status': 'delivered',
+        'shipping.deliveredAt': data.deliveredAt,
+        'shipping.proofImage': {
+          imageURL: uploadImage.secure_url,
+          imagePublicID: uploadImage.public_id
         }
       },
-      { new: true }
+      'delivered',
+      'ONLY ORDERS WITH STATUS SHIPPED CAN BE MARKED AS DELIVERED',
+      user
     )
-
-    if (!updated) {
-      throw new ErrorResponse(400, 'ONLY ORDERS WITH STATUS SHIPPED CAN BE MARKED AS DELIVERED')
-    }
 
     if (oldPublicID) {
       await cloudinary.uploader
@@ -302,18 +349,38 @@ const UpdateOrderDeliveredHelper = async (
 
 const UpdateReviewStatusHelper = async (
   reviewId: string,
-  productId: string
+  productId: string,
+  user: UserAuthentication
 ): Promise<AdminReview> => {
-  const review = await Reviews.findOneAndUpdate(
-    { _id: reviewId, product: productId },
-    [{ $set: { deleted: { $not: '$deleted' } } }],
-    { new: true }
-  )
-    .populate<Pick<AdminReviewReferences, 'product'>>('product', 'name')
-    .populate<Pick<AdminReviewReferences, 'user'>>('user', 'name')
-  if (!review) throw new ErrorResponse(404, 'REVIEW NOT FOUND')
+  const session = await mongoose.startSession()
 
-  return review
+  try {
+    return await session.withTransaction(async () => {
+      const review = await Reviews.findOneAndUpdate(
+        { _id: reviewId, product: productId },
+        [{ $set: { deleted: { $not: '$deleted' } } }],
+        { new: true, session }
+      )
+        .populate<Pick<AdminReviewReferences, 'product'>>('product', 'name')
+        .populate<Pick<AdminReviewReferences, 'user'>>('user', 'name')
+      if (!review) throw new ErrorResponse(404, 'REVIEW NOT FOUND')
+
+      await LogActivity(
+        {
+          type: 'review',
+          action: review.deleted ? 'hidden' : 'restored',
+          item: { id: review._id, name: review.product?.name },
+          changes: [{ field: 'deleted', from: !review.deleted, to: review.deleted }]
+        },
+        user,
+        session
+      )
+
+      return review
+    })
+  } finally {
+    await session.endSession()
+  }
 }
 
 export {

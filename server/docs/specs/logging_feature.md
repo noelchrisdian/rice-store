@@ -1,7 +1,7 @@
 # Error log and activity log
 
 - **Date**: 2026-12-24
-- **Status**: agreed with the owner. Phase 1 is implemented (2026-12-24). Phase 2 has not started.
+- **Status**: agreed with the owner. Both phases are implemented (2026-12-24).
 - **Major decisions**: ADR-014 and ADR-015 in [ADR.md](../ADR.md). This file holds the details.
 
 ## Goal
@@ -154,7 +154,7 @@ A new admin route that changes shop data must also write an entry.
 
 - Save the change and its entry in one transaction. If the entry cannot be saved, the change is not saved, and the admin gets a 500.
 - Read the old values in the same transaction as the change. A value that was read earlier can be out of date when two admins edit one item.
-- These changes have no transaction yet and get one: product creation, the three order changes, and the review change. Uploads stay outside the transaction, and a failed transaction deletes the uploaded images, as before.
+- These changes had no transaction before and now have one: product creation, the three order changes, and the review change. Uploads stay outside the transaction, and a failed transaction deletes the uploaded images, as before.
 - The entry needs the name of the admin. If the account no longer exists but its session is still valid (up to 6 hours), the change gets `404 'USER NOT FOUND'` and is not saved.
 - No route edits or deletes entries. They are kept forever.
 
@@ -203,6 +203,7 @@ Follow the test rules in [AGENTS.md](../AGENTS.md).
 - Each action makes one entry with the admin, the item and the correct changes.
 - An edit without a change makes no entry. A rejected change makes no entry.
 - An admin whose account is deleted: the change gets a 404 and is not saved.
+- The change cannot be saved at the end of the transaction: no entry stays.
 - The entry cannot be saved: the item does not change, and uploaded images are deleted.
 - Two simultaneous edits of one item: the `from` value of the second entry is the `to` value of the first.
 - The names in old entries stay the same after a rename and a deletion.

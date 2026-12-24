@@ -156,6 +156,20 @@ This file holds the decisions, the audit findings (F, P, X and S numbers) and th
 - **Consequences**: each new admin route that changes shop data must write an entry. Admins must not share an account.
 - **Details**: [specs/logging_feature.md](specs/logging_feature.md)
 
+## ADR-016: Self delivery when no courier is given
+
+- **Date / status**: Accepted by the owner 2026-12-24. Not implemented
+- **Context**: every address is within 10 km of the store (ADR-011), so the store can deliver the rice itself. But an admin must now give a courier and a tracking number of at least 5 characters to ship an order.
+- **Alternatives**: (A) Replace the courier and the tracking number with a driver. (B) Make the courier optional, and record self delivery if it is empty.
+- **Decision**: B. The store can still use another courier when it cannot deliver itself.
+- **Rules**, for shipping an order and for editing its shipping details:
+  - Courier given: the tracking number is required, with at least 5 characters, as before.
+  - Courier empty or missing: the server saves the fixed value `SELF DELIVERY` as the courier, and the order has no tracking number. A change from a courier to self delivery removes the old number.
+  - Tracking number without a courier: rejected with a 400, because the admin probably forgot the courier.
+  - The fee, the shipping date and the proof photo do not change. The fee stays a cash payment (ADR-008).
+- **Not included**: the name of the driver, and driver accounts. Look at this again when several people deliver.
+- **Consequences**: an admin who forgets the courier records a self delivery. The new client must show self delivery as the selected default. An admin can correct a shipped order, and the activity log shows the change.
+
 ## Accepted fixes
 
 - **Date / status**: Accepted by the owner 2026-12-19
