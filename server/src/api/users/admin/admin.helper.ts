@@ -1,6 +1,4 @@
-import type { UploadApiResponse } from 'cloudinary'
 import type { UpdateQuery } from 'mongoose'
-import { v2 as cloudinary } from 'cloudinary'
 import dayjs from 'dayjs'
 import mongoose from 'mongoose'
 import utc from 'dayjs/plugin/utc.js'
@@ -24,11 +22,14 @@ import type {
   OrderPopulatedDetail
 } from '../../order/order.type.ts'
 import type { UserAuthentication } from '../../../shared/types/user.type.ts'
-import { CloudinaryUploader } from '../../../shared/service/multer.service.ts'
 import { CompareValues, LogActivity } from '../../activity/activity.utils.ts'
+import {
+  DeleteImages,
+  ImageCleanupModel as ImageCleanups,
+  UploadImages
+} from '../../../shared/service/image.service.ts'
 import { ErrorResponse } from '../../../shared/error/error_response.ts'
 import { escape } from '../../../shared/utils/escape_characters.utils.ts'
-import { LogError } from '../../../shared/service/error_log.service.ts'
 import { OrderFilterOptions } from '../../order/order.utils.ts'
 import { OrderModel as Orders } from '../../order/order.model.ts'
 import { ProductModel as Products } from '../../product/product.model.ts'
@@ -171,7 +172,7 @@ const FindUserHelper = async (reqUser: UserAuthentication): Promise<AdminUser> =
 const UpdateShipping = async (
   id: string,
   status: 'processing' | 'shipped',
-  changes: UpdateQuery<Order>['$set'],
+  changes: UpdateQuery<Order>,
   action: Activity['action'],
   error: string,
   user: UserAuthentication
@@ -183,10 +184,14 @@ const UpdateShipping = async (
       const before = await Orders.findById(id).session(session)
       const updated = await Orders.findOneAndUpdate(
         { _id: id, 'shipping.status': status },
-        { $set: changes },
+        changes,
         { new: true, session }
       )
       if (!before?.shipping || !updated?.shipping) throw new ErrorResponse(400, error)
+
+      const oldImageID = before.shipping.proofImage?.imagePublicID
+      if (oldImageID && oldImageID !== updated.shipping.proofImage?.imagePublicID)
+        await ImageCleanups.create([{ _id: oldImageID }], { session })
 
       await LogActivity(
         {
@@ -195,6 +200,7 @@ const UpdateShipping = async (
           item: { id: updated._id },
           changes: CompareValues(before.shipping, updated.shipping, [
             'status',
+            'deliveryMethod',
             'courier',
             'fee',
             'trackingNumber',
@@ -220,42 +226,32 @@ const UpdateOrderShippedHelper = async (
   file?: Express.Multer.File
 ): Promise<OrderDocument> => {
   if (!file) throw new ErrorResponse(400, 'IMAGE IS REQUIRED')
-  let uploadImage: UploadApiResponse | undefined
 
+  const order = await Orders.findById(id)
+  if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
+  if (order.shipping?.status !== 'processing')
+    throw new ErrorResponse(400, 'ONLY ORDERS WITH STATUS PROCESSING CAN BE MARKED AS SHIPPED')
+
+  const images = await UploadImages([file], 'deliveries')
   try {
-    const order = await Orders.findById(id)
-    if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
-    if (order.shipping?.status !== 'processing')
-      throw new ErrorResponse(400, 'ONLY ORDERS WITH STATUS PROCESSING CAN BE MARKED AS SHIPPED')
-
-    uploadImage = await CloudinaryUploader(file.buffer, 'deliveries')
-
     return await UpdateShipping(
       id,
       'processing',
       {
         'shipping.status': 'shipped',
+        'shipping.deliveryMethod': data.deliveryMethod,
         'shipping.courier': data.courier,
         'shipping.fee': data.fee,
         'shipping.trackingNumber': data.trackingNumber,
         'shipping.shippedAt': data.shippedAt,
-        'shipping.proofImage': {
-          imageURL: uploadImage.secure_url,
-          imagePublicID: uploadImage.public_id
-        }
+        'shipping.proofImage': images[0]
       },
       'shipped',
       'ONLY ORDERS WITH STATUS PROCESSING CAN BE MARKED AS SHIPPED',
       user
     )
   } catch (error) {
-    if (uploadImage?.public_id) {
-      await cloudinary.uploader
-        .destroy(uploadImage.public_id)
-        .catch((error) =>
-          LogError(error, { source: 'IMAGE DELETION', reference: uploadImage?.public_id })
-        )
-    }
+    await DeleteImages(images.map((image) => image.imagePublicID))
     throw error
   }
 }
@@ -276,10 +272,14 @@ const UpdateOrderShippedInfoHelper = async (
     id,
     'shipped',
     {
+      'shipping.deliveryMethod': data.deliveryMethod,
       'shipping.courier': data.courier,
       'shipping.fee': data.fee,
       'shipping.trackingNumber': data.trackingNumber,
-      'shipping.shippedAt': data.shippedAt
+      'shipping.shippedAt': data.shippedAt,
+      ...(data.deliveryMethod === 'self-delivery' && {
+        $unset: { 'shipping.courier': 1, 'shipping.trackingNumber': 1 }
+      })
     },
     'updated',
     'SHIPPING INFO CAN ONLY BE EDITED FOR SHIPPED ORDERS',
@@ -294,57 +294,44 @@ const UpdateOrderDeliveredHelper = async (
   file?: Express.Multer.File
 ): Promise<OrderDocument> => {
   if (!file) throw new ErrorResponse(400, 'IMAGE IS REQUIRED')
-  let uploadImage: UploadApiResponse | undefined
 
+  const order = await Orders.findById(id)
+  if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
+
+  if (order.shipping?.status !== 'shipped') {
+    throw new ErrorResponse(400, 'ONLY ORDERS WITH STATUS SHIPPED CAN BE MARKED AS DELIVERED')
+  }
+
+  const deliveryDay = dayjs.utc(data.deliveredAt).add(7, 'hour')
+  const { shippedAt } = order.shipping
+  if (shippedAt && deliveryDay.isBefore(dayjs.utc(shippedAt).add(7, 'hour'), 'day')) {
+    throw new ErrorResponse(400, 'DELIVERY DATE IS BEFORE THE SHIPPING DATE')
+  }
+
+  const images = await UploadImages([file], 'deliveries')
+  let updated: OrderDocument
   try {
-    const order = await Orders.findById(id)
-    if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
-
-    if (order.shipping?.status !== 'shipped') {
-      throw new ErrorResponse(400, 'ONLY ORDERS WITH STATUS SHIPPED CAN BE MARKED AS DELIVERED')
-    }
-
-    const deliveryDay = dayjs.utc(data.deliveredAt).add(7, 'hour')
-    const { shippedAt } = order.shipping
-    if (shippedAt && deliveryDay.isBefore(dayjs.utc(shippedAt).add(7, 'hour'), 'day')) {
-      throw new ErrorResponse(400, 'DELIVERY DATE IS BEFORE THE SHIPPING DATE')
-    }
-
-    uploadImage = await CloudinaryUploader(file.buffer, 'deliveries')
-    const oldPublicID = order.shipping.proofImage?.imagePublicID
-    const updated = await UpdateShipping(
+    updated = await UpdateShipping(
       id,
       'shipped',
       {
         'shipping.status': 'delivered',
         'shipping.deliveredAt': data.deliveredAt,
-        'shipping.proofImage': {
-          imageURL: uploadImage.secure_url,
-          imagePublicID: uploadImage.public_id
-        }
+        'shipping.proofImage': images[0]
       },
       'delivered',
       'ONLY ORDERS WITH STATUS SHIPPED CAN BE MARKED AS DELIVERED',
       user
     )
-
-    if (oldPublicID) {
-      await cloudinary.uploader
-        .destroy(oldPublicID)
-        .catch((error) => LogError(error, { source: 'IMAGE DELETION', reference: oldPublicID }))
-    }
-
-    return updated
   } catch (error) {
-    if (uploadImage?.public_id) {
-      await cloudinary.uploader
-        .destroy(uploadImage.public_id)
-        .catch((error) =>
-          LogError(error, { source: 'IMAGE DELETION', reference: uploadImage?.public_id })
-        )
-    }
+    await DeleteImages(images.map((image) => image.imagePublicID))
     throw error
   }
+
+  const oldImageID = order.shipping.proofImage?.imagePublicID
+  if (oldImageID) await DeleteImages([oldImageID])
+
+  return updated
 }
 
 const UpdateReviewStatusHelper = async (

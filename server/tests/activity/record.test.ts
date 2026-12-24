@@ -10,6 +10,7 @@ import { ProductModel as Products } from '../../src/api/product/product.model.ts
 
 const PRODUCT = { name: 'Beras Merah', price: '70000', weightPerUnit: '10', description: 'Pulen' }
 const SHIPPING = {
+  deliveryMethod: 'courier',
   courier: 'JNE',
   fee: '15000',
   trackingNumber: 'JNE-12345',
@@ -247,6 +248,7 @@ describe('the activity log of an order', () => {
         item: { id: order._id },
         changes: [
           { field: 'status', from: 'processing', to: 'shipped' },
+          { field: 'deliveryMethod', to: 'courier' },
           { field: 'courier', to: 'JNE' },
           { field: 'fee', to: 15_000 },
           { field: 'trackingNumber', to: 'JNE-12345' },
@@ -267,6 +269,24 @@ describe('the activity log of an order', () => {
 
     expect(await Entries()).toMatchObject([
       { action: 'updated', changes: [{ field: 'fee', from: 15_000, to: 20_000 }] }
+    ])
+  })
+
+  it('shows the removed courier when the order changes to self delivery', async () => {
+    const user = await Admin()
+    const { order } = await CreateReservedOrder(SHIPPED)
+
+    await Request('PATCH', `/admin/orders/${order._id}/edit-shipping`, {
+      user,
+      body: { deliveryMethod: 'self-delivery', fee: 15_000, shippedAt: '2026-03-10' }
+    })
+
+    expect((await Entries()).map((entry) => entry.changes)).toEqual([
+      [
+        { field: 'deliveryMethod', from: 'courier', to: 'self-delivery' },
+        { field: 'courier', from: 'JNE' },
+        { field: 'trackingNumber', from: 'JNE-12345' }
+      ]
     ])
   })
 

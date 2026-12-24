@@ -17,6 +17,7 @@ const SHIPPED = {
   },
   shipping: {
     status: 'shipped',
+    deliveryMethod: 'courier',
     courier: 'JNE',
     fee: 15_000,
     trackingNumber: 'JNE-12345',

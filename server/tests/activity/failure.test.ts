@@ -11,6 +11,7 @@ import { images } from '../support/cloudinary.ts'
 const PRODUCT = { name: 'Beras Merah', price: '70000', weightPerUnit: '10' }
 const INVENTORY = { quantity: 500, receivedAt: '2026-01-01' }
 const SHIPPING = {
+  deliveryMethod: 'courier',
   courier: 'JNE',
   fee: '15000',
   trackingNumber: 'JNE-12345',

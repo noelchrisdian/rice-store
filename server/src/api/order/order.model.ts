@@ -86,6 +86,7 @@ const OrderSchemaModel = new Schema(
         longitude: { type: Number, required: true },
         notes: String
       },
+      deliveryMethod: { type: String, enum: ['self-delivery', 'courier'] },
       courier: String,
       fee: Number,
       trackingNumber: String,
@@ -100,8 +101,7 @@ const OrderSchemaModel = new Schema(
   { timestamps: true }
 )
 
-OrderSchemaModel
-  .index({ user: 1, createdAt: -1 })
+OrderSchemaModel.index({ user: 1, createdAt: -1 })
   .index({ 'payment.status': 1, createdAt: -1 })
   .index({ 'payment.status': 1, 'payment.expiryTime': 1 })
   .index({ 'payment.status': 1, 'payment.paidAt': 1 })

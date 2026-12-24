@@ -59,10 +59,10 @@ Last update: 2026-12-24. Branch: `server-typescript-upgrade`.
 | Product slug | ADR-012, [spec](specs/product_review_feature.md) phase 1 | Done on 2026-12-24 |
 | Several product images, and the image cleanup | ADR-013, spec phase 2 | Done on 2026-12-24 |
 | Review images | ADR-013, spec phase 3 | Done on 2026-12-24 |
-| Use the image cleanup of ADR-013 for avatars and delivery proof too. A failed deletion there is only logged | Owner, 2026-12-24 | Future work |
+| Use the image cleanup of ADR-013 for avatars too. A failed deletion there is only logged | Owner, 2026-12-24 | Future work |
 | Error log | ADR-014, [spec](specs/logging_feature.md) phase 1 | Done on 2026-12-24 |
 | Activity log of admins | ADR-015, spec phase 2 | Done on 2026-12-24 |
-| Self delivery when no courier is given | ADR-016 | Not started. Starts after the commit of the activity log |
+| Delivery method (self delivery or courier), and the image cleanup for delivery proof | ADR-016, ADR-013 | Done on 2026-12-24 |
 | Rebuild the client with a new architecture | Owner, 2026-12-23 | Planned. Do not deploy the server before it: checkout, sign-up and profile edit of the current client get a 400 |
 
 "Done" means that the code is in the working tree and passed the tests below.
@@ -151,6 +151,7 @@ Not covered: database connection errors, the welcome reply of `GET /`, and some 
 - Review images: `pnpm typecheck` passes, and `pnpm test` passes with 885 tests. A test fails when one of these is removed: the checks before the upload, the checks in the transaction, the deletion of images after a failed save, the review images in the product deletion.
 - Error log: `pnpm typecheck` passes, and `pnpm test` passes with 900 tests. A test fails when one of these is removed: the log of our own 5xx errors, the check for an error that is already logged, the removal of the query text, the handling of a failed save. A real crash and a real unhandled rejection, with an in-memory database, each saved one entry and stopped the server with exit code 1. The search in Railway is not checked.
 - Activity log: `pnpm typecheck` passes, and `pnpm test` passes with 954 tests, 54 of them in `tests/activity`. A test fails when one of these is broken: the entry is in the transaction, the old values are read in the transaction, an edit without a change makes no entry, an admin without an account is rejected.
+- Delivery method and proof image cleanup: `pnpm typecheck` passes, and `pnpm test` passes with 975 tests. A test fails when one of these is broken: each half of the validation rule, the removal of the old courier and number, the cleanup entry, and its place in the transaction.
 - `convert_products.ts` ran only against an in-memory database: conversion, a second run, equal slugs and an empty slug.
 - Not checked: the real Cloudinary service.
 

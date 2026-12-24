@@ -154,7 +154,7 @@ try {
 - **Rule** (S-04): change cart lines with `updateOne` and the product ID. Do not load a cart and `save()` it; a simultaneous checkout corrupts it.
 - **Accepted** (F-13): call external services outside the transaction, and emit after the commit, outside the `try` that aborts it.
 - **Rule** (S-12): use `session.withTransaction(…)`, which retries temporary write conflicts. The callback can run more than once, so load the documents inside it and do not change outer variables.
-- **Rule** (S-14): add `.catch((error) => LogError(error, { source: 'IMAGE DELETION', reference: <image ID> }))` to each `cloudinary.uploader.destroy` call, so that a failed cleanup does not hide the first error. This applies to avatars and delivery proof. Product and review images use `DeleteImages`.
+- **Rule** (S-14): add `.catch((error) => LogError(error, { source: 'IMAGE DELETION', reference: <image ID> }))` to each `cloudinary.uploader.destroy` call, so that a failed cleanup does not hide the first error. This applies to avatars. Product, review and delivery proof images use `DeleteImages`.
 - **Rule** (ADR-015): an admin route that changes shop data calls `LogActivity` from `api/activity/activity.utils.ts` in the same transaction. Read the old values in that transaction, and get the changes with `CompareValues`. Do not record image links or personal data of customers.
 - **Rule**: emit socket events after the commit: `GetIO().to('admin').emit('orders:event', { orderID, type })`.
 
@@ -194,6 +194,7 @@ try {
 - **Accepted** (S-05): each Midtrans call needs a 10-second timeout. The package sets none.
 - The Midtrans sandbox (`isProduction: false`) is intentional. Do not change it without a request.
 - **Rule** (ADR-008): `shipping.fee` is paid in cash. Do not add it to `totalPrice` or the Midtrans amount.
+- **Rule** (ADR-016): an order with `shipping.deliveryMethod` `courier` has a courier and a tracking number. An order with `self-delivery` has neither.
 - Read the payment state from `client.transaction.notification(data)`, which asks Midtrans for it. Do not trust the webhook body.
 - **Accepted** (ADR-004): a job expires unpaid orders after `payment.expiryTime` and restores their stock, cancellation also cancels the Snap session, and a payment on a cancelled order is flagged for an admin in `payment.latePaymentAt`. Use `CloseMidtransPayment`, `ApplyMidtransStatus` and `CancelOrderLocally` in `order.utils.ts`; do not change a payment status in another way.
 - **Accepted** (ADR-009): a `deny` does not close an unpaid order. A `deny` of the successful transaction is a reversal: it sets `payment.reversedAt`, and restores the stock only if the order is not shipped. Add to `payment.history`; do not change or remove its entries.

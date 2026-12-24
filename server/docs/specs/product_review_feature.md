@@ -16,7 +16,7 @@
 - Redirects from old slugs, and slugs that an admin types.
 - Editing a review, or removing one image from a review.
 - Several images for an avatar or a delivery proof. They keep their single `image` field.
-- The cleanup retry for avatars and delivery proof. It is recorded as future work in [STATUS.md](../STATUS.md).
+- The cleanup retry for avatars. It is recorded as future work in [STATUS.md](../STATUS.md). Delivery proof has it since ADR-016.
 
 ## Terms
 

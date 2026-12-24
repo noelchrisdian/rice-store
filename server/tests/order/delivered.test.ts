@@ -1,10 +1,12 @@
 import { Types } from 'mongoose'
 import { describe, expect, it, vi } from 'vitest'
 
+import { ActivityModel as Activities } from '../../src/api/activity/activity.model.ts'
 import { CreateReservedOrder, HoldUploads, SHIPPED } from './support.ts'
 import { CreateUser } from '../support/data.ts'
 import { Form, Request } from '../support/request.ts'
 import { images } from '../support/cloudinary.ts'
+import { ImageCleanupModel as ImageCleanups } from '../../src/shared/service/image.service.ts'
 import { OrderModel as Orders } from '../../src/api/order/order.model.ts'
 
 const FIELDS = { deliveredAt: '2026-03-12T05:00:00.000Z' }
@@ -47,6 +49,21 @@ describe('PATCH /admin/orders/:id/delivered', () => {
       }
     })
     expect(images.destroy).toHaveBeenCalledExactlyOnceWith('old-image')
+    expect(await ImageCleanups.countDocuments()).toBe(0)
+  })
+
+  it('has the shipping image on the cleanup list before the deletion starts', async () => {
+    const user = await CreateUser({ role: 'admin' })
+    const { order } = await CreateReservedOrder(SHIPPED)
+    let listed: string[] = []
+    images.destroy.mockImplementation(async () => {
+      listed = await ImageCleanups.distinct('_id')
+      return { result: 'ok' }
+    })
+
+    await Request('PATCH', `/admin/orders/${order._id}/delivered`, { user, body: Form(FIELDS) })
+
+    expect(listed).toEqual(['old-image'])
   })
 
   it('succeeds when the old image cannot be deleted', async () => {
@@ -62,6 +79,7 @@ describe('PATCH /admin/orders/:id/delivered', () => {
       status: 'delivered',
       proofImage: { imagePublicID: 'rice-store/deliveries/1' }
     })
+    expect(await ImageCleanups.distinct('_id')).toEqual(['old-image'])
   })
 
   it('keeps the shipping image and deletes the new one when the save fails', async () => {
@@ -74,6 +92,22 @@ describe('PATCH /admin/orders/:id/delivered', () => {
 
     expect(status).toBe(500)
     expect(images.destroy).toHaveBeenCalledExactlyOnceWith('rice-store/deliveries/1')
+    expect(await Orders.findById(order._id).lean()).toEqual(order.toObject())
+  })
+
+  it('puts only the new image on the cleanup list when the save fails', async () => {
+    const user = await CreateUser({ role: 'admin' })
+    const { order } = await CreateReservedOrder(SHIPPED)
+    vi.spyOn(Activities, 'create').mockRejectedValueOnce(new Error('save failed'))
+    images.destroy.mockRejectedValue(new Error('cleanup failed'))
+
+    const { status } = await Request('PATCH', `/admin/orders/${order._id}/delivered`, {
+      user,
+      body: Form(FIELDS)
+    })
+
+    expect(status).toBe(500)
+    expect(await ImageCleanups.distinct('_id')).toEqual(['rice-store/deliveries/1'])
     expect(await Orders.findById(order._id).lean()).toEqual(order.toObject())
   })
 

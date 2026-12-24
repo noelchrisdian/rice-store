@@ -142,7 +142,7 @@ A new admin route that changes shop data must also write an entry.
 | --- | --- |
 | Product | `name`, `price`, `description`, `unit`, `weightPerUnit`, `images` (the number of images) |
 | Inventory | `quantity`, `remaining`, `receivedAt` |
-| Order | `status`, `courier`, `fee`, `trackingNumber`, `shippedAt`, `deliveredAt` |
+| Order | `status`, `deliveryMethod`, `courier`, `fee`, `trackingNumber`, `shippedAt`, `deliveredAt` |
 | Review | `deleted` |
 
 - `images` is recorded when an image is added or removed, also if the number stays the same. If only the order changes, the entry has the field `imageOrder` without values.
