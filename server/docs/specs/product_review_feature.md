@@ -1,7 +1,7 @@
 # Product slug, product images and review images
 
 - **Date**: 2026-12-24
-- **Status**: agreed with the owner. Phases 1 and 2 are implemented (2026-12-24). Phase 3 is not started.
+- **Status**: agreed with the owner. All three phases are implemented (2026-12-24).
 - **Major decisions**: ADR-012 and ADR-013 in [ADR.md](../ADR.md). This file holds the details.
 
 ## Goal
@@ -164,6 +164,8 @@ Known limit: if Cloudinary and MongoDB both fail directly after an upload, or th
 | `GET /reviews` (home page) | No |
 
 More than 3 files give `400 'TOO MANY IMAGES, MAXIMUM IS 3'`.
+
+Known limit: if an admin deletes a product at the same moment that a customer reviews it, the review can be saved after the product is deleted. Its images then stay in Cloudinary unused. No page shows them.
 
 ## Phases and release
 

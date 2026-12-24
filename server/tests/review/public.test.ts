@@ -4,6 +4,8 @@ import { CreateProduct, CreateReview, CreateUser } from '../support/data.ts'
 import { Request } from '../support/request.ts'
 import { UserModel as Users } from '../../src/api/users/user.model.ts'
 
+const IMAGES = [{ imageURL: 'http://images.test/review', imagePublicID: 'review' }]
+
 describe('GET /reviews', () => {
   it('shows the 5 newest visible reviews with 5 stars, of all products', async () => {
     const user = await CreateUser()
@@ -12,6 +14,7 @@ describe('GET /reviews', () => {
     for (const day of [3, 6, 1, 5, 2, 4]) {
       await CreateReview(user, day % 2 ? rice : other, {
         comment: `Hari ${day}`,
+        images: IMAGES,
         createdAt: `2026-03-0${day}`
       })
     }
@@ -81,6 +84,26 @@ describe('GET /products/:slug/reviews', () => {
       star2: 0,
       star1: 2
     })
+  })
+})
+
+describe('review images in GET /products/:slug/reviews', () => {
+  it('shows the images of visible reviews, and none of a hidden review', async () => {
+    const user = await CreateUser()
+    const product = await CreateProduct()
+    await CreateReview(user, product, { images: IMAGES, createdAt: '2026-03-02' })
+    await CreateReview(user, product, { createdAt: '2026-03-01' })
+    await CreateReview(user, product, {
+      images: [{ imageURL: 'http://images.test/hidden', imagePublicID: 'hidden' }],
+      deleted: true
+    })
+
+    const { body } = await Request('GET', `/products/${product.slug}/reviews`)
+
+    expect(body.data.reviews.map((review: { images: unknown }) => review.images)).toEqual([
+      IMAGES,
+      []
+    ])
   })
 })
 

@@ -88,7 +88,7 @@ const GetReviewsHelper = async (
 
   const [reviews, total, analytics] = await Promise.all([
     Reviews.find({ product: productId })
-      .select('user rating comment createdAt deleted')
+      .select('user rating comment images createdAt deleted')
       .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 })

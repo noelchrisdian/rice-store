@@ -153,7 +153,7 @@ try {
 - **Rule** (S-04): change cart lines with `updateOne` and the product ID. Do not load a cart and `save()` it; a simultaneous checkout corrupts it.
 - **Accepted** (F-13): call external services outside the transaction, and emit after the commit, outside the `try` that aborts it.
 - **Rule** (S-12): use `session.withTransaction(…)`, which retries temporary write conflicts. The callback can run more than once, so load the documents inside it and do not change outer variables.
-- **Rule** (S-14): add `.catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))` to each `cloudinary.uploader.destroy` call, so that a failed cleanup does not hide the first error. This applies to avatars and delivery proof. Product images use `DeleteImages`.
+- **Rule** (S-14): add `.catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))` to each `cloudinary.uploader.destroy` call, so that a failed cleanup does not hide the first error. This applies to avatars and delivery proof. Product and review images use `DeleteImages`.
 - **Rule**: emit socket events after the commit: `GetIO().to('admin').emit('orders:event', { orderID, type })`.
 
 - **Rule** (S-23): when an update depends on the current status, put that status in the update filter, also if the code checked it before. Reply with the error of the first check if nothing matches.
@@ -178,6 +178,7 @@ try {
 ### Reviews
 
 - **Rule** (owner, 2026-12-19): a hidden review (`deleted: true`) does not count in any rating or star count. The admin list still shows it, so `meta.total` includes it.
+- **Accepted** (ADR-013): `CreateReviewHelper` runs `CheckReviewAllowed` before the upload and again in the transaction. Keep both: the first prevents uploads for a rejected review, the second stops a simultaneous review.
 
 ### Order data
 

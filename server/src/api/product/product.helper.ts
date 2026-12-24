@@ -111,15 +111,19 @@ const UpdateProductHelper = async (
 
 const DeleteProductHelper = async (id: string): Promise<ProductDocument> => {
   const session = await mongoose.startSession()
-  let product: ProductDocument
+  let result: { product: ProductDocument; imageIDs: string[] }
 
   try {
-    product = await session.withTransaction(async () => {
+    result = await session.withTransaction(async () => {
       const deleted = await Products.findOneAndDelete({ _id: id }).session(session)
       if (!deleted) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
+      const reviews = await Reviews.find({ product: deleted._id }).select('images').session(session)
+      const imageIDs = [deleted, ...reviews].flatMap(({ images }) =>
+        images.map((image) => image.imagePublicID)
+      )
       await ImageCleanups.insertMany(
-        deleted.images.map((image) => ({ _id: image.imagePublicID })),
+        imageIDs.map((_id) => ({ _id })),
         { session }
       )
       await Inventories.deleteMany({ product: deleted._id }).session(session)
@@ -129,15 +133,15 @@ const DeleteProductHelper = async (id: string): Promise<ProductDocument> => {
         { $pull: { products: { product: deleted._id } } }
       ).session(session)
 
-      return deleted
+      return { product: deleted, imageIDs }
     })
   } finally {
     await session.endSession()
   }
 
-  await DeleteImages(product.images.map((image) => image.imagePublicID))
+  await DeleteImages(result.imageIDs)
 
-  return product
+  return result.product
 }
 
 export {

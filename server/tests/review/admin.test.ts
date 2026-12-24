@@ -6,6 +6,7 @@ import { Request } from '../support/request.ts'
 import { ReviewModel as Reviews } from '../../src/api/review/review.model.ts'
 import { UserModel as Users } from '../../src/api/users/user.model.ts'
 
+const IMAGES = [{ imageURL: 'http://images.test/review', imagePublicID: 'review' }]
 const NO_RATINGS = { average: 0, total: 0, star5: 0, star4: 0, star3: 0, star2: 0, star1: 0 }
 
 describe('GET /admin/products/:id/reviews', () => {
@@ -17,6 +18,7 @@ describe('GET /admin/products/:id/reviews', () => {
     const newest = await CreateReview(customer, product, {
       rating: 1,
       comment: 'Ulasan kasar',
+      images: IMAGES,
       deleted: true,
       createdAt: '2026-03-03'
     })
@@ -44,6 +46,7 @@ describe('GET /admin/products/:id/reviews', () => {
       },
       rating: 1,
       comment: 'Ulasan kasar',
+      images: IMAGES,
       deleted: true,
       createdAt: '2026-03-03T00:00:00.000Z'
     })

@@ -38,7 +38,7 @@ const GetGlobalProductReviewsHelper = async (
 
   const [reviews, analytics] = await Promise.all([
     Reviews.find({ product: product._id, deleted: false })
-      .select('user rating comment createdAt')
+      .select('user rating comment images createdAt')
       .limit(5)
       .sort({ createdAt: -1 })
       .populate<Pick<GlobalProductReviewsResponse['reviews'][number], 'user'>>(

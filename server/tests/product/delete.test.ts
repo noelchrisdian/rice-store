@@ -17,6 +17,9 @@ import { ProductModel as Products } from '../../src/api/product/product.model.ts
 import { Request } from '../support/request.ts'
 import { ReviewModel as Reviews } from '../../src/api/review/review.model.ts'
 
+const Images = (...ids: string[]) =>
+  ids.map((id) => ({ imageURL: `http://images.test/${id}`, imagePublicID: id }))
+
 describe('DELETE /admin/products/:id', () => {
   it('deletes the product with its batches, reviews, cart lines and images only', async () => {
     const user = await CreateUser({ role: 'admin' })
@@ -24,15 +27,15 @@ describe('DELETE /admin/products/:id', () => {
     const second = await CreateUser()
     const product = await CreateProduct({
       name: 'Beras Merah',
-      images: ['a', 'b'].map((id) => ({ imageURL: `http://images.test/${id}`, imagePublicID: id }))
+      images: Images('a', 'b')
     })
     const other = await CreateProduct()
     await CreateInventory(product)
     await CreateInventory(product, { expiredAt: new Date('2020-01-01') })
     const otherInventory = await CreateInventory(other)
-    await CreateReview(first, product)
-    await CreateReview(second, product, { deleted: true })
-    const otherReview = await CreateReview(first, other)
+    await CreateReview(first, product, { images: Images('c', 'd') })
+    await CreateReview(second, product, { images: Images('e'), deleted: true })
+    const otherReview = await CreateReview(first, other, { images: Images('f') })
     await CreateCart(first, [
       { product, quantity: 1 },
       { product: other, quantity: 3 }
@@ -51,7 +54,7 @@ describe('DELETE /admin/products/:id', () => {
       expect.objectContaining({ product: other._id, quantity: 3 })
     ])
     expect((await Carts.findOne({ user: second._id }).lean())!.products).toEqual([])
-    expect(images.destroy.mock.calls.flat().sort()).toEqual(['a', 'b'])
+    expect(images.destroy.mock.calls.flat().sort()).toEqual(['a', 'b', 'c', 'd', 'e'])
     expect(await ImageCleanups.countDocuments()).toBe(0)
   })
 

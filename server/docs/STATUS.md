@@ -58,7 +58,7 @@ Last update: 2026-12-24. Branch: `server-typescript-upgrade`.
 | Remove `User.address`, released with the client | ADR-010, spec step 3 | Server done on 2026-12-23. Client not started |
 | Product slug | ADR-012, [spec](specs/product_review_feature.md) phase 1 | Done on 2026-12-24 |
 | Several product images, and the image cleanup | ADR-013, spec phase 2 | Done on 2026-12-24 |
-| Review images | ADR-013, spec phase 3 | Not started |
+| Review images | ADR-013, spec phase 3 | Done on 2026-12-24 |
 | Use the image cleanup of ADR-013 for avatars and delivery proof too. A failed deletion there is only logged | Owner, 2026-12-24 | Future work |
 | Rebuild the client with a new architecture | Owner, 2026-12-23 | Planned. Do not deploy the server before it: checkout, sign-up and profile edit of the current client get a 400 |
 
@@ -144,6 +144,7 @@ Not covered: database connection errors, the welcome reply of `GET /`, and some 
 
 - Product slug: `pnpm typecheck` passes, and `pnpm test` passes with 851 tests. The test for simultaneous creates fails without the unique index.
 - Product images and image cleanup: `pnpm typecheck` passes, and `pnpm test` passes with 872 tests. A test fails when one of these is removed: the second check in the transaction, the cleanup entry in the transaction, the deletion of new images after a failed save.
+- Review images: `pnpm typecheck` passes, and `pnpm test` passes with 885 tests. A test fails when one of these is removed: the checks before the upload, the checks in the transaction, the deletion of images after a failed save, the review images in the product deletion.
 - `convert_products.ts` ran only against an in-memory database: conversion, a second run, equal slugs and an empty slug.
 - Not checked: the real Cloudinary service.
 

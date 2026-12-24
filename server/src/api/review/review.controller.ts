@@ -12,7 +12,13 @@ const CreateReview = async (req: UserRequest, res: Response, next: NextFunction)
     const orderId = await ValidationInput(ObjectIdSchema, req.params.orderId)
     const productId = await ValidationInput(ObjectIdSchema, req.params.productId)
     const data = await ValidationInput(ReviewSchema, req.body)
-    const review = await CreateReviewHelper(data, orderId, productId, req.user!)
+    const review = await CreateReviewHelper(
+      data,
+      orderId,
+      productId,
+      req.user!,
+      (req.files ?? []) as Express.Multer.File[]
+    )
     SendSuccess(res, review, 'Review has been created', 201)
   } catch (error) {
     next(error)

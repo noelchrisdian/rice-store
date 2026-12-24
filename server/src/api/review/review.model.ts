@@ -26,6 +26,19 @@ const ReviewSchemaModel = new Schema(
     comment: {
       type: String
     },
+    images: [
+      {
+        _id: false,
+        imageURL: {
+          type: String,
+          required: true
+        },
+        imagePublicID: {
+          type: String,
+          required: true
+        }
+      }
+    ],
     deleted: {
       type: Boolean,
       default: false

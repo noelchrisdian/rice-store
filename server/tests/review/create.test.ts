@@ -2,12 +2,14 @@ import { Types } from 'mongoose'
 import { describe, expect, it, vi } from 'vitest'
 
 import { CreateOrder, CreateProduct, CreateReview, CreateUser } from '../support/data.ts'
+import { ImagesForm, Request } from '../support/request.ts'
+import { images } from '../support/cloudinary.ts'
 import { OrderModel as Orders } from '../../src/api/order/order.model.ts'
 import { ProductModel as Products } from '../../src/api/product/product.model.ts'
-import { Request } from '../support/request.ts'
 import { ReviewModel as Reviews } from '../../src/api/review/review.model.ts'
 
 const BODY = { rating: 4, comment: 'Beras pulen dan wangi' }
+const FORM = { ...BODY, rating: '4' }
 
 const PrepareOrder = async (status = 'delivered') => {
   const user = await CreateUser()
@@ -206,6 +208,152 @@ describe('one review for each order line', () => {
     expect(create).toHaveBeenCalledOnce()
     await ExpectNotReviewed(order._id)
     expect((await Request('POST', path, { user, body: BODY })).status).toBe(201)
+  })
+})
+
+describe('review images', () => {
+  it('saves up to 3 images in the order of the form', async () => {
+    const { user, path } = await PrepareOrder()
+
+    const { status, body } = await Request('POST', path, {
+      user,
+      body: ImagesForm(FORM, ['a', 'b', 'c'])
+    })
+
+    const expected = [1, 2, 3].map((id) => ({
+      imageURL: `http://images.test/rice-store/reviews/${id}.png`,
+      imagePublicID: `rice-store/reviews/${id}`
+    }))
+    expect(status).toBe(201)
+    expect(images.upload.mock.calls.map(([, file]) => String(file))).toEqual(['a', 'b', 'c'])
+    expect(body.data).toMatchObject({ ...BODY, images: expected })
+    expect((await Reviews.findOne().lean())?.images).toEqual(expected)
+    expect(images.destroy).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['JSON', BODY],
+    ['a form', ImagesForm(FORM, [])]
+  ])('accepts a review without images as %s', async (_name, input) => {
+    const { user, path } = await PrepareOrder()
+
+    const { status, body } = await Request('POST', path, { user, body: input })
+
+    expect(status).toBe(201)
+    expect(body.data.images).toEqual([])
+    expect(images.upload).not.toHaveBeenCalled()
+  })
+
+  it('rejects 4 images', async () => {
+    const { user, order, path } = await PrepareOrder()
+
+    const { status, body } = await Request('POST', path, {
+      user,
+      body: ImagesForm(FORM, ['a', 'b', 'c', 'd'])
+    })
+
+    expect(status).toBe(400)
+    expect(body.message).toBe('TOO MANY IMAGES, MAXIMUM IS 3')
+    expect(images.upload).not.toHaveBeenCalled()
+    await ExpectNotReviewed(order._id)
+  })
+
+  it('uploads nothing for the order of another customer', async () => {
+    const { path } = await PrepareOrder()
+
+    const { status } = await Request('POST', path, {
+      user: await CreateUser(),
+      body: ImagesForm(FORM)
+    })
+
+    expect(status).toBe(404)
+    expect(images.upload).not.toHaveBeenCalled()
+  })
+
+  it('uploads nothing for an order that is not delivered', async () => {
+    const { user, path } = await PrepareOrder('shipped')
+
+    const { status } = await Request('POST', path, { user, body: ImagesForm(FORM) })
+
+    expect(status).toBe(403)
+    expect(images.upload).not.toHaveBeenCalled()
+  })
+
+  it('uploads nothing for a second review', async () => {
+    const { user, path } = await PrepareOrder()
+    await Request('POST', path, { user, body: BODY })
+
+    const { status } = await Request('POST', path, { user, body: ImagesForm(FORM) })
+
+    expect(status).toBe(400)
+    expect(images.upload).not.toHaveBeenCalled()
+  })
+
+  it('uploads nothing for an invalid comment', async () => {
+    const { user, path } = await PrepareOrder()
+
+    const { status } = await Request('POST', path, {
+      user,
+      body: ImagesForm({ ...FORM, comment: 'a' })
+    })
+
+    expect(status).toBe(400)
+    expect(images.upload).not.toHaveBeenCalled()
+  })
+
+  it('saves nothing and deletes the other images when one upload fails', async () => {
+    const { user, order, path } = await PrepareOrder()
+    images.upload.mockImplementation(async (_folder, file) => {
+      if (String(file) === 'b') throw new Error('Cloudinary is down')
+      return { secure_url: `http://images.test/${file}`, public_id: String(file) }
+    })
+
+    const { status } = await Request('POST', path, {
+      user,
+      body: ImagesForm(FORM, ['a', 'b', 'c'])
+    })
+
+    expect(status).toBe(500)
+    expect(images.destroy.mock.calls.flat().sort()).toEqual(['a', 'c'])
+    await ExpectNotReviewed(order._id)
+  })
+
+  it('deletes the uploaded images when the save fails', async () => {
+    const { user, order, path } = await PrepareOrder()
+    vi.spyOn(Orders, 'findOneAndUpdate').mockImplementationOnce(() => {
+      throw new Error('database failure')
+    })
+
+    const { status } = await Request('POST', path, { user, body: ImagesForm(FORM, ['a', 'b']) })
+
+    expect(status).toBe(500)
+    expect(images.destroy.mock.calls.flat().sort()).toEqual([
+      'rice-store/reviews/1',
+      'rice-store/reviews/2'
+    ])
+    await ExpectNotReviewed(order._id)
+  })
+
+  it('keeps only the images of the saved review for simultaneous reviews', async () => {
+    const { user, path } = await PrepareOrder()
+    let release = () => {}
+    const bothUploaded = new Promise<void>((resolve) => (release = resolve))
+    images.upload.mockImplementation(async (_folder, file) => {
+      if (images.upload.mock.calls.length === 2) release()
+      await bothUploaded
+      return { secure_url: `http://images.test/${file}`, public_id: String(file) }
+    })
+
+    const replies = await Promise.all(
+      ['a', 'b'].map((file) => Request('POST', path, { user, body: ImagesForm(FORM, [file]) }))
+    )
+
+    expect(replies.map(({ status }) => status).sort()).toEqual([201, 400])
+    const saved = (await Reviews.find().lean()).flatMap((review) =>
+      review.images.map((image) => image.imagePublicID)
+    )
+    expect(saved).toHaveLength(1)
+    expect(images.destroy.mock.calls.flat()).toEqual(saved[0] === 'a' ? ['b'] : ['a'])
   })
 })
 

@@ -24,6 +24,8 @@ const PORT = process.env.PORT || 3000
 const CLIENT_ORIGIN =
   NODE_ENV === 'production' ? 'https://tokoberasad.up.railway.app' : 'http://localhost:5173'
 
+const DUMMY_HASH = '$2b$12$7aiXgrcxip1Cd79LiTlT0ev6Sowusxw2uKy7t82w739vflEmtbLQa'
+
 const STORE = { LATITUDE: -7.505165, LONGITUDE: 110.207374, DELIVERY_RADIUS_KM: 10 }
 
 export {
@@ -31,6 +33,7 @@ export {
   CLIENT_ORIGIN,
   CLOUDINARY_CONFIG,
   DB_URL,
+  DUMMY_HASH,
   JWT_SECRET,
   MIDTRANS_CONFIG,
   NODE_ENV,

@@ -11,7 +11,7 @@ import type {
   UserDocument
 } from '../user.type.ts'
 import type { UserAuthentication } from '../../../shared/types/user.type.ts'
-import { AVATAR, JWT_SECRET } from '../../../core/config.ts'
+import { AVATAR, DUMMY_HASH, JWT_SECRET } from '../../../core/config.ts'
 import { CloudinaryUploader } from '../../../shared/service/multer.service.ts'
 import { ErrorResponse } from '../../../shared/error/error_response.ts'
 import { UserModel as Users } from '../user.model.ts'
@@ -23,10 +23,7 @@ const SignInHelper = async (data: SignInRequest): Promise<SignInResponse> => {
   }
 
   const user = await Users.findOne({ phoneNumber })
-  const passwordMatch = await compare(
-    password,
-    user?.password ?? '$2b$12$7aiXgrcxip1Cd79LiTlT0ev6Sowusxw2uKy7t82w739vflEmtbLQa'
-  )
+  const passwordMatch = await compare(password, user?.password ?? DUMMY_HASH)
   if (!user || !passwordMatch) {
     throw new ErrorResponse(401, 'INCORRECT PHONE NUMBER OR PASSWORD')
   }

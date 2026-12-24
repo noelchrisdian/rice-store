@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { CreateProduct, CreateUser } from '../support/data.ts'
+import { CreateProduct, CreateReview, CreateUser } from '../support/data.ts'
 import {
   ImageCleanupModel as ImageCleanups,
   RetryImageCleanup
@@ -68,6 +68,18 @@ describe('image cleanup', () => {
 
     expect(saved.sort()).toEqual(ids)
     expect(await ImageCleanups.countDocuments()).toBe(0)
+  })
+
+  it('keeps a review image of a deleted product for the retry', async () => {
+    const user = await CreateUser({ role: 'admin' })
+    const product = await CreateProduct({ images: [IMAGES[0]] })
+    await CreateReview(user, product, { images: [IMAGES[1]] })
+    FailFor('b')
+
+    const { status } = await Request('DELETE', `/admin/products/${product._id}`, { user })
+
+    expect(status).toBe(200)
+    expect(await ImageCleanups.distinct('_id')).toEqual(['b'])
   })
 
   it('deletes the other images when one fails', async () => {

@@ -1,6 +1,7 @@
 import type { Types } from 'mongoose'
 import { z } from 'zod'
 
+import type { Image } from '../../../shared/service/image.service.ts'
 import type { Order } from '../../order/order.type.ts'
 import type { Page } from '../../../shared/types/pagination.type.ts'
 import type { Product } from '../../product/product.type.ts'
@@ -59,6 +60,7 @@ type ReviewAnalyticsResponse = Omit<ReviewStatistic, 'average'> & { average: str
 
 type AdminReviewsResponse = {
   reviews: (Pick<Review, 'rating' | 'comment' | 'createdAt' | 'deleted'> & {
+    images: Image[]
     _id: Types.ObjectId
     user: Pick<AdminUser, '_id' | 'name' | 'avatar'> | null
   })[]
