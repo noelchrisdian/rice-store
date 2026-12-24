@@ -2,6 +2,7 @@ import type { HydratedDocument, InferSchemaType, Types } from 'mongoose'
 import type { z } from 'zod'
 
 import type { Address } from '../address/address.type.ts'
+import type { Image } from '../../shared/service/image.service.ts'
 import type { OrderSchema } from './order.schema.ts'
 import type { OrderSchemaModel } from './order.model.ts'
 import type { Page } from '../../shared/types/pagination.type.ts'
@@ -16,8 +17,9 @@ type OrderPopulatedDetail = {
   user: (OrderMidtransUser & { _id: Types.ObjectId }) | null
   products: {
     _id: Types.ObjectId
-    product: (Pick<Product, 'name' | 'slug' | 'image' | 'weightPerUnit'> & {
+    product: (Pick<Product, 'name' | 'slug' | 'weightPerUnit'> & {
       _id: Types.ObjectId
+      images: Image[]
     }) | null
     quantity: number
     name?: string | null

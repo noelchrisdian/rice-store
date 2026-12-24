@@ -1,7 +1,7 @@
 # Product slug, product images and review images
 
 - **Date**: 2026-12-24
-- **Status**: agreed with the owner. Phase 1 is implemented (2026-12-24). Phases 2 and 3 are not started.
+- **Status**: agreed with the owner. Phases 1 and 2 are implemented (2026-12-24). Phase 3 is not started.
 - **Major decisions**: ADR-012 and ADR-013 in [ADR.md](../ADR.md). This file holds the details.
 
 ## Goal
@@ -179,10 +179,10 @@ Release all phases together with the new client. The current client reads `produ
 
 ### Existing data
 
-The deployed site and the local `.env` of the owner use the same hosted database (owner, 2026-12-24). So:
+The deployed site and the local `.env` of the owner used the same hosted database. Staging uses its own database, `rice-store-staging`, since 2026-12-24. So:
 
 - Do not start this branch with the hosted database before the release. Use another `DB_URL` for development. The tests do not need it.
-- The conversion script runs once, at the release, directly before the new server version starts. It does not see changes that are made on the old site after it runs.
+- The conversion script runs once, at the release, directly before the new server version starts. It does not see changes that are made on the old site after it runs. When the slug index exists, the old server can add only one more product, because its products have no slug.
 - The unique index on the slug cannot be built while products have no slug, so the script must run before the new version starts.
 
 The script is one file, `server/convert_products.ts`. It is not committed: `.git/info/exclude` lists it. The owner runs it, because it needs `.env`.

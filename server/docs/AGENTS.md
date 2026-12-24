@@ -153,7 +153,7 @@ try {
 - **Rule** (S-04): change cart lines with `updateOne` and the product ID. Do not load a cart and `save()` it; a simultaneous checkout corrupts it.
 - **Accepted** (F-13): call external services outside the transaction, and emit after the commit, outside the `try` that aborts it.
 - **Rule** (S-12): use `session.withTransaction(…)`, which retries temporary write conflicts. The callback can run more than once, so load the documents inside it and do not change outer variables.
-- **Rule** (S-14): add `.catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))` to each `cloudinary.uploader.destroy` call, so that a failed cleanup does not hide the first error.
+- **Rule** (S-14): add `.catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))` to each `cloudinary.uploader.destroy` call, so that a failed cleanup does not hide the first error. This applies to avatars and delivery proof. Product images use `DeleteImages`.
 - **Rule**: emit socket events after the commit: `GetIO().to('admin').emit('orders:event', { orderID, type })`.
 
 - **Rule** (S-23): when an update depends on the current status, put that status in the update filter, also if the code checked it before. Reply with the error of the first check if nothing matches.
@@ -173,6 +173,7 @@ try {
 ### Products
 
 - **Accepted** (ADR-012): the slug comes from the name. Set it in the helper with `CreateProductSlug`, not in a `save` hook, because `findOneAndUpdate` skips hooks. Only the public product routes use the slug; all other routes use the ID.
+- **Accepted** (ADR-013): for lists of images use `ReceiveImages` in the router, and `UploadImages` and `DeleteImages` from `shared/service/image.service.ts` in the helper. The transaction that removes an image also adds its ID to `ImageCleanups`; call `DeleteImages` after the commit. It never throws, and a job retries what fails. `ImageCleanupModel` is in the same service file, because it has one field and exists only for the image cleanup; module models stay in `<module>.model.ts`.
 
 ### Reviews
 

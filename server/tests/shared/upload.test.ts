@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { CreateUser } from '../support/data.ts'
-import { Form, Request } from '../support/request.ts'
+import { Form, ImagesForm, Request } from '../support/request.ts'
 import { images } from '../support/cloudinary.ts'
 
 const FIELDS = { name: 'Beras Upload', price: '50000', weightPerUnit: '5' }
@@ -12,7 +12,10 @@ describe('image uploads', () => {
     const user = await CreateUser({ role: 'admin' })
     const file = new File(['file content'], 'a.webp', { type: 'image/webp' })
 
-    const { status } = await Request('POST', '/admin/products', { user, body: Form(FIELDS, file) })
+    const { status } = await Request('POST', '/admin/products', {
+      user,
+      body: ImagesForm(FIELDS, [file])
+    })
 
     expect(status).toBe(201)
     expect(images.upload).toHaveBeenCalledExactlyOnceWith(
@@ -26,43 +29,27 @@ describe('image uploads', () => {
     const file = new File([new Uint8Array(10 * MB - 1)], 'a.png', { type: 'image/png' })
 
     expect(
-      (await Request('POST', '/admin/products', { user, body: Form(FIELDS, file) })).status
+      (await Request('POST', '/admin/products', { user, body: ImagesForm(FIELDS, [file]) })).status
     ).toBe(201)
   })
 
   it.each([
     [
       'a file above 10 MB',
-      () => Form(FIELDS, new File([new Uint8Array(10 * MB + 1)], 'a.png', { type: 'image/png' })),
+      () =>
+        ImagesForm(FIELDS, [
+          new File([new Uint8Array(10 * MB + 1)], 'a.png', { type: 'image/png' })
+        ]),
       413,
       'FILE TOO LARGE'
     ],
     [
       'a file that is not an image',
-      () => Form(FIELDS, new File(['text'], 'a.pdf', { type: 'application/pdf' })),
+      () => ImagesForm(FIELDS, [new File(['text'], 'a.pdf', { type: 'application/pdf' })]),
       400,
       'INVALID FILE FORMAT'
     ],
-    [
-      'a file in an unknown field',
-      () => {
-        const form = Form(FIELDS, null)
-        form.append('photo', new File(['image'], 'a.png', { type: 'image/png' }))
-        return form
-      },
-      400,
-      'INVALID FILE UPLOAD'
-    ],
-    [
-      'two files',
-      () => {
-        const form = Form(FIELDS)
-        form.append('image', new File(['image'], 'b.png', { type: 'image/png' }))
-        return form
-      },
-      400,
-      'INVALID FILE UPLOAD'
-    ]
+    ['a file in an unknown field', () => Form(FIELDS), 400, 'INVALID FILE UPLOAD']
   ])('rejects %s and uploads nothing', async (_name, form, code, message) => {
     const user = await CreateUser({ role: 'admin' })
 
@@ -70,6 +57,17 @@ describe('image uploads', () => {
 
     expect(status).toBe(code)
     expect(body.message).toBe(message)
+    expect(images.upload).not.toHaveBeenCalled()
+  })
+
+  it('rejects two files where one is allowed', async () => {
+    const form = Form({})
+    form.append('image', new File(['image'], 'b.png', { type: 'image/png' }))
+
+    const { status, body } = await Request('POST', '/sign-up', { body: form })
+
+    expect(status).toBe(400)
+    expect(body.message).toBe('INVALID FILE UPLOAD')
     expect(images.upload).not.toHaveBeenCalled()
   })
 })

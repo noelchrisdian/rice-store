@@ -21,4 +21,19 @@ const ProductSchema = z
   })
   .strict()
 
-export { ProductSchema }
+const UpdateProductSchema = ProductSchema.extend({
+  imageOrder: z
+    .string()
+    .transform((text, context) => {
+      try {
+        return JSON.parse(text)
+      } catch {
+        context.addIssue('Image order must be a JSON list')
+        return z.NEVER
+      }
+    })
+    .pipe(z.array(z.string()))
+    .optional()
+})
+
+export { ProductSchema, UpdateProductSchema }

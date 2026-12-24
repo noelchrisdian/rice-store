@@ -47,7 +47,7 @@ const GetOrdersHelper = async (
       .skip(skip)
       .limit(limit)
       .select('-__v')
-      .populate('products.product', 'name image')
+      .populate('products.product', 'name images')
       .lean(),
     Orders.countDocuments(filter)
   ])
@@ -68,7 +68,7 @@ const FindOrderHelper = async (id: string, user: UserAuthentication): Promise<Or
   const order = await Orders.findById(id)
     .populate<
       Pick<OrderPopulatedDetail, 'products'>
-    >('products.product', 'name slug image weightPerUnit')
+    >('products.product', 'name slug images weightPerUnit')
     .populate<Pick<OrderPopulatedDetail, 'user'>>('user', 'name phoneNumber email')
     .lean()
   if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')

@@ -1,6 +1,7 @@
 import type { InferSchemaType, Types } from 'mongoose'
 import { z } from 'zod'
 
+import type { Image } from '../../shared/service/image.service.ts'
 import { CartSchemaModel } from './cart.model.ts'
 import { CartSchema } from './cart.schema.ts'
 
@@ -19,10 +20,7 @@ type CartPopulatedProduct = {
   slug: string
   price: number
   weightPerUnit: number
-  image: {
-    imageURL: string
-    imagePublicID: string
-  }
+  images: Image[]
   inventories: CartPopulatedInventory[]
 }
 
@@ -40,10 +38,7 @@ type CartProductResponse = {
   slug: string
   price: number
   weightPerUnit: number
-  image: {
-    imageURL: string
-    imagePublicID: string
-  } | null
+  images: Image[]
   inventories: {
     _id: string
     remaining: number

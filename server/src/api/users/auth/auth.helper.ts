@@ -23,7 +23,6 @@ const SignInHelper = async (data: SignInRequest): Promise<SignInResponse> => {
   }
 
   const user = await Users.findOne({ phoneNumber })
-  // Compare with a dummy hash when there is no user, so the response time does not show it
   const passwordMatch = await compare(
     password,
     user?.password ?? '$2b$12$7aiXgrcxip1Cd79LiTlT0ev6Sowusxw2uKy7t82w739vflEmtbLQa'

@@ -50,7 +50,7 @@ const CreateProduct = async (fields: Fields = {}) => {
     name,
     slug: CreateProductSlug(name),
     price: 50_000,
-    image: { imageURL: 'http://images.test/product.png', imagePublicID: `product-${count}` },
+    images: [{ imageURL: 'http://images.test/product.png', imagePublicID: `product-${count}` }],
     weightPerUnit: 5,
     ...fields
   })

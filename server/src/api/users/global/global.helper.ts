@@ -7,14 +7,14 @@ import { ReviewModel as Reviews } from '../../review/review.model.ts'
 
 const GetGlobalProductsHelper = async (): Promise<ProductDocument[]> => {
   return await Products.find()
-    .select('name slug price image description inventories weightPerUnit')
+    .select('name slug price images description inventories weightPerUnit')
     .populate('inventories', 'remaining expiredAt')
     .sort({ name: 1 })
 }
 
 const FindGlobalProductHelper = async (slug: string): Promise<ProductDocument> => {
   const product = await Products.findOne({ slug })
-    .select('name slug price inventories weightPerUnit image description')
+    .select('name slug price inventories weightPerUnit images description')
     .populate('inventories', 'remaining expiredAt')
   if (!product) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 

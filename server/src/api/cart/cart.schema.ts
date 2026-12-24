@@ -10,7 +10,6 @@ const Products = (quantity: z.ZodType<number>) =>
     .array(z.object({ product: ObjectIdSchema, quantity }).strict())
     .min(1, 'At least one product is required')
 
-// 0 removes the item
 const CartSchema = z
   .object({
     products: Products(Quantity.pipe(z.number().nonnegative('Quantity must not be negative')))

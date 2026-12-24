@@ -48,4 +48,15 @@ const Form = (
   return form
 }
 
-export { Form, Request }
+const ImagesForm = (fields: Record<string, string>, files: (string | File)[] = ['image']) => {
+  const form = Form(fields, null)
+  for (const file of files) {
+    form.append(
+      'images',
+      typeof file === 'string' ? new File([file], 'a.png', { type: 'image/png' }) : file
+    )
+  }
+  return form
+}
+
+export { Form, ImagesForm, Request }

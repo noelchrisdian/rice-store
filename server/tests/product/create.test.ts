@@ -2,11 +2,19 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { CreateProduct, CreateUser } from '../support/data.ts'
 import { ErrorResponse } from '../../src/shared/error/error_response.ts'
-import { Form, Request } from '../support/request.ts'
+import { ImagesForm, Request } from '../support/request.ts'
 import { images } from '../support/cloudinary.ts'
 import { ProductModel as Products } from '../../src/api/product/product.model.ts'
 
 const FIELDS = { name: 'Beras Merah', price: '70000', weightPerUnit: '10' }
+
+const NameUploads = () =>
+  images.upload.mockImplementation(async (_folder, file) => ({
+    secure_url: `http://images.test/${file}`,
+    public_id: String(file)
+  }))
+const Images = (...ids: string[]) =>
+  ids.map((id) => ({ imageURL: `http://images.test/${id}`, imagePublicID: id }))
 
 describe('POST /admin/products', () => {
   it('saves the product, and changes text numbers to numbers', async () => {
@@ -14,7 +22,7 @@ describe('POST /admin/products', () => {
 
     const { status, body } = await Request('POST', '/admin/products', {
       user,
-      body: Form({ ...FIELDS, description: 'Pulen' })
+      body: ImagesForm({ ...FIELDS, description: 'Pulen' })
     })
 
     const expected = {
@@ -24,10 +32,12 @@ describe('POST /admin/products', () => {
       weightPerUnit: 10,
       description: 'Pulen',
       unit: 'package',
-      image: {
-        imageURL: 'http://images.test/rice-store/products/1.png',
-        imagePublicID: 'rice-store/products/1'
-      },
+      images: [
+        {
+          imageURL: 'http://images.test/rice-store/products/1.png',
+          imagePublicID: 'rice-store/products/1'
+        }
+      ],
       inventories: []
     }
     expect(status).toBe(201)
@@ -47,7 +57,7 @@ describe('POST /admin/products', () => {
 
     const { status } = await Request('POST', '/admin/products', {
       user,
-      body: Form({ ...FIELDS, ...fields })
+      body: ImagesForm({ ...FIELDS, ...fields })
     })
 
     expect(status).toBe(201)
@@ -74,7 +84,10 @@ describe('POST /admin/products', () => {
   ])('rejects %s, and saves and uploads nothing', async (_name, fields) => {
     const user = await CreateUser({ role: 'admin' })
 
-    const { status, body } = await Request('POST', '/admin/products', { user, body: Form(fields) })
+    const { status, body } = await Request('POST', '/admin/products', {
+      user,
+      body: ImagesForm(fields)
+    })
 
     expect(status).toBe(400)
     expect(body.message).toBe('INVALID DATA TYPE')
@@ -87,7 +100,7 @@ describe('POST /admin/products', () => {
 
     const { status, body } = await Request('POST', '/admin/products', {
       user,
-      body: Form(FIELDS, null)
+      body: ImagesForm(FIELDS, [])
     })
 
     expect(status).toBe(400)
@@ -105,7 +118,7 @@ describe('POST /admin/products', () => {
 
     const { body } = await Request('POST', '/admin/products', {
       user,
-      body: Form({ ...FIELDS, name })
+      body: ImagesForm({ ...FIELDS, name })
     })
 
     expect(body.data).toMatchObject({ name, slug })
@@ -119,7 +132,10 @@ describe('POST /admin/products', () => {
     const user = await CreateUser({ role: 'admin' })
     await CreateProduct({ name })
 
-    const { status, body } = await Request('POST', '/admin/products', { user, body: Form(FIELDS) })
+    const { status, body } = await Request('POST', '/admin/products', {
+      user,
+      body: ImagesForm(FIELDS)
+    })
 
     expect(status).toBe(400)
     expect(body.message).toBe('PRODUCT NAME EXISTED')
@@ -140,7 +156,7 @@ describe('POST /admin/products', () => {
     })
 
     const replies = await Promise.all(
-      [1, 2, 3].map(() => Request('POST', '/admin/products', { user, body: Form(FIELDS) }))
+      [1, 2, 3].map(() => Request('POST', '/admin/products', { user, body: ImagesForm(FIELDS) }))
     )
 
     expect(replies.map(({ status }) => status).sort()).toEqual([201, 400, 400])
@@ -149,14 +165,64 @@ describe('POST /admin/products', () => {
     }
     expect(await Products.countDocuments()).toBe(1)
     expect(images.destroy).toHaveBeenCalledTimes(2)
-    expect(images.destroy).not.toHaveBeenCalledWith((await Products.findOne())!.image!.imagePublicID)
+    expect(images.destroy).not.toHaveBeenCalledWith(
+      (await Products.findOne())!.images[0]!.imagePublicID
+    )
+  })
+
+  it('saves 5 images in the order of the form', async () => {
+    const user = await CreateUser({ role: 'admin' })
+    NameUploads()
+
+    const { status, body } = await Request('POST', '/admin/products', {
+      user,
+      body: ImagesForm(FIELDS, ['c', 'a', 'e', 'b', 'd'])
+    })
+
+    expect(status).toBe(201)
+    expect(body.data.images).toEqual(Images('c', 'a', 'e', 'b', 'd'))
+  })
+
+  it('rejects 6 images, and saves and uploads nothing', async () => {
+    const user = await CreateUser({ role: 'admin' })
+
+    const { status, body } = await Request('POST', '/admin/products', {
+      user,
+      body: ImagesForm(FIELDS, ['1', '2', '3', '4', '5', '6'])
+    })
+
+    expect(status).toBe(400)
+    expect(body.message).toBe('TOO MANY IMAGES, MAXIMUM IS 5')
+    expect(await Products.countDocuments()).toBe(0)
+    expect(images.upload).not.toHaveBeenCalled()
+  })
+
+  it('deletes the other images when one of the uploads fails', async () => {
+    const user = await CreateUser({ role: 'admin' })
+    images.upload.mockImplementation(async (_folder, file) => {
+      if (String(file) === 'b') throw new Error('Cloudinary is down')
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      return { secure_url: 'http://images.test', public_id: String(file) }
+    })
+
+    const { status } = await Request('POST', '/admin/products', {
+      user,
+      body: ImagesForm(FIELDS, ['a', 'b', 'c'])
+    })
+
+    expect(status).toBe(500)
+    expect(await Products.countDocuments()).toBe(0)
+    expect(images.destroy.mock.calls.flat().sort()).toEqual(['a', 'c'])
   })
 
   it('saves nothing when the upload fails', async () => {
     const user = await CreateUser({ role: 'admin' })
     images.upload.mockRejectedValueOnce(new Error('Cloudinary is down'))
 
-    const { status, body } = await Request('POST', '/admin/products', { user, body: Form(FIELDS) })
+    const { status, body } = await Request('POST', '/admin/products', {
+      user,
+      body: ImagesForm(FIELDS)
+    })
 
     expect(status).toBe(500)
     expect(body.message).toBe('INTERNAL SERVER ERROR')
@@ -177,7 +243,10 @@ describe('POST /admin/products', () => {
     vi.spyOn(Products, 'create').mockRejectedValueOnce(new ErrorResponse(503, 'SAVE FAILED'))
     images.destroy.mockImplementationOnce(destroy)
 
-    const { status, body } = await Request('POST', '/admin/products', { user, body: Form(FIELDS) })
+    const { status, body } = await Request('POST', '/admin/products', {
+      user,
+      body: ImagesForm(FIELDS)
+    })
 
     expect(status).toBe(503)
     expect(body.message).toBe('SAVE FAILED')

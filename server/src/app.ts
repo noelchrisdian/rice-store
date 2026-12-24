@@ -17,6 +17,7 @@ import { router as AdminRouter } from './api/users/admin/admin.router.ts'
 import { router as AuthRouter } from './api/users/auth/auth.router.ts'
 import { router as CustomerRouter } from './api/users/customer/customer.router.ts'
 import { router as GlobalRouter } from './api/users/global/global.router.ts'
+import { StartImageCleanupJob } from './shared/service/image.service.ts'
 import { StartOrderExpiryJob } from './api/order/order.helper.ts'
 import { VerifyOrigin } from './shared/middleware/origin.middleware.ts'
 
@@ -66,4 +67,5 @@ app
 server.listen(port, () => {
   console.log(`Server listening on http://localhost:${port}`)
   StartOrderExpiryJob()
+  StartImageCleanupJob()
 })

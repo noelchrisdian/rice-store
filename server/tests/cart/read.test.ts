@@ -53,7 +53,7 @@ describe('GET /customers/cart', () => {
         slug: 'beras-besar',
         price: 120_000,
         weightPerUnit: 10,
-        image: { imageURL: 'http://images.test/product.png' },
+        images: [{ imageURL: 'http://images.test/product.png' }],
         stock: 4,
         inventories: [{ _id: String(batch._id), remaining: 40 }]
       }

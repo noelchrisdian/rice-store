@@ -164,7 +164,7 @@ describe('the public product routes', () => {
       description: 'Pulen',
       price: 50_000,
       weightPerUnit: 5,
-      image: { imageURL: 'http://images.test/product.png' }
+      images: [{ imageURL: 'http://images.test/product.png' }]
     })
     for (const field of ['unit', 'createdAt', 'updatedAt', '__v']) {
       expect(shown).not.toHaveProperty(field)

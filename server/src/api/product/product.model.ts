@@ -15,16 +15,19 @@ const ProductSchemaModel = new Schema(
       type: Number,
       required: true
     },
-    image: {
-      imageURL: {
-        type: String,
-        required: true
-      },
-      imagePublicID: {
-        type: String,
-        required: true
+    images: [
+      {
+        _id: false,
+        imageURL: {
+          type: String,
+          required: true
+        },
+        imagePublicID: {
+          type: String,
+          required: true
+        }
       }
-    },
+    ],
     description: {
       type: String
     },

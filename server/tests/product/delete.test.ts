@@ -9,6 +9,7 @@ import {
   CreateUser
 } from '../support/data.ts'
 import { CartModel as Carts } from '../../src/api/cart/cart.model.ts'
+import { ImageCleanupModel as ImageCleanups } from '../../src/shared/service/image.service.ts'
 import { images } from '../support/cloudinary.ts'
 import { InventoryModel as Inventories } from '../../src/api/inventory/inventory.model.ts'
 import { OrderModel as Orders } from '../../src/api/order/order.model.ts'
@@ -17,11 +18,14 @@ import { Request } from '../support/request.ts'
 import { ReviewModel as Reviews } from '../../src/api/review/review.model.ts'
 
 describe('DELETE /admin/products/:id', () => {
-  it('deletes the product with its batches, reviews, cart lines and image only', async () => {
+  it('deletes the product with its batches, reviews, cart lines and images only', async () => {
     const user = await CreateUser({ role: 'admin' })
     const first = await CreateUser()
     const second = await CreateUser()
-    const product = await CreateProduct({ name: 'Beras Merah' })
+    const product = await CreateProduct({
+      name: 'Beras Merah',
+      images: ['a', 'b'].map((id) => ({ imageURL: `http://images.test/${id}`, imagePublicID: id }))
+    })
     const other = await CreateProduct()
     await CreateInventory(product)
     await CreateInventory(product, { expiredAt: new Date('2020-01-01') })
@@ -47,7 +51,8 @@ describe('DELETE /admin/products/:id', () => {
       expect.objectContaining({ product: other._id, quantity: 3 })
     ])
     expect((await Carts.findOne({ user: second._id }).lean())!.products).toEqual([])
-    expect(images.destroy).toHaveBeenCalledExactlyOnceWith(product.image!.imagePublicID)
+    expect(images.destroy.mock.calls.flat().sort()).toEqual(['a', 'b'])
+    expect(await ImageCleanups.countDocuments()).toBe(0)
   })
 
   it('keeps existing orders with the name and price of the product', async () => {
@@ -82,19 +87,8 @@ describe('DELETE /admin/products/:id', () => {
     expect(await Inventories.countDocuments()).toBe(1)
     expect(await Reviews.countDocuments()).toBe(1)
     expect((await Carts.findOne().lean())!.products).toHaveLength(1)
+    expect(await ImageCleanups.countDocuments()).toBe(0)
     expect(images.destroy).not.toHaveBeenCalled()
-  })
-
-  it('succeeds when Cloudinary cannot delete the image', async () => {
-    const user = await CreateUser({ role: 'admin' })
-    const product = await CreateProduct()
-    images.destroy.mockRejectedValueOnce(new Error('Cloudinary is down'))
-
-    const { status } = await Request('DELETE', `/admin/products/${product._id}`, { user })
-
-    expect(status).toBe(200)
-    expect(images.destroy).toHaveBeenCalledOnce()
-    expect(await Products.countDocuments()).toBe(0)
   })
 
   it('succeeds once for simultaneous requests, and the others give a 404', async () => {

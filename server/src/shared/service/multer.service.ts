@@ -1,7 +1,8 @@
-import multer from 'multer'
+import type { UploadApiResponse } from 'cloudinary'
+import type { RequestHandler } from 'express'
+import multer, { MulterError } from 'multer'
 import { Readable } from 'stream'
 import { v2 as cloudinary } from 'cloudinary'
-import type { UploadApiResponse } from 'cloudinary'
 
 import { CLOUDINARY_CONFIG } from '../../core/config.ts'
 import { ErrorResponse } from '../error/error_response.ts'
@@ -24,6 +25,17 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 }
 })
 
+const ReceiveImages =
+  (max: number): RequestHandler =>
+  (req, res, next) =>
+    upload.array('images', max)(req, res, (error) => {
+      const tooMany =
+        error instanceof MulterError &&
+        error.code === 'LIMIT_UNEXPECTED_FILE' &&
+        error.field === 'images'
+      next(tooMany ? new ErrorResponse(400, `TOO MANY IMAGES, MAXIMUM IS ${max}`) : error)
+    })
+
 const CloudinaryUploader = (buffer: Buffer, folder: string): Promise<UploadApiResponse> => {
   return new Promise<UploadApiResponse>((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
@@ -41,4 +53,4 @@ const CloudinaryUploader = (buffer: Buffer, folder: string): Promise<UploadApiRe
   })
 }
 
-export { CloudinaryUploader, upload }
+export { CloudinaryUploader, ReceiveImages, upload }

@@ -8,7 +8,7 @@ import {
   UpdateProductHelper
 } from './product.helper.ts'
 import { ObjectIdSchema } from '../../shared/types/id_schema.type.ts'
-import { ProductSchema } from './product.schema.ts'
+import { ProductSchema, UpdateProductSchema } from './product.schema.ts'
 import { SendSuccess } from '../../shared/utils/response.utils.ts'
 import { ValidationInput } from '../../shared/utils/input_validation.utils.ts'
 
@@ -34,7 +34,7 @@ const FindProduct = async (req: Request, res: Response, next: NextFunction) => {
 const CreateProduct = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const data = await ValidationInput(ProductSchema, req.body)
-    const product = await CreateProductHelper(data, req.file)
+    const product = await CreateProductHelper(data, (req.files ?? []) as Express.Multer.File[])
     SendSuccess(res, product, `${product.name} has been created`, 201)
   } catch (error) {
     next(error)
@@ -44,8 +44,12 @@ const CreateProduct = async (req: Request, res: Response, next: NextFunction) =>
 const UpdateProduct = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const id = await ValidationInput(ObjectIdSchema, req.params.id)
-    const data = await ValidationInput(ProductSchema, req.body)
-    const product = await UpdateProductHelper(data, id, req.file)
+    const data = await ValidationInput(UpdateProductSchema, req.body)
+    const product = await UpdateProductHelper(
+      data,
+      id,
+      (req.files ?? []) as Express.Multer.File[]
+    )
     SendSuccess(res, product, `${product.name} has been updated`)
   } catch (error) {
     next(error)

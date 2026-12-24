@@ -33,7 +33,7 @@ describe.each([
           product: {
             _id: String(product._id),
             slug: 'beras-pandan',
-            image: { imageURL: product.image!.imageURL }
+            images: [{ imageURL: product.images[0]!.imageURL }]
           }
         }
       ]
