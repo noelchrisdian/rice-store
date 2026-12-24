@@ -44,7 +44,7 @@ const CloudinaryUploader = (buffer: Buffer, folder: string): Promise<UploadApiRe
         if (result) {
           resolve(result)
         } else {
-          reject(error ?? new Error('UPLOAD FAILED'))
+          reject(new Error(error?.message ?? 'UPLOAD FAILED'))
         }
       }
     )

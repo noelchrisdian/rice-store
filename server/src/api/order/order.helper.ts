@@ -27,6 +27,7 @@ import {
 } from './order.utils.ts'
 import { ErrorResponse } from '../../shared/error/error_response.ts'
 import { GetIO } from '../../shared/service/socket_io.service.ts'
+import { LogError } from '../../shared/service/error_log.service.ts'
 import { MIDTRANS_CONFIG, STORE } from '../../core/config.ts'
 import { OrderModel as Orders } from './order.model.ts'
 import { UserModel as Users } from '../users/user.model.ts'
@@ -163,7 +164,7 @@ const CreateOrderHelper = async (
     )
   } catch (error) {
     await CancelOrderLocally(String(order._id), 'cancel', true).catch((undoError) =>
-      console.error(`ORDER UNDO ERROR: ${undoError}`)
+      LogError(undoError, { source: 'ORDER UNDO', reference: String(order._id) })
     )
     throw error
   }
@@ -174,7 +175,7 @@ const CreateOrderHelper = async (
   )
   if (saved.matchedCount === 0) {
     await CancelSnapSession(snap.token).catch((cancelError) =>
-      console.error(`SNAP CANCEL ERROR: ${cancelError}`)
+      LogError(cancelError, { source: 'SNAP CANCEL', reference: String(order._id) })
     )
     throw new ErrorResponse(400, 'Pesanan sudah tidak menunggu pembayaran')
   }
@@ -201,7 +202,7 @@ const MidtransWebhookHelper = async (data: Record<string, unknown> = {}): Promis
     const statusResponse = await client.transaction.notification(data)
     await ApplyMidtransStatus(statusResponse)
   } catch (error) {
-    console.error(`WEBHOOK ERROR: ${error}`)
+    LogError(error, { source: 'WEBHOOK', reference: String(order_id) })
     throw error
   }
 }
@@ -255,7 +256,7 @@ const ExpireOrdersHelper = async (): Promise<void> => {
         GetIO().to('admin').emit('orders:event', { orderID: expired._id, type: 'CANCELLED' })
       }
     } catch (error) {
-      console.error(`ORDER EXPIRY ERROR (${order._id}): ${error}`)
+      LogError(error, { source: 'ORDER EXPIRY', reference: String(order._id) })
     }
   }
 }
@@ -268,7 +269,7 @@ const StartOrderExpiryJob = (): NodeJS.Timeout => {
     try {
       await ExpireOrdersHelper()
     } catch (error) {
-      console.error(`ORDER EXPIRY JOB ERROR: ${error}`)
+      LogError(error, { source: 'ORDER EXPIRY' })
     } finally {
       running = false
     }

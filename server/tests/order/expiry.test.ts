@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { CreateReservedOrder } from './support.ts'
+import { ErrorLogModel as ErrorLogs } from '../../src/shared/service/error_log.service.ts'
 import { events } from '../support/events.ts'
 import { ExpireOrdersHelper, StartOrderExpiryJob } from '../../src/api/order/order.helper.ts'
 import { InventoryModel as Inventories } from '../../src/api/inventory/inventory.model.ts'
@@ -103,6 +104,17 @@ describe('the expiry of unpaid orders', () => {
     expect((await Orders.findById(last.order._id))!.payment!.status).toBe('expire')
     expect(await Orders.findById(failing.order._id).lean()).toEqual(failing.order.toObject())
     expect((await Inventories.findById(failing.inventory._id))!.remaining).toBe(95)
+    await vi.waitFor(async () =>
+      expect(
+        await ErrorLogs.find({ reference: String(failing.order._id) }).lean()
+      ).toMatchObject([
+        {
+          source: 'ORDER EXPIRY',
+          message: expect.stringContaining('timeout'),
+          function: 'CancelSnapSession'
+        }
+      ])
+    )
   })
 })
 

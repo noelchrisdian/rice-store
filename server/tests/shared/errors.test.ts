@@ -29,7 +29,12 @@ describe('error replies', () => {
     const { status, body } = await Request('GET', '/reviews')
 
     expect(status).toBe(500)
-    expect(body).toEqual({ data: null, code: 500, message: 'INTERNAL SERVER ERROR' })
+    expect(body).toEqual({
+      data: null,
+      code: 500,
+      message: 'INTERNAL SERVER ERROR',
+      errorID: expect.stringMatching(/^[0-9a-f]{8}$/)
+    })
   })
 
   it('replies with 404 to an unknown route', async () => {

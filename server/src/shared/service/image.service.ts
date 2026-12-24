@@ -2,6 +2,7 @@ import { model, Schema } from 'mongoose'
 import { v2 as cloudinary } from 'cloudinary'
 
 import { CloudinaryUploader } from './multer.service.ts'
+import { LogError } from './error_log.service.ts'
 
 type Image = {
   imageURL: string
@@ -20,9 +21,9 @@ const DeleteImages = async (ids: string[]): Promise<void> => {
         await cloudinary.uploader.destroy(id)
         await ImageCleanupModel.deleteOne({ _id: id })
       } catch (error) {
-        console.error(`FAILED TO DELETE IMAGE (${id}) : ${error}`)
+        LogError(error, { source: 'IMAGE DELETION', reference: id })
         await ImageCleanupModel.updateOne({ _id: id }, {}, { upsert: true }).catch((error) =>
-          console.error(`FAILED TO SAVE IMAGE CLEANUP (${id}) : ${error}`)
+          LogError(error, { source: 'IMAGE CLEANUP', reference: id })
         )
       }
     })
@@ -50,7 +51,7 @@ const RetryImageCleanup = async (): Promise<void> => {
   try {
     await DeleteImages(await ImageCleanupModel.distinct('_id'))
   } catch (error) {
-    console.error(`IMAGE CLEANUP JOB ERROR: ${error}`)
+    LogError(error, { source: 'IMAGE CLEANUP' })
   }
 }
 

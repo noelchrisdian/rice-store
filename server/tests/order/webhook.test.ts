@@ -1,7 +1,8 @@
 import { Types } from 'mongoose'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { CreateReservedOrder, Notify } from './support.ts'
+import { ErrorLogModel as ErrorLogs } from '../../src/shared/service/error_log.service.ts'
 import { events } from '../support/events.ts'
 import { InventoryModel as Inventories } from '../../src/api/inventory/inventory.model.ts'
 import { midtrans, WebhookBody } from '../support/midtrans.ts'
@@ -22,6 +23,7 @@ describe('the signature of POST /midtrans-notification', () => {
     ['an empty object', () => ({})],
     ['no body', () => undefined]
   ])('rejects %s without a call to Midtrans', async (_name, change) => {
+    const print = vi.spyOn(console, 'error')
     const { order } = await CreateReservedOrder()
 
     const { status, body } = await Request('POST', '/midtrans-notification', {
@@ -32,6 +34,7 @@ describe('the signature of POST /midtrans-notification', () => {
     expect(body).toEqual({ data: null, code: 403, message: 'INVALID SIGNATURE' })
     expect(midtrans.status).not.toHaveBeenCalled()
     expect((await Orders.findById(order._id))!.payment!.status).toBe('pending')
+    expect(print).not.toHaveBeenCalled()
   })
 })
 
@@ -185,18 +188,32 @@ describe('a webhook that cannot be processed', () => {
     const { status, body } = await Notify(unknown, 'settlement')
 
     expect(status).toBe(404)
-    expect(body.message).toBe('ORDER NOT FOUND')
+    expect(body).toEqual({ data: null, code: 404, message: 'ORDER NOT FOUND' })
+    await vi.waitFor(async () =>
+      expect(await ErrorLogs.find({ reference: String(unknown._id) }).lean()).toMatchObject([
+        { source: 'WEBHOOK', message: 'ORDER NOT FOUND' }
+      ])
+    )
   })
 
   it('gets 500 and changes nothing when Midtrans does not answer', async () => {
+    const print = vi.spyOn(console, 'error')
     const { order } = await CreateReservedOrder()
     midtrans.status.mockRejectedValue(new Error('timeout'))
 
-    const { status } = await Request('POST', '/midtrans-notification', {
+    const { status, body } = await Request('POST', '/midtrans-notification', {
       body: WebhookBody(String(order._id), 'transaction-1', order.totalPrice)
     })
 
     expect(status).toBe(500)
+    expect(print).toHaveBeenCalledOnce()
+    await vi.waitFor(async () =>
+      expect(await ErrorLogs.findOne({ errorID: body.errorID }).lean()).toMatchObject({
+        source: 'WEBHOOK',
+        reference: String(order._id),
+        message: 'timeout'
+      })
+    )
     expect(await Orders.findById(order._id).lean()).toEqual(order.toObject())
     expect(events).toEqual([])
   })

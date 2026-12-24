@@ -14,6 +14,7 @@ import type { UserAuthentication } from '../../../shared/types/user.type.ts'
 import { AVATAR, DUMMY_HASH, JWT_SECRET } from '../../../core/config.ts'
 import { CloudinaryUploader } from '../../../shared/service/multer.service.ts'
 import { ErrorResponse } from '../../../shared/error/error_response.ts'
+import { LogError } from '../../../shared/service/error_log.service.ts'
 import { UserModel as Users } from '../user.model.ts'
 
 const SignInHelper = async (data: SignInRequest): Promise<SignInResponse> => {
@@ -86,7 +87,9 @@ const SignUpHelper = async (
     if (uploadImage?.public_id) {
       await cloudinary.uploader
         .destroy(uploadImage.public_id)
-        .catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))
+        .catch((error) =>
+          LogError(error, { source: 'IMAGE DELETION', reference: uploadImage?.public_id })
+        )
     }
     throw error
   }
@@ -140,7 +143,7 @@ const UpdateUserHelper = async (
     if (file && oldPublicID && oldPublicID !== AVATAR.DEFAULT_PUBLIC_ID) {
       await cloudinary.uploader
         .destroy(oldPublicID)
-        .catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))
+        .catch((error) => LogError(error, { source: 'IMAGE DELETION', reference: oldPublicID }))
     }
 
     return user
@@ -148,7 +151,9 @@ const UpdateUserHelper = async (
     if (uploadImage?.public_id) {
       await cloudinary.uploader
         .destroy(uploadImage.public_id)
-        .catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))
+        .catch((error) =>
+          LogError(error, { source: 'IMAGE DELETION', reference: uploadImage?.public_id })
+        )
     }
     throw error
   }

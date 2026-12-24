@@ -136,6 +136,26 @@ This file holds the decisions, the audit findings (F, P, X and S numbers) and th
 - **Consequences**: a new collection and a second background job. The current client shows no product images, so release the server together with the new client.
 - **Details**: [specs/product_review_feature.md](specs/product_review_feature.md)
 
+## ADR-014: Error log in MongoDB and in the Railway logs
+
+- **Date / status**: Accepted by the owner 2026-12-24
+- **Context**: some server errors leave no log, and the others do not show the route, the user or the function. Railway keeps logs for 7 days on the plan of the owner.
+- **Alternatives**: (A) Railway logs only. (B) A MongoDB collection. (C) An external service, such as Sentry.
+- **Decision**: A and B together. B keeps an error for 90 days, and A still records it when the database is down. C adds an account, a package and another company that receives error data. Its main benefit is alerts, which matter when the shop has real customers.
+- **Also decided**: only 5xx replies, background failures and crashes are logged. A 5xx reply contains an `errorID`, so that a customer can report it. The server stops after a crash.
+- **Consequences**: nobody gets a message when an error happens. The developer must look.
+- **Details**: [specs/logging_feature.md](specs/logging_feature.md)
+
+## ADR-015: Activity log of admins, saved with the change
+
+- **Date / status**: Accepted by the owner 2026-12-24
+- **Context**: nothing records which admin changed a product, an inventory, an order or a review. There is one admin now, and more are possible later.
+- **Alternatives for a failed entry**: (A) The change also fails. (B) The change succeeds without an entry.
+- **Decision**: A, in one transaction. With B, a change can be missing from the log, and nobody would know.
+- **Also decided**: only admins, because orders, reviews and addresses already store their customer and dates. An entry contains copies of names and of the old and new values, because a deleted product cannot be looked up later. Entries are kept forever, and no route changes them.
+- **Consequences**: each new admin route that changes shop data must write an entry. Admins must not share an account.
+- **Details**: [specs/logging_feature.md](specs/logging_feature.md)
+
 ## Accepted fixes
 
 - **Date / status**: Accepted by the owner 2026-12-19

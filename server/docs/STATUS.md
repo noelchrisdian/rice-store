@@ -60,6 +60,8 @@ Last update: 2026-12-24. Branch: `server-typescript-upgrade`.
 | Several product images, and the image cleanup | ADR-013, spec phase 2 | Done on 2026-12-24 |
 | Review images | ADR-013, spec phase 3 | Done on 2026-12-24 |
 | Use the image cleanup of ADR-013 for avatars and delivery proof too. A failed deletion there is only logged | Owner, 2026-12-24 | Future work |
+| Error log | ADR-014, [spec](specs/logging_feature.md) phase 1 | Done on 2026-12-24 |
+| Activity log of admins | ADR-015, spec phase 2 | Not started |
 | Rebuild the client with a new architecture | Owner, 2026-12-23 | Planned. Do not deploy the server before it: checkout, sign-up and profile edit of the current client get a 400 |
 
 "Done" means that the code is in the working tree and passed the tests below.
@@ -74,7 +76,8 @@ This list is for the production database. Staging uses its own database, `rice-s
 4. Check that no batch has decimal kilograms. The new check applies only to new and edited batches.
 5. Run `convert_products.ts` once (ADR-012, ADR-013, [spec](specs/product_review_feature.md#existing-data)). The unique index on the product slug cannot build without it. Run it directly before step 6: when the index exists, the old server can add only one more product. The script is only on the computer of the owner, not in git.
 6. Deploy the server together with the new client. The current client cannot check out, sign up or edit a profile with this server. The old client sends the text `undefined` as the new password when a user saves a profile without a password.
-7. Start the server. The expiry job runs immediately and then every 5 minutes. It closes all unpaid orders that are older than 24 hours and returns their stock.
+7. Check in Railway that the restart setting of the service is on. After a crash the server stops, and only this setting starts it again (ADR-014).
+8. Start the server. The expiry job runs immediately and then every 5 minutes. It closes all unpaid orders that are older than 24 hours and returns their stock.
 
 When the new site works well, remove the old product field: `db.products.updateMany({}, { $unset: { image: '' } })`.
 
@@ -145,6 +148,7 @@ Not covered: database connection errors, the welcome reply of `GET /`, and some 
 - Product slug: `pnpm typecheck` passes, and `pnpm test` passes with 851 tests. The test for simultaneous creates fails without the unique index.
 - Product images and image cleanup: `pnpm typecheck` passes, and `pnpm test` passes with 872 tests. A test fails when one of these is removed: the second check in the transaction, the cleanup entry in the transaction, the deletion of new images after a failed save.
 - Review images: `pnpm typecheck` passes, and `pnpm test` passes with 885 tests. A test fails when one of these is removed: the checks before the upload, the checks in the transaction, the deletion of images after a failed save, the review images in the product deletion.
+- Error log: `pnpm typecheck` passes, and `pnpm test` passes with 900 tests. A test fails when one of these is removed: the log of our own 5xx errors, the check for an error that is already logged, the removal of the query text, the handling of a failed save. A real crash and a real unhandled rejection, with an in-memory database, each saved one entry and stopped the server with exit code 1. The search in Railway is not checked.
 - `convert_products.ts` ran only against an in-memory database: conversion, a second run, equal slugs and an empty slug.
 - Not checked: the real Cloudinary service.
 

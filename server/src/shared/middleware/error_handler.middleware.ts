@@ -1,19 +1,23 @@
-import type { NextFunction, Request, Response } from 'express'
+import type { NextFunction, Response } from 'express'
 import { getReasonPhrase } from 'http-status-codes'
 import { MulterError } from 'multer'
 import jwt from 'jsonwebtoken'
 import mongoose from 'mongoose'
 
+import type { UserRequest } from '../types/user.type.ts'
 import { ErrorResponse } from '../error/error_response.ts'
+import { LogError } from '../service/error_log.service.ts'
 
 const Reply = (res: Response, status: number, message: string, errors?: string[]) => {
   return res.status(status).json({ data: null, code: status, message, errors })
 }
 
-const ErrorHandler = (err: unknown, _req: Request, res: Response, next: NextFunction) => {
+const ErrorHandler = (err: unknown, req: UserRequest, res: Response, next: NextFunction) => {
   if (res.headersSent) return next(err)
 
-  if (err instanceof ErrorResponse) return Reply(res, err.status, err.message, err.errors)
+  if (err instanceof ErrorResponse && err.status < 500) {
+    return Reply(res, err.status, err.message, err.errors)
+  }
 
   if (err instanceof jwt.JsonWebTokenError) {
     return Reply(res, 401, 'AUTHENTICATION FAILED, PLEASE SIGN IN AGAIN')
@@ -36,8 +40,15 @@ const ErrorHandler = (err: unknown, _req: Request, res: Response, next: NextFunc
     return Reply(res, status, getReasonPhrase(status).toUpperCase())
   }
 
-  console.error(err)
-  return Reply(res, 500, 'INTERNAL SERVER ERROR')
+  const { status: code, message } =
+    err instanceof ErrorResponse ? err : new ErrorResponse(500, 'INTERNAL SERVER ERROR')
+  const errorID = LogError(err, {
+    status: code,
+    method: req.method,
+    route: req.originalUrl.split('?')[0],
+    user: req.user?.id
+  })
+  return res.status(code).json({ data: null, code, message, errorID })
 }
 
 export { ErrorHandler }

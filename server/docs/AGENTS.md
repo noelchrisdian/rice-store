@@ -118,7 +118,8 @@ const FindOrder = async (req: UserRequest, res: Response, next: NextFunction) =>
 ## Errors and responses
 
 - **Rule**: throw `new ErrorResponse(status, message, errors?)` from `shared/error/error_response.ts`. ADR-002 makes it the only application error class.
-- `ErrorHandler` also maps JWT errors to 401, duplicate keys to `400 '<FIELD> EXISTED'`, and Multer and body-parser errors to 4xx. Every other error is logged and becomes `500 'INTERNAL SERVER ERROR'`.
+- `ErrorHandler` also maps JWT errors to 401, duplicate keys to `400 '<FIELD> EXISTED'`, and Multer and body-parser errors to 4xx. Every other error becomes `500 'INTERNAL SERVER ERROR'`. It logs each 5xx and adds the `errorID` to the reply.
+- **Accepted** (ADR-014): if you catch an error and do not throw it again, call `LogError(error, { source, reference })` from `shared/service/error_log.service.ts`, not `console.error`. Never log a whole error object, a body or a header: a Midtrans error can contain the server key.
 - **Rule**: never return a password. `user.model` removes it in `toJSON`, but `.lean()` and `aggregate` skip that. Exclude it in those queries (X-02).
 - **Rule** (owner, 2026-12-20): order, payment and cancel errors that the client shows directly to customers are Indonesian sentences. All other error messages are uppercase English. Success messages are sentence case.
 - **Rule** (owner, 2026-12-20): a missing record is `… NOT FOUND`.

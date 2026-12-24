@@ -19,6 +19,7 @@ import type { UserAuthentication } from '../../../shared/types/user.type.ts'
 import { CloudinaryUploader } from '../../../shared/service/multer.service.ts'
 import { ErrorResponse } from '../../../shared/error/error_response.ts'
 import { escape } from '../../../shared/utils/escape_characters.utils.ts'
+import { LogError } from '../../../shared/service/error_log.service.ts'
 import { OrderFilterOptions } from '../../order/order.utils.ts'
 import { OrderModel as Orders } from '../../order/order.model.ts'
 import { ProductModel as Products } from '../../product/product.model.ts'
@@ -199,7 +200,9 @@ const UpdateOrderShippedHelper = async (
     if (uploadImage?.public_id) {
       await cloudinary.uploader
         .destroy(uploadImage.public_id)
-        .catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))
+        .catch((error) =>
+          LogError(error, { source: 'IMAGE DELETION', reference: uploadImage?.public_id })
+        )
     }
     throw error
   }
@@ -281,7 +284,7 @@ const UpdateOrderDeliveredHelper = async (
     if (oldPublicID) {
       await cloudinary.uploader
         .destroy(oldPublicID)
-        .catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))
+        .catch((error) => LogError(error, { source: 'IMAGE DELETION', reference: oldPublicID }))
     }
 
     return updated
@@ -289,7 +292,9 @@ const UpdateOrderDeliveredHelper = async (
     if (uploadImage?.public_id) {
       await cloudinary.uploader
         .destroy(uploadImage.public_id)
-        .catch((error) => console.error(`FAILED TO DELETE IMAGE : ${error}`))
+        .catch((error) =>
+          LogError(error, { source: 'IMAGE DELETION', reference: uploadImage?.public_id })
+        )
     }
     throw error
   }

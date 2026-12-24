@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 
 import { DB_URL } from './config.ts'
+import { LogError } from '../shared/service/error_log.service.ts'
 
 const ConnectDB = async () => {
   const connection = mongoose.connection
@@ -10,7 +11,7 @@ const ConnectDB = async () => {
   })
 
   connection.on('error', (error) => {
-    console.log(`Connection error : ${error}`)
+    LogError(error, { source: 'DATABASE' })
   })
 
   try {
@@ -20,7 +21,7 @@ const ConnectDB = async () => {
 
     await mongoose.connect(DB_URL)
   } catch (error) {
-    console.log(`Database connection error : ${error}`)
+    LogError(error, { source: 'DATABASE' })
     process.exit(1)
   }
 }

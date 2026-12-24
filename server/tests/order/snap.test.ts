@@ -9,6 +9,7 @@ import {
   CreateProduct,
   CreateUser
 } from '../support/data.ts'
+import { ErrorLogModel as ErrorLogs } from '../../src/shared/service/error_log.service.ts'
 import { events } from '../support/events.ts'
 import { InventoryModel as Inventories } from '../../src/api/inventory/inventory.model.ts'
 import { midtrans, MidtransFailure } from '../support/midtrans.ts'
@@ -113,10 +114,66 @@ describe('a failed payment request', () => {
       { product: first._id, quantity: 2 },
       { product: second._id, quantity: 3 }
     ])
-    expect(await Orders.find().lean()).toMatchObject([
+    const orders = await Orders.find().lean()
+    expect(orders).toMatchObject([
       { reservedStocks: [], payment: { status: 'cancel' }, shipping: { status: 'cancelled' } }
     ])
     expect(events).toEqual([])
+    expect(body).not.toHaveProperty('errorID')
+    await vi.waitFor(async () =>
+      expect(await ErrorLogs.find({ reference: String(orders[0]!._id) }).lean()).toMatchObject([
+        { source: 'PAYMENT CREATION', message: error.message }
+      ])
+    )
+  })
+
+  it('logs an undo that fails, and keeps the reply about the payment', async () => {
+    const user = await CreateUser()
+    const product = await CreateProduct()
+    await CreateInventory(product)
+    await CreateCart(user, [{ product, quantity: 1 }])
+    midtrans.create.mockImplementation(async () => {
+      vi.spyOn(Orders, 'findById').mockImplementationOnce(() => {
+        throw new Error('undo failed')
+      })
+      throw new Error('timeout')
+    })
+
+    const { status, body } = await Checkout(user)
+
+    expect(status).toBe(400)
+    expect(body.message).toBe('Pembayaran gagal diproses. Silakan coba lagi')
+    const order = await Orders.findOne().orFail()
+    await vi.waitFor(async () =>
+      expect(await ErrorLogs.distinct('source', { reference: String(order._id) })).toEqual([
+        'ORDER UNDO',
+        'PAYMENT CREATION'
+      ])
+    )
+  })
+
+  it('logs a payment page that cannot be closed after the customer cancelled', async () => {
+    const user = await CreateUser()
+    const product = await CreateProduct()
+    await CreateInventory(product)
+    await CreateCart(user, [{ product, quantity: 1 }])
+    midtrans.create.mockImplementation(async ({ transaction_details }) => {
+      const path = `/customers/orders/${transaction_details.order_id}/cancel-order`
+      await Request('POST', path, { user })
+      return { token: 'late-token', redirect_url: 'http://snap.test/late' }
+    })
+    midtrans.cancelSnap.mockRejectedValue(new Error('fetch failed'))
+
+    const { status, body } = await Checkout(user)
+
+    expect(status).toBe(400)
+    expect(body.message).toBe('Pesanan sudah tidak menunggu pembayaran')
+    const order = await Orders.findOne().orFail()
+    await vi.waitFor(async () =>
+      expect(await ErrorLogs.find({ reference: String(order._id) }).lean()).toMatchObject([
+        { source: 'SNAP CANCEL', message: expect.stringContaining('fetch failed') }
+      ])
+    )
   })
 
   it('adds the items to what the customer put in the cart meanwhile', async () => {

@@ -19,6 +19,7 @@ import { CartModel as Carts } from '../cart/cart.model.ts'
 import { InventoryModel as Inventories } from '../inventory/inventory.model.ts'
 import { ErrorResponse } from '../../shared/error/error_response.ts'
 import { GetIO } from '../../shared/service/socket_io.service.ts'
+import { LogError } from '../../shared/service/error_log.service.ts'
 import { MIDTRANS_CONFIG } from '../../core/config.ts'
 import { OrderModel as Orders } from './order.model.ts'
 
@@ -234,15 +235,20 @@ const CreateMidtransSnap = async (
   try {
     return await snap.createTransaction(parameter)
   } catch (error) {
-    console.error(`SNAP ERROR: ${error}`)
+    LogError(error, { source: 'PAYMENT CREATION', reference: String(order._id) })
     throw new ErrorResponse(400, 'Pembayaran gagal diproses. Silakan coba lagi')
   }
 }
 
 // *************** MIDTRANS PAYMENT HELPERS ***************
 const UnclearPayment = (reason: unknown): ErrorResponse => {
-  console.error(`MIDTRANS UNCLEAR: ${reason}`)
-  return new ErrorResponse(502, 'Status pembayaran belum dapat dipastikan. Silakan coba lagi nanti')
+  const error = new ErrorResponse(
+    502,
+    'Status pembayaran belum dapat dipastikan. Silakan coba lagi nanti'
+  )
+  error.cause = reason instanceof Error ? reason : new Error(String(reason))
+  Error.captureStackTrace(error, UnclearPayment)
+  return error
 }
 
 const CancelSnapSession = async (token: string): Promise<boolean> => {

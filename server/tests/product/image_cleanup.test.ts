@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { CreateProduct, CreateReview, CreateUser } from '../support/data.ts'
 import {
   ImageCleanupModel as ImageCleanups,
   RetryImageCleanup
 } from '../../src/shared/service/image.service.ts'
+import { ErrorLogModel as ErrorLogs } from '../../src/shared/service/error_log.service.ts'
 import { ImagesForm, Request } from '../support/request.ts'
 import { images } from '../support/cloudinary.ts'
 import { ProductModel as Products } from '../../src/api/product/product.model.ts'
@@ -90,6 +91,18 @@ describe('image cleanup', () => {
 
     expect(images.destroy).toHaveBeenCalledTimes(3)
     expect(await ImageCleanups.distinct('_id')).toEqual(['b'])
+  })
+
+  it('logs a cleanup that cannot read its list', async () => {
+    vi.spyOn(ImageCleanups, 'distinct').mockRejectedValueOnce(new Error('list failed'))
+
+    await RetryImageCleanup()
+
+    await vi.waitFor(async () =>
+      expect(await ErrorLogs.find({ message: 'list failed' }).lean()).toMatchObject([
+        { source: 'IMAGE CLEANUP' }
+      ])
+    )
   })
 
   it('keeps an uploaded image for the retry when its deletion fails after a failed upload', async () => {

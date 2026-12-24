@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { CreateUser } from '../support/data.ts'
+import { ErrorLogModel as ErrorLogs } from '../../src/shared/service/error_log.service.ts'
 import { Form, Request } from '../support/request.ts'
 import { images } from '../support/cloudinary.ts'
 import { UserModel as Users } from '../../src/api/users/user.model.ts'
@@ -56,6 +57,11 @@ describe('the image of PUT /change-profile', () => {
       ...FIELDS,
       avatar: NEW_AVATAR
     })
+    await vi.waitFor(async () =>
+      expect(await ErrorLogs.find({ reference: 'old-image' }).lean()).toMatchObject([
+        { source: 'IMAGE DELETION', message: 'Cloudinary is not available' }
+      ])
+    )
   })
 
   it('changes nothing when the upload fails', async () => {
