@@ -2,7 +2,7 @@
 
 Project progress only. Decisions, findings and open questions are in [ADR.md](ADR.md).
 
-Last update: 2026-12-24. Branch: `server-typescript-upgrade`.
+Last update: 2026-12-27. Branch: `client-customer-rebuild`.
 
 ## Progress
 
@@ -63,6 +63,7 @@ Last update: 2026-12-24. Branch: `server-typescript-upgrade`.
 | Error log | ADR-014, [spec](specs/logging_feature.md) phase 1 | Done on 2026-12-24 |
 | Activity log of admins | ADR-015, spec phase 2 | Done on 2026-12-24 |
 | Delivery method (self delivery or courier), and the image cleanup for delivery proof | ADR-016, ADR-013 | Done on 2026-12-24 |
+| Package sizes: one product with several sizes and one shared stock | Owner, 2026-12-27, [spec](specs/package_size_feature.md) | Planned. Start only after all pages of the customer app are rebuilt |
 | Rebuild the client with a new architecture | Owner, 2026-12-23 | Planned. Do not deploy the server before it: checkout, sign-up and profile edit of the current client get a 400 |
 
 "Done" means that the code is in the working tree and passed the tests below.

@@ -2,9 +2,8 @@
 
 - **Date**: 2026-12-27
 - **Status**: approved by the owner and built on 2026-12-27. The owner still has to check the built page
-- **Built page, with example data**: [phone](../design/home_built_phone.jpg), [desktop](../design/home_built_desktop.jpg)
+- **Built page**: [phone](../design/home/phone.jpg), [desktop](../design/home/desktop.jpg)
 - **URL**: `/`, public
-- **Sketches**: [phone](../design/home_phone.jpg), [desktop](../design/home_desktop.jpg). Product names, prices, product photos and reviews in them are examples.
 - **Look**: [DESIGN.md](../DESIGN.md)
 
 ## Goal
@@ -26,9 +25,8 @@ All texts are approved by the owner (2026-12-27).
 | 1 | Banner title | Beras Pilihan untuk Setiap Hidangan |
 | | Banner text | Kualitas beras terbaik yang terjaga kemurniannya, solusi cepat kebutuhan harian beras Anda |
 | | Banner button | Pilih beras |
-| 2 | Product title | Beras kami |
-| | Product text | Bandingkan harga per kg di setiap kemasan. |
-| 3 | Reasons title | Kenapa harus Toko Beras AD? |
+| 2 | Product title | Beras Kami |
+| 3 | Reasons title | Kenapa Harus Toko Beras AD? |
 | | Card 1 | **100% Organik**: Beras kami ditanam tanpa pestisida. |
 | | Card 2 | **Harga Terjangkau**: Harga per kg tertulis di setiap produk, jadi mudah dibandingkan. |
 | | Card 3 | **Hasil Panen Terbaik**: Nasinya harum dan pulen. |
@@ -41,7 +39,7 @@ All texts are approved by the owner (2026-12-27).
 
 - The banner has [the photo of the Selogriyo rice terraces](https://commons.wikimedia.org/wiki/File:Terasering_Persawahan_Selogriyo.jpg), near Magelang, by Heri Nugroho. The license, CC BY-SA 4.0, requires a credit. The owner decided to show no credit on the page (2026-12-27).
 - Section 3 has three cards with an icon in a soft green square, as on the old page. The icons are `BadgeCheck`, `Coins` and `ThumbsUp`.
-- Section 4 has a picture of a courier on a scooter with a sack of rice: [delivery.svg](../design/delivery.svg). The scooter is from [Openclipart](https://openclipart.org/detail/332442/scooter), CC0, in our colors. The other parts are our own drawing. No credit is necessary.
+- Section 4 has a picture of a courier on a scooter with a sack of rice: [delivery.svg](../../public/images/delivery.svg). The scooter is from [Openclipart](https://openclipart.org/detail/332442/scooter), CC0, in our colors. The other parts are our own drawing. No credit is necessary.
 - The three cards contain demo claims. See [PRODUCT.md](../PRODUCT.md#evidence-on-hand).
 - The server sends only reviews with 5 stars to this page, but the title does not say so. If the shop opens for real buyers, send all reviews or say it in the title.
 
@@ -72,7 +70,7 @@ Products and reviews are separate promises from `clientLoader`, so a slow or fai
 
 - **"Pilih beras" and "Produk"** scroll to the products.
 - **A product card** opens `/products/<slug>`.
-- **"Tambah"** sends `POST /customers/cart` with a quantity of 1. The button shows a spinner, then the number at the cart changes. The number counts all packages, so it also changes for a second package of the same rice.
+- **"Tambah"** sends `POST /customers/cart` with a quantity of 1. The button shows a spinner, then a check mark while the number at the cart changes. The number counts all packages, so it also changes for a second package of the same rice.
 - **"Tambah" without a session** opens `/sign-in?next=/`, and the buyer comes back to the home page after signing in.
 - **"Lihat di peta"** opens the position of the shop in Google Maps in a new tab.
 - **The logos** open the home pages `instagram.com`, `facebook.com` and `whatsapp.com` in a new tab, until the shop has accounts.

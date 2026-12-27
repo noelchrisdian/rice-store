@@ -36,7 +36,7 @@ const clientAction = async ({ request }: Route.ClientActionArgs) => {
   }
 
   await queryClient.invalidateQueries({ queryKey: ['cart'] })
-  return null
+  return { added: true }
 }
 
 const HomePage = ({ loaderData }: Route.ComponentProps) => (
@@ -71,8 +71,8 @@ const HomePage = ({ loaderData }: Route.ComponentProps) => (
       <ProductSection products={loaderData.products} />
 
       <section className="mt-12 px-4 sm:px-6 lg:mt-16">
-        <h2 className="mb-5 text-center text-[22px] leading-tight font-semibold lg:mb-7 lg:text-[26px]">
-          Kenapa harus Toko Beras AD?
+        <h2 className="mb-4 text-[22px] leading-tight font-semibold lg:text-[26px]">
+          Kenapa Harus Toko Beras AD?
         </h2>
         <ul className="grid gap-3 sm:grid-cols-3 sm:gap-4 lg:gap-6">
           {[

@@ -109,7 +109,7 @@ The quality comes from execution: good photos, exact spacing, clear prices, comp
 
 Do not take its popups, promotion bars, rotating banner or long category menu. The owner rejected the look of a crowded marketplace.
 
-The owner chose the composition from a sketch. The current sketches of the complete home page are for [phone](design/home_phone.jpg) and [desktop](design/home_desktop.jpg). Names, prices and reviews in them are examples.
+The owner chose the composition from a sketch. Pictures of the built home page: [phone](design/home/phone.jpg) and [desktop](design/home/desktop.jpg). Each page has its own folder in `design/`.
 
 **Key Characteristics:**
 
@@ -182,7 +182,7 @@ Keep the font files in the project. The old app lost its fonts in the production
 
 **The Full Price Rule.** A price never stands alone. Show the package weight and the price per kg near it: "Rp82.500", "5 kg, Rp16.500 per kg".
 
-Use tabular numbers for prices, quantities and totals. Keep paragraphs shorter than 70 characters per line. Write sentence case, never all capitals. The only exception is the banner title of the home page, which the owner wrote in title case.
+Use tabular numbers for prices, quantities and totals. Keep paragraphs shorter than 70 characters per line. Write sentence case, never all capitals. The exceptions are the banner title and the short section titles of the home page, which are in title case and aligned left: "Beras Kami", "Kenapa Harus Toko Beras AD?" and "Apa Kata Pelanggan?".
 
 ## Layout
 
@@ -192,7 +192,7 @@ Use tabular numbers for prices, quantities and totals. Keep paragraphs shorter t
 
 **Approved** at all widths: the products and the reviews of the home page are in Swiper rows, not in a grid (owner, 2026-12-27). A card is at least 260px wide. If all cards fit, they grow to fill the row, so there is no empty space. If not, a part of the next card is visible, and the buyer moves the row by hand. It never moves automatically. Dots that the buyer can click are below the products only, not below the reviews. Turn on the keyboard and accessibility modules of Swiper. Set the space between cards in `app.css`, not with `spaceBetween`: Swiper measures the cards without that space, and then shows dots when all cards fit.
 
-**Proposed** for the other parts on phones, as in the phone sketch:
+**Proposed** for the other parts on phones, as on the built home page:
 
 - 16px side margin, with 12px between cards. The Swiper row continues to the right edge of the screen.
 - The banner is shorter, with the text at the bottom of the photo.
@@ -226,7 +226,7 @@ Soft corners that become smaller inside: banner 24px, card 16px, control 12px, p
 - Put a dark green gradient below text on a photo, and check a contrast of at least 4.5:1 at each width.
 - Product photos show the complete package in a white 4:3 frame, with empty space at the sides, and have an `alt` text with the product name.
 - Do not use photos of wheat, foreign food or people who seem to be buyers of this shop.
-- One illustration exists: [delivery.svg](design/delivery.svg). A new one must have the same style: flat shapes in the colors of this file, no outlines on large shapes, and no detailed faces.
+- One illustration exists: [delivery.svg](../public/images/delivery.svg). A new one must have the same style: flat shapes in the colors of this file, no outlines on large shapes, and no detailed faces.
 - The browser icon is a white "AD" in Rubik on the brand green (owner, 2026-12-27).
 - Icons come from lucide-react. It has no brand logos in version 1.96, so the logos of Instagram, Facebook and WhatsApp come from Simple Icons (CC0), as files. Do not use emoji.
 
@@ -266,10 +266,14 @@ White, with the border "Field Edge" and 12px corners. The label is always visibl
 ## Motion
 
 - Color changes take 150ms. Dialogs and menus take 200ms and leave faster than they arrive.
-- The only highlighted moment is "Tambah": the button confirms, and the number at the cart changes.
+- The only highlighted moment is "Tambah": a check mark takes the place of the word for 1.2 seconds, and the number at the cart grows into place in 250ms at the same time. After a failure, the word comes back without a check mark.
+- Items of the navigation become slightly smaller when pressed (scale 0.97). With a pointer on them, they get a light green background. The name of a product becomes green when the pointer is on its card.
+- Products and reviews fade in for 200ms when their data arrives.
+- "Pilih beras" and "Produk" scroll smoothly to the products. A new page starts at the top without this movement.
+- Movement uses the curve `--ease-out-quint` of HeroUI. Animate only opacity, colors and scale.
 - The scrollbar is a slim rounded bar in Field Edge on the page background. It becomes Rice Leaf Green when the pointer is on it. Firefox shows the same colors in its own shape.
-- No effects while scrolling, no automatic carousels and no animated numbers.
-- With `prefers-reduced-motion`, use only a change of opacity.
+- No effects that start from scrolling, no automatic carousels and no animated numbers.
+- With `prefers-reduced-motion`, use only changes of opacity and color, and jump to the products directly.
 
 ## Do's and Don'ts
 
@@ -283,7 +287,7 @@ White, with the border "Field Edge" and 12px corners. The label is always visibl
 ### Don't:
 
 - **Don't** add promotion bars, countdowns, discount badges or popups on arrival.
-- **Don't** repeat the row of three cards with icons. The owner wants it once, for "Kenapa harus Toko Beras AD?".
+- **Don't** repeat the row of three cards with icons. The owner wants it once, for "Kenapa Harus Toko Beras AD?".
 - **Don't** put small labels above titles, such as the old "KUALITAS PREMIUM".
 - **Don't** use glass outside the navigation, and don't use gradients or colored blur as decoration.
 - **Don't** say that the rice has a stable glycemic index.

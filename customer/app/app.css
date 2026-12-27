@@ -112,8 +112,8 @@
   }
 }
 
-.product-row,
-.review-row {
+.swiper.product-row,
+.swiper.review-row {
   overflow: clip;
 }
 
@@ -149,4 +149,64 @@
 .swiper-pagination .swiper-pagination-bullet-active {
   width: 1.25rem;
   border-radius: 1rem;
+}
+
+.product-row,
+.review-row {
+  animation: appear 200ms ease-out;
+}
+
+.cart-count {
+  animation: grow 250ms var(--ease-out-quint);
+}
+
+.added-label {
+  animation: appear 200ms 1.2s ease-out backwards;
+}
+
+.added-check {
+  opacity: 0;
+  animation:
+    grow 200ms var(--ease-out-quint),
+    confirm 1.2s;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes grow {
+  from {
+    scale: 0.6;
+  }
+}
+
+@keyframes confirm {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  10%,
+  88% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-count {
+    animation-name: appear;
+  }
+
+  .added-check {
+    animation-name: none, confirm;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has([aria-current='location']) {
+    scroll-behavior: smooth;
+  }
 }

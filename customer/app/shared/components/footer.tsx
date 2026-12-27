@@ -12,7 +12,7 @@ const Footer = () => (
           Magelang 56172, Jawa Tengah
         </address>
         <a
-          className="inline-flex min-h-11 items-center gap-2.5 underline underline-offset-4 hover:text-white"
+          className="inline-flex min-h-11 items-center gap-2.5 underline underline-offset-4 transition-colors duration-150 hover:text-white"
           href="https://www.google.com/maps/search/?api=1&query=-7.505165,110.207374"
           rel="noreferrer"
           target="_blank"
@@ -29,7 +29,10 @@ const Footer = () => (
           { to: '/privacy', label: 'Kebijakan privasi' }
         ].map(({ to, label }) => (
           <li key={to}>
-            <Link className="inline-flex min-h-11 items-center hover:text-white" to={to}>
+            <Link
+              className="inline-flex min-h-11 items-center transition-colors duration-150 hover:text-white"
+              to={to}
+            >
               {label}
             </Link>
           </li>
@@ -40,7 +43,7 @@ const Footer = () => (
         {['Instagram', 'Facebook', 'WhatsApp'].map((name) => (
           <li key={name}>
             <a
-              className="grid size-11 place-items-center rounded-full hover:bg-white/10"
+              className="grid size-11 place-items-center rounded-full transition-colors duration-150 hover:bg-white/10"
               href={`https://www.${name.toLowerCase()}.com`}
               rel="noreferrer"
               target="_blank"

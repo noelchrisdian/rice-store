@@ -16,7 +16,6 @@ const ProductSection = ({ products }: { products: Promise<Product[] | null> }) =
     <section className='mt-12 scroll-mt-6 lg:mt-16 lg:scroll-mt-28' id='produk'>
       <div className='mb-4 px-4 sm:px-6'>
         <h2 className='text-[22px] leading-tight font-semibold lg:text-[26px]'>Beras Kami</h2>
-        <p className='mt-1 text-muted'>Bandingkan harga per kg di setiap kemasan.</p>
       </div>
 
       <Suspense

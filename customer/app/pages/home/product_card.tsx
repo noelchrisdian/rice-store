@@ -1,11 +1,13 @@
 import { Button, Spinner } from '@heroui/react'
+import { Check } from 'lucide-react'
 import { Link, useFetcher } from 'react-router'
 
 import type { Product } from '~/api/product/product.type'
+import type { clientAction } from './home.page'
 import { FormatPrice } from '~/shared/utils/price.utils'
 
 const ProductCard = ({ product }: { product: Product }) => {
-  const fetcher = useFetcher()
+  const fetcher = useFetcher<typeof clientAction>()
   const { _id, images, name, price, slug, stock, weightPerUnit } = product
 
   return (
@@ -19,7 +21,10 @@ const ProductCard = ({ product }: { product: Product }) => {
         width={400}
       />
       <h3 className="leading-snug font-semibold sm:text-lg">
-        <Link className="outline-none after:absolute after:inset-0" to={`/products/${slug}`}>
+        <Link
+          className="outline-none transition-colors duration-150 after:absolute after:inset-0 hover:text-accent"
+          to={`/products/${slug}`}
+        >
           {name}
         </Link>
       </h3>
@@ -38,12 +43,18 @@ const ProductCard = ({ product }: { product: Product }) => {
               isPending={fetcher.state !== 'idle'}
               type="submit"
             >
-              {({ isPending }) => (
-                <>
-                  <span className={isPending ? 'invisible' : undefined}>Tambah</span>
-                  {isPending && <Spinner className="absolute" color="current" size="sm" />}
-                </>
-              )}
+              {({ isPending }) => {
+                const added = !isPending && fetcher.data?.added
+                return (
+                  <>
+                    <span className={isPending ? 'invisible' : added ? 'added-label' : undefined}>
+                      Tambah
+                    </span>
+                    {isPending && <Spinner className="absolute" color="current" size="sm" />}
+                    {added && <Check aria-hidden className="added-check absolute" />}
+                  </>
+                )
+              }}
             </Button>
           </fetcher.Form>
         ) : (
