@@ -1,0 +1,152 @@
+@import 'tailwindcss';
+@import '@heroui/styles';
+
+@font-face {
+  font-family: 'Rubik';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/rubik.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Nunito Sans';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/nunito_sans.woff2') format('woff2');
+}
+
+@theme {
+  --font-sans: 'Nunito Sans', sans-serif;
+  --font-heading: 'Rubik', sans-serif;
+}
+
+:root {
+  --accent: #3c6f2d;
+  --accent-foreground: #ffffff;
+  --background: #f6f8f5;
+  --foreground: #17231a;
+  --surface: #ffffff;
+  --surface-secondary: #eef2ec;
+  --muted: #56635a;
+  --default: #e9eee7;
+  --separator: #dde4da;
+  --field-border: #7f8c82;
+  --warning: #8f5400;
+  --warning-foreground: #ffffff;
+  --danger: #b3261e;
+  --danger-foreground: #ffffff;
+  --focus: var(--accent);
+  --surface-shadow: 0 2px 10px rgb(20 40 20 / 0.07);
+}
+
+@theme inline {
+  --color-accent-hover: #2c5521;
+  --color-accent-soft: #e4eedf;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    text-wrap: balance;
+  }
+
+  a:focus-visible {
+    border-radius: 0.5rem;
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--background);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    background: var(--field-border) content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--accent);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    html {
+      scrollbar-color: var(--field-border) var(--background);
+    }
+  }
+
+  ::selection {
+    background: #3c6f2d;
+    color: #ffffff;
+  }
+}
+
+@layer components {
+  .button {
+    @apply h-11 rounded-xl px-5 font-heading text-base font-semibold;
+  }
+
+  .button--primary {
+    --button-bg-hover: #2c5521;
+  }
+
+  .glass {
+    @apply rounded-full border border-white/70 bg-white shadow-[0_8px_28px_rgb(20_40_20/0.16)];
+  }
+
+  @supports (backdrop-filter: blur(1px)) {
+    @media not (prefers-reduced-transparency: reduce) {
+      .glass {
+        @apply bg-white/60 backdrop-blur-[20px] backdrop-saturate-180 lg:bg-white/82;
+      }
+    }
+  }
+}
+
+.product-row,
+.review-row {
+  overflow: clip;
+}
+
+.product-row .swiper-slide,
+.review-row .swiper-slide {
+  @apply mr-3 h-auto w-auto flex-[1_0_16.25rem] sm:mr-4 lg:mr-6;
+}
+
+.product-row .swiper-slide:last-child,
+.review-row .swiper-slide:last-child {
+  margin-right: 0;
+}
+
+.swiper-pagination.swiper-pagination-bullets {
+  position: static;
+  margin-top: 1rem;
+  --swiper-pagination-color: var(--accent);
+  --swiper-pagination-bullet-inactive-color: #a9b5a6;
+  --swiper-pagination-bullet-inactive-opacity: 1;
+  --swiper-pagination-bullet-horizontal-gap: 8px;
+}
+
+.swiper-pagination .swiper-pagination-bullet {
+  position: relative;
+}
+
+.swiper-pagination .swiper-pagination-bullet::after {
+  position: absolute;
+  inset: -12px -8px;
+  content: '';
+}
+
+.swiper-pagination .swiper-pagination-bullet-active {
+  width: 1.25rem;
+  border-radius: 1rem;
+}

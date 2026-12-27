@@ -1,0 +1,289 @@
+---
+name: Toko Beras AD
+description: A familiar online grocery shop for rice, delivered in Magelang
+colors:
+  accent: "#3C6F2D"
+  accent-hover: "#2C5521"
+  accent-foreground: "#FFFFFF"
+  accent-soft: "#E4EEDF"
+  background: "#F6F8F5"
+  foreground: "#17231A"
+  surface: "#FFFFFF"
+  surface-secondary: "#EEF2EC"
+  muted: "#56635A"
+  default: "#E9EEE7"
+  separator: "#DDE4DA"
+  field-border: "#7F8C82"
+  warning: "#8F5400"
+  danger: "#B3261E"
+typography:
+  display:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "50px"
+    fontWeight: 700
+    lineHeight: 1.1
+  headline:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "26px"
+    fontWeight: 600
+    lineHeight: 1.25
+  title:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "18px"
+    fontWeight: 600
+    lineHeight: 1.3
+  price:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "19px"
+    fontWeight: 600
+    lineHeight: 1.3
+  lead:
+    fontFamily: "Nunito Sans, sans-serif"
+    fontSize: "19px"
+    fontWeight: 400
+    lineHeight: 1.5
+  body:
+    fontFamily: "Nunito Sans, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.5
+  small:
+    fontFamily: "Nunito Sans, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.45
+rounded:
+  photo: "8px"
+  control: "12px"
+  card: "16px"
+  banner: "24px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "24px"
+  xl: "48px"
+components:
+  button-primary:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-foreground}"
+    rounded: "{rounded.control}"
+    height: "44px"
+    padding: "0 20px"
+  button-primary-hover:
+    backgroundColor: "{colors.accent-hover}"
+  button-banner:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.accent-hover}"
+    rounded: "{rounded.control}"
+    height: "52px"
+    padding: "0 28px"
+  product-card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.card}"
+    padding: "16px"
+---
+
+<!-- SEED: established with the user before implementation; re-run /impeccable document once there's code to capture the actual tokens and components. -->
+
+# Design System: Toko Beras AD
+
+Product facts are in [PRODUCT.md](PRODUCT.md). Code rules are in [AGENTS.md](AGENTS.md).
+
+Labels: **Approved** comes from an answer or a choice of the owner on 2026-12-27. **Proposed** comes from Claude and can change without a discussion about the complete design.
+
+## Overview
+
+**Creative North Star: "The familiar shop, done carefully"**
+
+**Approved.** The owner chose the standard look of an online grocery shop: photo banner, white product cards, one green. A buyer knows immediately how to use it. The owner also chose "fully standard" when asked for a special feature, and accepts that the page looks familiar. Do not add unusual layouts, maps as decoration, or surprise effects. Two parts have their own character, as the owner asked: the floating glass navigation and the delivery picture.
+
+The quality comes from execution: good photos, exact spacing, clear prices, complete loading, empty and error states, and natural Indonesian text.
+
+**Approved.** The reference for quality is [Good Eggs](https://www.goodeggs.com). Take from it:
+
+- A white and very light ground, with one green for actions.
+- Photos that carry the color of the page.
+- Quiet cards with a thin edge or a soft shadow, and much space around them.
+
+Do not take its popups, promotion bars, rotating banner or long category menu. The owner rejected the look of a crowded marketplace.
+
+The owner chose the composition from a sketch. The current sketches of the complete home page are for [phone](design/home_phone.jpg) and [desktop](design/home_desktop.jpg). Names, prices and reviews in them are examples.
+
+**Key Characteristics:**
+
+- One accent color
+- Real photos, and one flat illustration for the delivery
+- A floating glass navigation
+- A price always with weight and price per kg
+- Light theme only
+- Little motion
+
+## Colors
+
+Fresh and neutral: near-white with a slight green tint, dark green-black text, and one strong green.
+
+The names are those of the HeroUI 3 theme variables, so set them once in `app/app.css` and use the utilities, such as `bg-accent` and `text-muted`. `accent-hover` and `accent-soft` are normally calculated by HeroUI. Set them only if the result differs clearly from the values here.
+
+### Primary
+
+- **Rice Leaf Green** (#3C6F2D): main buttons, links, the shop name, the selected state, focus rings and rating stars. This is the brand color that must stay. White text on it has a contrast of 6.0:1.
+- **Deep Leaf** (#2C5521): hover and pressed state of the green, and text on the soft green.
+- **Soft Leaf** (#E4EEDF): background of a selected item.
+
+### Neutral
+
+- **Rice White** (#F6F8F5): page background.
+- **White** (#FFFFFF): cards, navigation, forms.
+- **Mist** (#EEF2EC): photo placeholder and quiet areas inside a card.
+- **Night Leaf** (#17231A): text.
+- **Stem Gray** (#56635A): supporting text. Contrast of at least 5.6:1 on all light grounds here.
+- **Separator** (#DDE4DA): lines between items. Only decoration.
+- **Field Edge** (#7F8C82): border of input fields. It has 3:1 against white, which a control needs.
+
+### Status
+
+- **Amber** (#8F5400): something waits for the buyer.
+- **Red** (#B3261E): errors, cancelled orders, delete actions.
+
+### Named Rules
+
+**The One Green Rule.** Green means "you can press this" or "this is selected". Do not use it for decoration.
+
+**The Status Rule.** Color shows if the buyer must act. The text always says the status, because color alone is not sufficient.
+
+| Order status | Chip color |
+| --- | --- |
+| Belum Lunas | Amber |
+| Diproses, Dikirim | Neutral (`default`) |
+| Telah Diterima | Green |
+| Dibatalkan | Red |
+
+## Typography
+
+**Display Font:** Rubik. **Body Font:** Nunito Sans. Both have soft, open shapes that stay clear at small sizes, and both are free fonts from Google Fonts.
+
+Keep the font files in the project. The old app lost its fonts in the production build because it imported them from Google inside the CSS.
+
+### Hierarchy
+
+| Role | Desktop | Phone | Use |
+| --- | --- | --- | --- |
+| Display | 50px / 700 | 32px | Banner title, once on each page |
+| Headline | 26px / 600 | 22px | Section titles |
+| Title | 18px / 600 | 16px | Product name, card title |
+| Price | 19px / 600 | 18px | Prices and totals |
+| Lead | 19px / 400 | 17px | Text under the banner title |
+| Body | 16px / 400 | 16px | All other text, inputs and buttons |
+| Small | 14px / 400 | 14px | Dates, helper text |
+
+### Named Rules
+
+**The Full Price Rule.** A price never stands alone. Show the package weight and the price per kg near it: "Rp82.500", "5 kg, Rp16.500 per kg".
+
+Use tabular numbers for prices, quantities and totals. Keep paragraphs shorter than 70 characters per line. Write sentence case, never all capitals. The only exception is the banner title of the home page, which the owner wrote in title case.
+
+## Layout
+
+**Approved** on desktop: wide photo banner, section title, then a row of product cards. The content is at most 1280px wide.
+
+**Proposed** on desktop: the banner of the home page is wider than the content, at most 1408px, with 16px space to the edges of the screen. The floating navigation is over it, so that the glass effect is visible.
+
+**Approved** at all widths: the products and the reviews of the home page are in Swiper rows, not in a grid (owner, 2026-12-27). A card is at least 260px wide. If all cards fit, they grow to fill the row, so there is no empty space. If not, a part of the next card is visible, and the buyer moves the row by hand. It never moves automatically. Dots that the buyer can click are below the products only, not below the reviews. Turn on the keyboard and accessibility modules of Swiper. Set the space between cards in `app.css`, not with `spaceBetween`: Swiper measures the cards without that space, and then shows dots when all cards fit.
+
+**Proposed** for the other parts on phones, as in the phone sketch:
+
+- 16px side margin, with 12px between cards. The Swiper row continues to the right edge of the screen.
+- The banner is shorter, with the text at the bottom of the photo.
+- The floating pill at the bottom has four items: Beranda, Keranjang, Pesanan, Akun. Only the current page has a word. The shop name is at the top of the page, directly on the page background without a white bar, and scrolls away.
+- The main action of a page, such as "Tambah" or "Bayar", stays visible above the floating pill.
+
+| Width | Side margin | Gap |
+| --- | --- | --- |
+| Below 640px | 16px | 12px |
+| From 640px | 24px | 16px |
+| From 1024px | 24px, then centered | 24px |
+
+Space between sections is 48px on phones and 64px on desktop. The space above a title is larger than the space below it. Forms and the checkout use one column of at most 640px. From 1024px, the checkout can have a second column for the order total.
+
+## Elevation & Depth
+
+Almost flat. White cards on the light ground already show the levels.
+
+- **Card** (`0 2px 10px rgba(20, 40, 20, 0.07)`): product cards. It is the value of `shadow-surface`.
+- **Overlay**: the default `shadow-overlay` of HeroUI for dialogs, menus and messages.
+
+Do not put a card inside a card. Use a separator or space.
+
+## Shapes
+
+Soft corners that become smaller inside: banner 24px, card 16px, control 12px, photo in a card 8px. These are `rounded-3xl`, `rounded-2xl`, `rounded-xl` and `rounded-lg` with the default `--radius: 0.5rem` of HeroUI. Buttons are not pills. Only the navigation, the cart count and the status chips are fully round.
+
+## Imagery
+
+- Banner: [the photo of the Selogriyo rice terraces](https://commons.wikimedia.org/wiki/File:Terasering_Persawahan_Selogriyo.jpg), near Magelang, by Heri Nugroho. The license, CC BY-SA 4.0, requires a credit. The owner decided to show no credit on the page (2026-12-27).
+- Put a dark green gradient below text on a photo, and check a contrast of at least 4.5:1 at each width.
+- Product photos show the complete package in a white 4:3 frame, with empty space at the sides, and have an `alt` text with the product name.
+- Do not use photos of wheat, foreign food or people who seem to be buyers of this shop.
+- One illustration exists: [delivery.svg](design/delivery.svg). A new one must have the same style: flat shapes in the colors of this file, no outlines on large shapes, and no detailed faces.
+- The browser icon is a white "AD" in Rubik on the brand green (owner, 2026-12-27).
+- Icons come from lucide-react. It has no brand logos in version 1.96, so the logos of Instagram, Facebook and WhatsApp come from Simple Icons (CC0), as files. Do not use emoji.
+
+## Components
+
+Only parts from the approved sketch are here. Use the HeroUI component first, and set its look with the theme variables.
+
+### Buttons
+
+Calm and clear. Green with white text, 44px high, 12px corners. Hover makes the green darker. Pressing makes it slightly smaller (scale 0.98). While it loads, it keeps its width and shows a spinner. One main button for each area; the others are `outline` or `ghost`. On a photo, the button is white with dark green text.
+
+### Product card
+
+Photo, name, "weight, price per kg", then price and "Tambah". The complete card opens the product page, and "Tambah" adds one package. For screen readers, the button has the full name, such as "Tambah Mentik Wangi 5 kg ke keranjang". A product without stock stays visible, with "Stok habis" in the place of the button. While loading, a placeholder has the same size as the card, so that nothing moves.
+
+### Navigation
+
+A floating pill of white glass, in the manner of Apple interfaces (owner, 2026-12-27). On desktop it is at the top, 60px high and as wide as its content: shop name, Produk, Pesanan, Keranjang, then Masuk or Akun, without a line between them. On phones it is at the bottom, 64px high, with 16px space around it and the safe area of the phone added.
+
+- Glass: white at 82% on desktop and 60% on phones, where the page below is mostly white and a stronger white hides the effect, `backdrop-filter: blur(20px) saturate(180%)`, a thin white border, and the shadow `0 8px 28px rgba(20, 40, 20, 0.16)`.
+- On desktop, each item has an icon and a word. The current page is a green pill (#3C6F2D) with a white icon and word, as on phones (owner, 2026-12-27).
+- On phones, the current page is a green pill (#3C6F2D) with a white icon and word. The other items are only icons in Deep Leaf, 48px wide, with an accessible name. No words below the icons (owner, 2026-12-27).
+- The icons are `House`, `Wheat`, `ReceiptText`, `ShoppingBag` and `UserRound` from lucide-react.
+- Do not use Rice Leaf Green for small text here, because a dark photo below the glass lowers the contrast.
+- With `prefers-reduced-transparency`, or without support for the filter, the pill is solid white.
+- The number of items in the cart is on the corner of the cart icon, on desktop and phones, and is also for screen readers.
+- There is no search bar, because the server has no product search. The shop name in Rubik is the logo (owner, 2026-12-27). "Produk" goes to the products of the home page.
+
+### Footer
+
+Night Leaf (#17231A) with white text, in three columns: shop name with the full address and "Lihat di peta", then the links, then the logos in one row, without visible names. Screen readers get the name from the `alt` text. On phones it is one column, with space at the bottom for the floating pill.
+
+### Inputs
+
+White, with the border "Field Edge" and 12px corners. The label is always visible above the field. An error is red text below the field that says how to correct it.
+
+## Motion
+
+- Color changes take 150ms. Dialogs and menus take 200ms and leave faster than they arrive.
+- The only highlighted moment is "Tambah": the button confirms, and the number at the cart changes.
+- The scrollbar is a slim rounded bar in Field Edge on the page background. It becomes Rice Leaf Green when the pointer is on it. Firefox shows the same colors in its own shape.
+- No effects while scrolling, no automatic carousels and no animated numbers.
+- With `prefers-reduced-motion`, use only a change of opacity.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** show the delivery area of 10 km and the shipping fee before the checkout.
+- **Do** use the HeroUI variables instead of color codes in components.
+- **Do** design the loading, empty, error and "no stock" states together with each page.
+- **Do** keep touch targets at 44px or more, with a visible green focus ring.
+
+### Don't:
+
+- **Don't** add promotion bars, countdowns, discount badges or popups on arrival.
+- **Don't** repeat the row of three cards with icons. The owner wants it once, for "Kenapa harus Toko Beras AD?".
+- **Don't** put small labels above titles, such as the old "KUALITAS PREMIUM".
+- **Don't** use glass outside the navigation, and don't use gradients or colored blur as decoration.
+- **Don't** say that the rice has a stable glycemic index.

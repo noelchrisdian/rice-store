@@ -1,0 +1,57 @@
+import { MapPin } from 'lucide-react'
+import { Link } from 'react-router'
+
+const Footer = () => (
+  <footer className="[--focus:white] mt-14 bg-foreground pt-9 pb-[calc(7rem+env(safe-area-inset-bottom))] text-separator lg:mt-18 lg:pt-14 lg:pb-8">
+    <div className="mx-auto grid max-w-7xl gap-7 px-4 sm:grid-cols-[2fr_1fr_1fr] sm:px-6">
+      <div>
+        <p className="mb-2 font-heading text-xl font-semibold text-white">Toko Beras AD</p>
+        <address className="not-italic">
+          Jalan Kedung Ombo A46, Lembah Hijau
+          <br />
+          Magelang 56172, Jawa Tengah
+        </address>
+        <a
+          className="inline-flex min-h-11 items-center gap-2.5 underline underline-offset-4 hover:text-white"
+          href="https://www.google.com/maps/search/?api=1&query=-7.505165,110.207374"
+          rel="noreferrer"
+          target="_blank"
+        >
+          <MapPin aria-hidden className="size-5" />
+          Lihat di peta
+        </a>
+      </div>
+
+      <ul>
+        {[
+          { to: '/faq', label: 'FAQ' },
+          { to: '/terms', label: 'Syarat dan ketentuan' },
+          { to: '/privacy', label: 'Kebijakan privasi' }
+        ].map(({ to, label }) => (
+          <li key={to}>
+            <Link className="inline-flex min-h-11 items-center hover:text-white" to={to}>
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <ul className="-ml-2.75 flex">
+        {['Instagram', 'Facebook', 'WhatsApp'].map((name) => (
+          <li key={name}>
+            <a
+              className="grid size-11 place-items-center rounded-full hover:bg-white/10"
+              href={`https://www.${name.toLowerCase()}.com`}
+              rel="noreferrer"
+              target="_blank"
+            >
+              <img alt={name} height={22} src={`/images/${name.toLowerCase()}.svg`} width={22} />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </footer>
+)
+
+export { Footer }
