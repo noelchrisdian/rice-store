@@ -1,19 +1,31 @@
-import { Badge } from '@heroui/react'
+import { Avatar, Badge } from '@heroui/react'
 import { House, ReceiptText, ShoppingBag, UserRound, Wheat } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router'
 
 type NavigationProps = {
   signedIn: boolean
+  avatarURL: string | undefined
   cartCount: number
 }
 
-const Navigation = ({ signedIn, cartCount }: NavigationProps) => {
+const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
   const { hash, pathname } = useLocation()
   const account = signedIn
-    ? { to: '/account', label: 'Akun', icon: <UserRound aria-hidden /> }
-    : { to: '/sign-in', label: 'Masuk', icon: <UserRound aria-hidden /> }
+    ? {
+        to: '/akun',
+        label: 'Akun',
+        icon: (
+          <Avatar className="size-7 rounded-full ring-2 ring-accent [&_svg]:size-5">
+            <Avatar.Image alt="" className="object-cover" src={avatarURL} />
+            <Avatar.Fallback className="bg-surface text-accent-hover">
+              <UserRound aria-hidden />
+            </Avatar.Fallback>
+          </Avatar>
+        )
+      }
+    : { to: '/masuk', label: 'Masuk', icon: <UserRound aria-hidden /> }
   const cart = {
-    to: '/cart',
+    to: '/keranjang',
     label: 'Keranjang',
     icon: (
       <Badge.Anchor>
@@ -32,7 +44,7 @@ const Navigation = ({ signedIn, cartCount }: NavigationProps) => {
       </Badge.Anchor>
     )
   }
-  const orders = { to: '/orders', label: 'Pesanan', icon: <ReceiptText aria-hidden /> }
+  const orders = { to: '/pesanan', label: 'Pesanan', icon: <ReceiptText aria-hidden /> }
 
   const desktopItem =
     'flex h-11 items-center gap-2 rounded-full px-3.5 font-semibold transition-[color,background-color,scale] duration-150 ease-out-quint motion-safe:active:scale-97 not-aria-[current]:hover:bg-accent/12 aria-[current]:bg-accent aria-[current]:text-accent-foreground [&_svg]:size-5'
@@ -66,7 +78,9 @@ const Navigation = ({ signedIn, cartCount }: NavigationProps) => {
         {[orders, cart, account].map(({ to, label, icon }) => (
           <NavLink className={desktopItem} key={to} to={to}>
             {icon}
-            <span className={to === '/cart' && cartCount > 0 ? 'ml-1.5' : undefined}>{label}</span>
+            <span className={to === '/keranjang' && cartCount > 0 ? 'ml-1.5' : undefined}>
+              {label}
+            </span>
           </NavLink>
         ))}
       </nav>

@@ -75,6 +75,23 @@ customer/
 - Import with `~/` from another folder, such as `~/shared/utils/price.utils`, and with `./` from the same folder. Do not write the file extension.
 - Put functions that are not components in `.ts` files. During development, the fast refresh treats every function with a capital first letter in a `.tsx` file as a component.
 
+## URLs
+
+**Rule** (owner, 2026-12-27): page URLs are in Indonesian, because buyers see them. File names, code and the API of the server stay in English.
+
+| Page | URL |
+| --- | --- |
+| Home | `/`, products at `/#produk` |
+| Product | `/produk/<slug>` |
+| Sign-in, sign-up | `/masuk`, `/daftar`. `?lanjut=<path>` is the page to open after signing in |
+| Cart | `/keranjang` |
+| Orders, one order, invoice | `/pesanan`, `/pesanan/<id>`, `/pesanan/<id>/invoice` |
+| Payment result | `/pesanan/konfirmasi?order_id=<order ID>` |
+| Account | `/akun` |
+| FAQ, terms, privacy | `/faq`, `/syarat-dan-ketentuan`, `/kebijakan-privasi` |
+
+The server has two page URLs in `server/src/api/order/order.utils.ts`: `/orders/confirmation` and `/products/<id>`. The old client still uses them. Change them when the new order and product pages replace the old ones. Until then, a payment returns to the old URL.
+
 ## Principles
 
 - **Rule**: keep it simple (KISS). Use the ponytail skill when you write code.
@@ -163,11 +180,11 @@ export { clientAction, clientLoader, ErrorBoundary, CartPage as default }
 
 - Use `useFetcher` when the buyer stays on the page, such as a new quantity in the cart.
 - `root.tsx` has the `ErrorBoundary` for the complete app, with a separate text for a 404.
+- Return validation errors from the action with `data({ errors }, { status: 400 })`. With this status, React Router does not load the page data again.
 
 **Proposed**, the pages:
 
 - Filters and page numbers are in the URL.
-- Return validation errors from the action with `data({ errors }, { status: 400 })`. With this status, React Router does not load the page data again.
 
 **Rule**: protect pages with `clientMiddleware` in their layout. A loader of a parent route does not protect its child routes, because React Router runs them at the same time.
 
@@ -192,7 +209,7 @@ The base for each module is `server/src/api/<module>/`. The router file has the 
 - **Product photos**: use `images`. The first is the main photo. Some replies still have the old `image`; ignore it.
 - **Checkout**: `POST /customers/orders` needs `{ "address": "<address ID>" }`. Preselect the default address. The server does not choose one.
 - **Payment**: the reply to checkout has the Midtrans Snap token. While the payment is `pending`, `payment.midtransTransactionID` holds the same token, so the buyer can pay later. An unpaid order expires after 24 hours.
-- **Payment return URL**: Midtrans sends the buyer to `/orders/confirmation?order_id=<order ID>`. The server sets this path, so keep it.
+- **Payment return URL**: Midtrans sends the buyer to `/orders/confirmation?order_id=<order ID>`. The server sets this path. Change it to `/pesanan/konfirmasi` in the server together with the payment result page, see [URLs](#urls).
 - **Shipping fee**: now, the buyer pays it in cash, and it is not part of `totalPrice`. The owner approved a price by distance, paid online, for after the customer app is complete, so keep the fee line of the checkout in one place.
 - **Order lines**: use the `name`, `price` and `weightPerUnit` of the line, not of the product.
 - **Delivery address of an order**: `shipping.address`. Do not use the saved address.

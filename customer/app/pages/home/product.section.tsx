@@ -44,7 +44,7 @@ const ProductSection = ({ products }: { products: Promise<Product[] | null> }) =
             if (!items) {
               return (
                 <div className='px-4 sm:px-6'>
-                  <p className='mb-4'>Produk tidak bisa dimuat.</p>
+                  <p className='mb-4'>Produk tidak bisa dimuat</p>
                   <Button isPending={state === 'loading'} onPress={() => revalidate()}>
                     Coba lagi
                   </Button>

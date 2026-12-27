@@ -30,7 +30,12 @@
   --muted: #56635a;
   --default: #e9eee7;
   --separator: #dde4da;
+  --field-background: #ffffff;
   --field-border: #7f8c82;
+  --field-border-width: 1px;
+  --field-border-focus: var(--accent);
+  --field-shadow: 0 0 #0000;
+  --color-field-border-invalid: var(--danger);
   --warning: #8f5400;
   --warning-foreground: #ffffff;
   --danger: #b3261e;
@@ -99,6 +104,47 @@
     --button-bg-hover: #2c5521;
   }
 
+  .textfield {
+    @apply gap-1.5;
+  }
+
+  .label {
+    @apply text-base font-semibold;
+  }
+
+  .input-group {
+    @apply h-12;
+  }
+
+  .input-group[data-invalid='true']:has(input:focus) {
+    @apply border-danger ring-danger;
+  }
+
+  .input-group__input {
+    @apply px-3.5 sm:text-base;
+  }
+
+  .input-group__prefix,
+  .input-group__suffix {
+    @apply border-0;
+  }
+
+  .input-group__prefix {
+    @apply ps-3.5 pe-2.5 text-base;
+  }
+
+  .field-error {
+    @apply px-0 text-sm;
+  }
+
+  .alert--danger {
+    @apply gap-2 rounded-xl bg-danger-soft px-3 shadow-none;
+  }
+
+  .alert--danger .alert__title {
+    @apply text-base;
+  }
+
   .glass {
     @apply rounded-full border border-white/70 bg-white shadow-[0_8px_28px_rgb(20_40_20/0.16)];
   }
@@ -156,6 +202,21 @@
   animation: appear 200ms ease-out;
 }
 
+.alert--danger,
+.field-error {
+  animation: appear 200ms ease-out;
+}
+
+.form-card {
+  animation: arrive 250ms var(--ease-out-quint);
+}
+
+.input-group__suffix svg {
+  animation:
+    appear 150ms ease-out,
+    grow 150ms var(--ease-out-quint);
+}
+
 .cart-count {
   animation: grow 250ms var(--ease-out-quint);
 }
@@ -174,6 +235,13 @@
 @keyframes appear {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    scale: 0.98;
   }
 }
 
@@ -196,7 +264,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cart-count {
+  .cart-count,
+  .form-card,
+  .input-group__suffix svg {
     animation-name: appear;
   }
 

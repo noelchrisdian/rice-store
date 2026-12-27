@@ -58,7 +58,7 @@ Do not write that the price is lower than nearby. Show the price per kg, so that
 
 ## Evidence on Hand
 
-- Store address: Jalan Kedung Ombo A46, Lembah Hijau, Magelang 56172, Jawa Tengah.
+- Store address: Jalan Mrica 3 T26, Lembah Hijau, Magelang 56172, Jawa Tengah.
 - Stock photo of a rice field: `client/public/Hero.jpg`.
 - Photos: only stock photos. There are no photos of the real packages, the store or its people.
 - Do not use `client/public/Hero 2.jpeg`. It shows ears of wheat, not rice.

@@ -24,13 +24,13 @@ const clientAction = async ({ request }: Route.ClientActionArgs) => {
   } catch (error) {
     if (error instanceof ApiError && [401, 403].includes(error.status)) {
       queryClient.clear()
-      return redirect('/sign-in?next=/')
+      return redirect('/masuk?lanjut=/%23produk')
     }
 
     toast.danger(
       error instanceof ApiError && error.message === 'INSUFFICIENT STOCK'
-        ? 'Stok tidak cukup untuk menambah lagi.'
-        : 'Beras belum masuk ke keranjang. Coba lagi.'
+        ? 'Stok tidak cukup untuk menambah lagi'
+        : 'Beras belum masuk ke keranjang. Coba lagi'
     )
     return data(null, { status: 400 })
   }

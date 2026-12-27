@@ -6,14 +6,19 @@ import { Footer } from '~/shared/components/footer'
 import { Navigation } from '~/shared/components/navigation'
 import { queryClient } from '~/shared/utils/query.utils'
 import { SessionQuery } from '~/api/auth/auth.api'
+import { UserQuery } from '~/api/user/user.api'
 
 const clientLoader = async () => {
   const session = await queryClient.fetchQuery(SessionQuery()).catch(() => null)
-  if (session?.role !== 'customer') return { signedIn: false, cartCount: 0 }
+  if (session?.role !== 'customer') return { signedIn: false, avatarURL: undefined, cartCount: 0 }
 
-  const cart = await queryClient.fetchQuery(CartQuery()).catch(() => null)
+  const [cart, user] = await Promise.all([
+    queryClient.fetchQuery(CartQuery()).catch(() => null),
+    queryClient.fetchQuery(UserQuery()).catch(() => null)
+  ])
   return {
     signedIn: true,
+    avatarURL: user?.avatar?.imageURL,
     cartCount: cart?.products.reduce((total, item) => total + item.quantity, 0) ?? 0
   }
 }

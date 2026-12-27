@@ -114,7 +114,7 @@ The owner chose the composition from a sketch. Pictures of the built home page: 
 **Key Characteristics:**
 
 - One accent color
-- Real photos, and one flat illustration for the delivery
+- Real photos, and flat illustrations for the delivery and the sign-in page
 - A floating glass navigation
 - A price always with weight and price per kg
 - Light theme only
@@ -182,7 +182,7 @@ Keep the font files in the project. The old app lost its fonts in the production
 
 **The Full Price Rule.** A price never stands alone. Show the package weight and the price per kg near it: "Rp82.500", "5 kg, Rp16.500 per kg".
 
-Use tabular numbers for prices, quantities and totals. Keep paragraphs shorter than 70 characters per line. Write sentence case, never all capitals. The exceptions are the banner title and the short section titles of the home page, which are in title case and aligned left: "Beras Kami", "Kenapa Harus Toko Beras AD?" and "Apa Kata Pelanggan?".
+Use tabular numbers for prices, quantities and totals. Keep paragraphs shorter than 70 characters per line. Error messages have no period at the end. Write sentence case, never all capitals. The exceptions are the banner title and the short section titles of the home page, which are in title case and aligned left: "Beras Kami", "Kenapa Harus Toko Beras AD?" and "Apa Kata Pelanggan?".
 
 ## Layout
 
@@ -212,6 +212,7 @@ Space between sections is 48px on phones and 64px on desktop. The space above a 
 Almost flat. White cards on the light ground already show the levels.
 
 - **Card** (`0 2px 10px rgba(20, 40, 20, 0.07)`): product cards. It is the value of `shadow-surface`.
+- **Form card** (`0 12px 40px rgba(20, 60, 20, 0.16)`): the white card on the illustration of the sign-in page.
 - **Overlay**: the default `shadow-overlay` of HeroUI for dialogs, menus and messages.
 
 Do not put a card inside a card. Use a separator or space.
@@ -226,7 +227,8 @@ Soft corners that become smaller inside: banner 24px, card 16px, control 12px, p
 - Put a dark green gradient below text on a photo, and check a contrast of at least 4.5:1 at each width.
 - Product photos show the complete package in a white 4:3 frame, with empty space at the sides, and have an `alt` text with the product name.
 - Do not use photos of wheat, foreign food or people who seem to be buyers of this shop.
-- One illustration exists: [delivery.svg](../public/images/delivery.svg). A new one must have the same style: flat shapes in the colors of this file, no outlines on large shapes, and no detailed faces.
+- Illustrations are flat, with few large shapes, no outlines on large shapes and no detailed faces. [delivery.svg](../public/images/delivery.svg) is on the home page.
+- [rice_field.svg](../public/images/rice_field.svg), and [rice_field_phone.svg](../public/images/rice_field_phone.svg) below 640px, are the background of the sign-in page. Their colors are livelier (owner, 2026-12-27): sky `#FBF4DC`, mountain `#C3E3AC`, fields `#93CC70` and `#63AE46`, leaves `#4F9A38`, stems `#3C6F2D`, rice `#EFA91F` and `#F4BF45`. Use these colors only in illustrations.
 - The browser icon is a white "AD" in Rubik on the brand green (owner, 2026-12-27).
 - Icons come from lucide-react. It has no brand logos in version 1.96, so the logos of Instagram, Facebook and WhatsApp come from Simple Icons (CC0), as files. Do not use emoji.
 
@@ -250,6 +252,7 @@ A floating pill of white glass, in the manner of Apple interfaces (owner, 2026-1
 - On desktop, each item has an icon and a word. The current page is a green pill (#3C6F2D) with a white icon and word, as on phones (owner, 2026-12-27).
 - On phones, the current page is a green pill (#3C6F2D) with a white icon and word. The other items are only icons in Deep Leaf, 48px wide, with an accessible name. No words below the icons (owner, 2026-12-27).
 - The icons are `House`, `Wheat`, `ReceiptText`, `ShoppingBag` and `UserRound` from lucide-react.
+- With a session, the profile picture of the buyer replaces the `UserRound` icon of "Akun": a circle of 28px with a 2px green ring. Without a picture, or if it fails to load, the circle shows the icon (owner, 2026-12-27).
 - Do not use Rice Leaf Green for small text here, because a dark photo below the glass lowers the contrast.
 - With `prefers-reduced-transparency`, or without support for the filter, the pill is solid white.
 - The number of items in the cart is on the corner of the cart icon, on desktop and phones, and is also for screen readers.
@@ -261,7 +264,7 @@ Night Leaf (#17231A) with white text, in three columns: shop name with the full 
 
 ### Inputs
 
-White, with the border "Field Edge" and 12px corners. The label is always visible above the field. An error is red text below the field that says how to correct it.
+White, 48px high, with the border "Field Edge" and 12px corners. The text is 16px at all widths. The label is always visible above the field. The selected field has a 2px green ring. An error is red text below the field that says how to correct it, and the edge and the label of the field are red too. A message about the complete form is in a light red box above the fields.
 
 ## Motion
 
@@ -270,6 +273,7 @@ White, with the border "Field Edge" and 12px corners. The label is always visibl
 - Items of the navigation become slightly smaller when pressed (scale 0.97). With a pointer on them, they get a light green background. The name of a product becomes green when the pointer is on its card.
 - Products and reviews fade in for 200ms when their data arrives.
 - "Pilih beras" and "Produk" scroll smoothly to the products. A new page starts at the top without this movement.
+- The form card fades in and grows from scale 0.98 in 250ms when the page opens. It does not play again between the sign-in and sign-up pages. Error messages fade in for 200ms. The icon of the eye button grows into place in 150ms.
 - Movement uses the curve `--ease-out-quint` of HeroUI. Animate only opacity, colors and scale.
 - The scrollbar is a slim rounded bar in Field Edge on the page background. It becomes Rice Leaf Green when the pointer is on it. Firefox shows the same colors in its own shape.
 - No effects that start from scrolling, no automatic carousels and no animated numbers.

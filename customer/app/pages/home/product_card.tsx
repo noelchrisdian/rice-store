@@ -23,7 +23,7 @@ const ProductCard = ({ product }: { product: Product }) => {
       <h3 className="leading-snug font-semibold sm:text-lg">
         <Link
           className="outline-none transition-colors duration-150 after:absolute after:inset-0 hover:text-accent"
-          to={`/products/${slug}`}
+          to={`/produk/${slug}`}
         >
           {name}
         </Link>

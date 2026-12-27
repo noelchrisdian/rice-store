@@ -1,6 +1,11 @@
-type Session = {
-  id: string
+type Account = {
+  name: string
   role: 'admin' | 'customer'
 }
 
-export type { Session }
+type Session = {
+  id: string
+  role: Account['role']
+}
+
+export type { Account, Session }
