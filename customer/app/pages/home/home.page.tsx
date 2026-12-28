@@ -1,43 +1,21 @@
-import { BadgeCheck, Coins, ThumbsUp } from 'lucide-react'
-import { buttonVariants, toast } from '@heroui/react'
-import { data, Link, redirect } from 'react-router'
+import { Coins, Sprout, ThumbsUp } from 'lucide-react'
+import { buttonVariants } from '@heroui/react'
+import { Link } from 'react-router'
 
 import type { Route } from './+types/home.page'
-import { AddCartItem } from '~/api/cart/cart.api'
-import { ApiError } from '~/shared/utils/api.utils'
 import { ProductSection } from './product.section'
 import { ProductsQuery } from '~/api/product/product.api'
 import { queryClient } from '~/shared/utils/query.utils'
 import { ReviewSection } from './review.section'
 import { ReviewsQuery } from '~/api/review/review.api'
+import { SaveCartItem } from '~/shared/utils/cart_action.utils'
 
 const clientLoader = () => ({
-  products: queryClient.fetchQuery(ProductsQuery()).catch(() => null),
-  reviews: queryClient.fetchQuery(ReviewsQuery()).catch(() => [])
+  products: queryClient.query(ProductsQuery()).catch(() => null),
+  reviews: queryClient.query(ReviewsQuery()).catch(() => [])
 })
 
-const clientAction = async ({ request }: Route.ClientActionArgs) => {
-  const product = String((await request.formData()).get('product'))
-
-  try {
-    await AddCartItem(product)
-  } catch (error) {
-    if (error instanceof ApiError && [401, 403].includes(error.status)) {
-      queryClient.clear()
-      return redirect('/masuk?lanjut=/%23produk')
-    }
-
-    toast.danger(
-      error instanceof ApiError && error.message === 'INSUFFICIENT STOCK'
-        ? 'Stok tidak cukup untuk menambah lagi'
-        : 'Beras belum masuk ke keranjang, coba lagi'
-    )
-    return data(null, { status: 400 })
-  }
-
-  await queryClient.invalidateQueries({ queryKey: ['cart'] })
-  return { added: true }
-}
+const clientAction = ({ request }: Route.ClientActionArgs) => SaveCartItem(request, '/#produk')
 
 const HomePage = ({ loaderData }: Route.ComponentProps) => (
   <>
@@ -77,7 +55,7 @@ const HomePage = ({ loaderData }: Route.ComponentProps) => (
         <ul className="grid gap-3 sm:grid-cols-3 sm:gap-4 lg:gap-6">
           {[
             {
-              Icon: BadgeCheck,
+              Icon: Sprout,
               title: '100% Organik',
               text: 'Beras kami ditanam tanpa pestisida.'
             },

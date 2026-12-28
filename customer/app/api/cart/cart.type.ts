@@ -1,5 +1,9 @@
 type Cart = {
-  products: { quantity: number }[]
+  products: { product: { _id: string }; quantity: number }[]
 }
 
-export type { Cart }
+type SavedCart = {
+  products: { product: string; quantity: number }[]
+}
+
+export type { Cart, SavedCart }

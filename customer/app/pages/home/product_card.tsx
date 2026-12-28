@@ -1,6 +1,7 @@
 import { Button, Spinner } from '@heroui/react'
 import { Check } from 'lucide-react'
 import { Link, useFetcher } from 'react-router'
+import { ViewTransition } from 'react'
 
 import type { Product } from '~/api/product/product.type'
 import type { clientAction } from './home.page'
@@ -12,14 +13,16 @@ const ProductCard = ({ product }: { product: Product }) => {
 
   return (
     <article className="relative flex h-full flex-col rounded-2xl bg-surface p-4 shadow-surface has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent">
-      <img
-        alt={name}
-        className="mb-3 aspect-4/3 max-h-72 w-full rounded-lg object-contain"
-        height={300}
-        loading="lazy"
-        src={images[0]?.imageURL}
-        width={400}
-      />
+      <ViewTransition default="none" name={`photo-${slug}`} share="product-photo">
+        <img
+          alt={name}
+          className="mb-3 aspect-4/3 max-h-72 w-full rounded-lg object-contain"
+          height={300}
+          loading="lazy"
+          src={images[0]?.imageURL}
+          width={400}
+        />
+      </ViewTransition>
       <h3 className="leading-snug font-semibold sm:text-lg">
         <Link
           className="outline-none transition-colors duration-150 after:absolute after:inset-0 hover:text-accent"
@@ -38,13 +41,14 @@ const ProductCard = ({ product }: { product: Product }) => {
         {stock > 0 ? (
           <fetcher.Form className="relative z-10" method="post">
             <input name="product" type="hidden" value={_id} />
+            <input name="quantity" type="hidden" value={1} />
             <Button
               aria-label={`Tambah ${name} ${weightPerUnit} kg ke keranjang`}
               isPending={fetcher.state !== 'idle'}
               type="submit"
             >
               {({ isPending }) => {
-                const added = !isPending && fetcher.data?.added
+                const added = !isPending && fetcher.data?.total
                 return (
                   <>
                     <span className={isPending ? 'invisible' : added ? 'added-label' : undefined}>

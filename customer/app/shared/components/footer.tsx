@@ -1,8 +1,10 @@
 import { MapPin } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useMatch } from 'react-router'
 
 const Footer = () => (
-  <footer className="[--focus:white] mt-14 bg-foreground pt-9 pb-[calc(7rem+env(safe-area-inset-bottom))] text-separator lg:mt-18 lg:pt-14 lg:pb-8">
+  <footer
+    className={`[--focus:white] bg-foreground pt-9 text-separator lg:mt-18 lg:pt-14 lg:pb-8 ${useMatch('/produk/:slug') ? 'mt-8 pb-[calc(2rem+env(safe-area-inset-bottom))]' : 'mt-14 pb-[calc(7rem+env(safe-area-inset-bottom))]'}`}
+  >
     <div className="mx-auto grid max-w-7xl gap-7 px-4 sm:grid-cols-[2fr_1fr_1fr] sm:px-6">
       <div>
         <p className="flex min-h-11 items-center font-heading text-xl font-semibold text-white">

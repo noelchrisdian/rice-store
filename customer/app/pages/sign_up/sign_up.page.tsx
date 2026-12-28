@@ -20,7 +20,7 @@ const DUPLICATE_ERRORS: Record<string, Partial<Record<string, string[]>>> = {
 const meta: Route.MetaFunction = () => [{ title: 'Daftar - Toko Beras AD' }]
 
 const clientLoader = async ({ request }: Route.ClientLoaderArgs) => {
-  const session = await queryClient.fetchQuery(SessionQuery()).catch(() => null)
+  const session = await queryClient.query(SessionQuery()).catch(() => null)
   return session?.role === 'customer' ? redirect(NextPath(request.url)) : null
 }
 

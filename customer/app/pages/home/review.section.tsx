@@ -1,10 +1,10 @@
 import { A11y, Keyboard } from 'swiper/modules'
 import { Await } from 'react-router'
-import { Star } from 'lucide-react'
 import { Suspense } from 'react'
 import { Swiper, SwiperSlide } from 'swiper/react'
 
 import type { Review } from '~/api/review/review.type'
+import { Stars } from '~/shared/components/stars'
 import 'swiper/css'
 
 const ReviewSection = ({ reviews }: { reviews: Promise<Review[]> }) => (
@@ -32,15 +32,7 @@ const ReviewSection = ({ reviews }: { reviews: Promise<Review[]> }) => (
               {commented.map(({ _id, comment, rating, user }) => (
                 <SwiperSlide key={_id}>
                   <figure className="flex h-full flex-col rounded-2xl bg-surface p-4 shadow-surface">
-                    <div
-                      aria-label={`${rating} dari 5 bintang`}
-                      className="flex gap-0.5"
-                      role="img"
-                    >
-                      {Array.from({ length: rating }, (_, index) => (
-                        <Star className="size-4.5 fill-accent text-accent" key={index} />
-                      ))}
-                    </div>
+                    <Stars rating={rating} />
                     <blockquote className="my-2.5 line-clamp-6 wrap-anywhere">{comment}</blockquote>
                     <figcaption className="mt-auto font-heading font-semibold">
                       {user?.name ?? 'Pelanggan'}

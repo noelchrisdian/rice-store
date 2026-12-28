@@ -149,7 +149,7 @@ The names are those of the HeroUI 3 theme variables, so set them once in `app/ap
 
 ### Named Rules
 
-**The One Green Rule.** Green means "you can press this" or "this is selected". Do not use it for decoration.
+**The One Green Rule.** Green means "you can press this" or "this is selected". Do not use it for decoration. Icons next to plain information, and the small stars in the review totals, are Stem Gray.
 
 **The Status Rule.** Color shows if the buyer must act. The text always says the status, because color alone is not sufficient.
 
@@ -174,13 +174,14 @@ Keep the font files in the project. The old app lost its fonts in the production
 | Headline | 26px / 600 | 22px | Section titles |
 | Title | 18px / 600 | 16px | Product name, card title |
 | Price | 19px / 600 | 18px | Prices and totals |
+| Product page | 32px / 600, price 26px / 600 | 26px, price 26px | Name and price of the product page |
 | Lead | 19px / 400 | 17px | Text under the banner title |
 | Body | 16px / 400 | 16px | All other text, inputs and buttons |
 | Small | 14px / 400 | 14px | Dates, helper text |
 
 ### Named Rules
 
-**The Full Price Rule.** A price never stands alone. Show the package weight and the price per kg near it: "Rp82.500", "5 kg, Rp16.500 per kg".
+**The Full Price Rule.** A price never stands alone. Show the package weight and the price per kg near it: "Rp82.500", "5 kg, Rp16.500 per kg". The drawer and the pop-up after "Tambah ke keranjang" are an exception while each rice has one size: they show only the price (owner, 2026-12-28). With several sizes, they need the weight again.
 
 Use tabular numbers for prices, quantities and totals. Keep paragraphs shorter than 70 characters per line. Toasts and error messages are one sentence without a period: join a second part with a comma and a small letter, such as "Akun belum bisa dibuat, coba lagi" (owner, 2026-12-27). Write sentence case, never all capitals. The exceptions are the banner title and the short section titles of the home page, which are in title case and aligned left: "Beras Kami", "Kenapa Harus Toko Beras AD?" and "Apa Kata Pelanggan?".
 
@@ -192,12 +193,15 @@ Use tabular numbers for prices, quantities and totals. Keep paragraphs shorter t
 
 **Approved** at all widths: the products and the reviews of the home page are in Swiper rows, not in a grid (owner, 2026-12-27). A card is at least 260px wide. If all cards fit, they grow to fill the row, so there is no empty space. If not, a part of the next card is visible, and the buyer moves the row by hand. It never moves automatically. Dots that the buyer can click are below the products only, not below the reviews. Turn on the keyboard and accessibility modules of Swiper. Set the space between cards in `app.css`, not with `spaceBetween`: Swiper measures the cards without that space, and then shows dots when all cards fit.
 
+**Approved** for the product page (owner, 2026-12-28): several photos are a Swiper row with the dots on the photo, on a small white pill. The reviews there have dots below. Both rows do not use the keyboard module, because the arrow keys would also move them behind the photo viewer. The dots work with the keyboard.
+
 **Proposed** for the other parts on phones, as on the built home page:
 
 - 16px side margin, with 12px between cards. The Swiper row continues to the right edge of the screen.
 - The banner is shorter, with the text at the bottom of the photo.
 - The floating pill at the bottom has four items: Beranda, Keranjang, Pesanan, Akun. Only the current page has a word. The shop name is at the top of the page, directly on the page background without a white bar, and scrolls away.
 - The main action of a page, such as "Tambah" or "Bayar", stays visible above the floating pill.
+- **Approved**: the product page has no floating pill. A bar of 56px with a back arrow, the shop name and the cart stays at the top. "Tambah ke keranjang", 52px high, stays at the bottom without a white bar behind it, and stops above the footer (owner, 2026-12-28).
 
 | Width | Side margin | Gap |
 | --- | --- | --- |
@@ -225,7 +229,7 @@ Soft corners that become smaller inside: banner 24px, card 16px, control 12px, p
 
 - Banner: [the photo of the Selogriyo rice terraces](https://commons.wikimedia.org/wiki/File:Terasering_Persawahan_Selogriyo.jpg), near Magelang, by Heri Nugroho. The license, CC BY-SA 4.0, requires a credit. The owner decided to show no credit on the page (2026-12-27).
 - Put a dark green gradient below text on a photo, and check a contrast of at least 4.5:1 at each width.
-- Product photos show the complete package in a white 4:3 frame, with empty space at the sides, and have an `alt` text with the product name.
+- Product photos show the complete package in a white 4:3 frame, with empty space at the sides, and have an `alt` text with the product name. On the product page the frame is square, and the photo fills it.
 - Do not use photos of wheat, foreign food or people who seem to be buyers of this shop.
 - Illustrations are flat, with few large shapes, no outlines on large shapes and no detailed faces. [delivery.svg](../public/images/delivery.svg) is on the home page.
 - [rice_field.svg](../public/images/rice_field.svg), and [rice_field_phone.svg](../public/images/rice_field_phone.svg) below 640px, are the background of the sign-in page. Their colors are livelier (owner, 2026-12-27): sky `#FBF4DC`, mountain `#C3E3AC`, fields `#93CC70` and `#63AE46`, leaves `#4F9A38`, stems `#3C6F2D`, rice `#EFA91F` and `#F4BF45`. Use these colors only in illustrations.
@@ -244,6 +248,18 @@ Calm and clear. Green with white text, 44px high, 12px corners. Hover makes the 
 
 Photo, name, "weight, price per kg", then price and "Tambah". The complete card opens the product page, and "Tambah" adds one package. For screen readers, the button has the full name, such as "Tambah Mentik Wangi 5 kg ke keranjang". A product without stock stays visible, with "Stok habis" in the place of the button. While loading, a placeholder has the same size as the card, so that nothing moves.
 
+### Breadcrumb
+
+Only from 1024px, on pages below the home page: "Beranda", a chevron, then the current page in semibold. It is 14px and stands above the content (owner, 2026-12-28). It uses the links of React Router, because the links of the HeroUI component load the complete app again.
+
+### Order card
+
+Only on the product page from 1024px: "Atur pesanan", the quantity to add with the stock next to it, how many are already in the cart, the subtotal and the button. It is 320px wide, and 264px below 1280px. The quantity field is 132px wide and 48px high, with minus and plus of 44px. The subtotal is Night Leaf, because green means that you can press it.
+
+### Drawer and pop-up
+
+After "Tambah ke keranjang", a drawer comes from the bottom below 1024px, and a pop-up is in the center from 1024px (owner, 2026-12-28). Both have one column: a small title with a green check mark, the added rice, "Beras lainnya" as cards with a thin edge, and two buttons. Only the drawer has the quantity. The title and the buttons stay visible, and the middle part scrolls. Corners are 24px. The home page opens no window.
+
 ### Navigation
 
 A floating pill of white glass, in the manner of Apple interfaces (owner, 2026-12-27). On desktop it is at the top, 60px high and as wide as its content: shop name, Produk, Pesanan, Keranjang, then Masuk or Akun, without a line between them. On phones it is at the bottom, 64px high, with 16px space around it and the safe area of the phone added.
@@ -260,7 +276,7 @@ A floating pill of white glass, in the manner of Apple interfaces (owner, 2026-1
 
 ### Footer
 
-Night Leaf (#17231A) with white text, in three columns: shop name with the full address and "Lihat di peta", then the links, then the logos in one row, without visible names. Screen readers get the name from the `alt` text. On phones it is one column, with space at the bottom for the floating pill.
+Night Leaf (#17231A) with white text, in three columns: shop name with the full address and "Lihat di peta", then the links, then the logos in one row, without visible names. Screen readers get the name from the `alt` text. On phones it is one column, with space at the bottom for the floating pill. The product page has no pill there, so the space is 32px.
 
 ### Inputs
 
@@ -274,7 +290,10 @@ White, 48px high, with the border "Field Edge" and 12px corners. The text is 16p
 - Products and reviews fade in for 200ms when their data arrives.
 - "Pilih beras" and "Produk" scroll smoothly to the products. A new page starts at the top without this movement.
 - The form card fades in and grows from scale 0.98 in 250ms when the page opens. It plays again between the sign-in and sign-up pages, because their cards have a different size. Error messages fade in for 200ms. The icon of the eye button grows into place in 150ms.
-- Movement uses the curve `--ease-out-quint` of HeroUI. Animate only opacity, colors and scale.
+- Movement uses the curve `--ease-out-quint` of HeroUI. Animate only opacity, colors and scale. Drawers also slide, because they follow the finger, and the photo moves from a product card to the product page.
+- **From a card to its page:** the photo of the pressed card moves and grows into the photo of the product page in 300ms, with the curve of the drawer. It uses `<ViewTransition>` of React. Going back has no movement.
+- Everything that the buyer can press becomes slightly smaller: 0.97, large cards 0.98, single icons 0.9. Phones show no other reaction to a touch.
+- The pop-up and the photo viewer open in the same way: they fade in and grow from scale 0.98 in 200ms.
 - The scrollbar is a slim rounded bar in Field Edge on the page background. It becomes Rice Leaf Green when the pointer is on it. Firefox shows the same colors in its own shape.
 - No effects that start from scrolling, no automatic carousels and no animated numbers.
 - With `prefers-reduced-motion`, use only changes of opacity and color, and jump to the products directly.

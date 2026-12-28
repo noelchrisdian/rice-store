@@ -5,6 +5,7 @@ type Product = {
   price: number
   weightPerUnit: number
   images: { imageURL: string }[]
+  description?: string
   stock: number
 }
 

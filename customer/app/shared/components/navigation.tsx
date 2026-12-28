@@ -1,6 +1,6 @@
 import { Avatar, Badge } from '@heroui/react'
-import { House, ReceiptText, ShoppingBag, UserRound, Wheat } from 'lucide-react'
-import { Link, NavLink, useLocation } from 'react-router'
+import { ArrowLeft, House, ReceiptText, ShoppingBag, UserRound, Wheat } from 'lucide-react'
+import { Link, NavLink, useLocation, useMatch, useNavigate } from 'react-router'
 
 type NavigationProps = {
   signedIn: boolean
@@ -9,7 +9,9 @@ type NavigationProps = {
 }
 
 const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
-  const { hash, pathname } = useLocation()
+  const { hash, key, pathname } = useLocation()
+  const navigate = useNavigate()
+  const productPage = useMatch('/produk/:slug')
   const account = signedIn
     ? {
         to: '/akun',
@@ -51,14 +53,37 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
 
   return (
     <>
-      <header className="lg:hidden">
-        <Link
-          className="flex h-14 items-center px-4 font-heading text-xl font-semibold text-accent sm:px-6"
-          to="/"
-        >
-          Toko Beras AD
-        </Link>
-      </header>
+      {productPage ? (
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-background px-1.5 text-accent-hover sm:px-3.5 lg:hidden">
+          <button
+            aria-label="Kembali"
+            className="grid size-11 cursor-pointer place-items-center rounded-full transition-[scale] duration-150 ease-out-quint motion-safe:active:scale-90"
+            onClick={() => (key === 'default' ? navigate('/#produk') : navigate(-1))}
+            type="button"
+          >
+            <ArrowLeft aria-hidden />
+          </button>
+          <Link className="font-heading text-xl font-semibold text-accent" to="/">
+            Toko Beras AD
+          </Link>
+          <Link
+            aria-label="Keranjang"
+            className="grid size-11 place-items-center rounded-full transition-[scale] duration-150 ease-out-quint motion-safe:active:scale-90"
+            to="/keranjang"
+          >
+            {cart.icon}
+          </Link>
+        </header>
+      ) : (
+        <header className="lg:hidden">
+          <Link
+            className="flex h-14 items-center px-4 font-heading text-xl font-semibold text-accent sm:px-6"
+            to="/"
+          >
+            Toko Beras AD
+          </Link>
+        </header>
+      )}
 
       <nav
         aria-label="Navigasi utama"
@@ -68,7 +93,9 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
           Toko Beras AD
         </Link>
         <Link
-          aria-current={pathname === '/' && hash === '#produk' ? 'location' : undefined}
+          aria-current={
+            pathname === '/' && hash === '#produk' ? 'location' : productPage ? 'true' : undefined
+          }
           className={desktopItem}
           to="/#produk"
         >
@@ -87,7 +114,7 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
 
       <nav
         aria-label="Navigasi utama"
-        className="glass fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex h-16 items-center justify-between px-2 sm:mx-auto sm:max-w-md lg:hidden"
+        className={`glass fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 h-16 items-center justify-between px-2 sm:mx-auto sm:max-w-md lg:hidden ${productPage ? 'hidden' : 'flex'}`}
       >
         {[{ to: '/', label: 'Beranda', icon: <House aria-hidden /> }, cart, orders, account].map(
           ({ to, label, icon }) => (

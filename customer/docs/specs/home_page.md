@@ -38,7 +38,7 @@ All texts are approved by the owner (2026-12-27).
 | | Footer logos, names only for screen readers | Instagram, Facebook, WhatsApp |
 
 - The banner has [the photo of the Selogriyo rice terraces](https://commons.wikimedia.org/wiki/File:Terasering_Persawahan_Selogriyo.jpg), near Magelang, by Heri Nugroho. The license, CC BY-SA 4.0, requires a credit. The owner decided to show no credit on the page (2026-12-27).
-- Section 3 has three cards with an icon in a soft green square, as on the old page. The icons are `BadgeCheck`, `Coins` and `ThumbsUp`.
+- Section 3 has three cards with an icon in a soft green square, as on the old page. The icons are `Sprout`, `Coins` and `ThumbsUp`. The sprout replaced a check badge, because it shows "ditanam tanpa pestisida" (owner, 2026-12-28).
 - Section 4 has a picture of a courier on a scooter with a sack of rice in a courier bag: [delivery.svg](../../public/images/delivery.svg). The scooter is from [Openclipart](https://openclipart.org/detail/332442/scooter), CC0, in our colors. The other parts are our own drawing. No credit is necessary.
 - The three cards contain demo claims. See [PRODUCT.md](../PRODUCT.md#evidence-on-hand).
 - The server sends only reviews with 5 stars to this page, but the title does not say so. If the shop opens for real buyers, send all reviews or say it in the title.

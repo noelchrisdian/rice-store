@@ -64,6 +64,7 @@ Last update: 2026-12-27. Branch: `client-customer-rebuild`.
 | Activity log of admins | ADR-015, spec phase 2 | Done on 2026-12-24 |
 | Delivery method (self delivery or courier), and the image cleanup for delivery proof | ADR-016, ADR-013 | Done on 2026-12-24 |
 | Package sizes: one product with several sizes and one shared stock | Owner, 2026-12-27, [spec](specs/package_size_feature.md) | Planned. Start only after all pages of the customer app are rebuilt |
+| Reviews of a product in pages, with filters by stars and photos, for a page with all reviews in the customer app | Owner, 2026-12-28, [product page](../../customer/docs/specs/product_page.md#later-page-with-all-reviews) | Planned. Start only after all pages of the customer app are rebuilt |
 | Rebuild the client with a new architecture | Owner, 2026-12-23 | Planned. Do not deploy the server before it: checkout, sign-up and profile edit of the current client get a 400 |
 
 "Done" means that the code is in the working tree and passed the tests below.

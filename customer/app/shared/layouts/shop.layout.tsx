@@ -9,17 +9,20 @@ import { SessionQuery } from '~/api/auth/auth.api'
 import { UserQuery } from '~/api/user/user.api'
 
 const clientLoader = async () => {
-  const session = await queryClient.fetchQuery(SessionQuery()).catch(() => null)
-  if (session?.role !== 'customer') return { signedIn: false, avatarURL: undefined, cartCount: 0 }
+  const session = await queryClient.query(SessionQuery()).catch(() => null)
+  if (session?.role !== 'customer') {
+    return { signedIn: false, avatarURL: undefined, cartCount: 0, cartItems: [] }
+  }
 
   const [cart, user] = await Promise.all([
-    queryClient.fetchQuery(CartQuery()).catch(() => null),
-    queryClient.fetchQuery(UserQuery()).catch(() => null)
+    queryClient.query(CartQuery()).catch(() => null),
+    queryClient.query(UserQuery()).catch(() => null)
   ])
   return {
     signedIn: true,
     avatarURL: user?.avatar?.imageURL,
-    cartCount: cart?.products.reduce((total, item) => total + item.quantity, 0) ?? 0
+    cartCount: cart?.products.reduce((total, item) => total + item.quantity, 0) ?? 0,
+    cartItems: cart?.products ?? []
   }
 }
 

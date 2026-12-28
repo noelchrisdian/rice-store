@@ -169,7 +169,7 @@ export { clientAction, clientLoader, ErrorBoundary, CartPage as default }
 
 **Rule**, the cache:
 
-- Load the data of a page in `clientLoader`, with `queryClient.fetchQuery(CartQuery())`. The page reads only `loaderData`. Do not use `useQuery` or `useMutation`.
+- Load the data of a page in `clientLoader`, with `queryClient.query(CartQuery())`. The page reads only `loaderData`. Do not use `useQuery` or `useMutation`.
 - Write each query once in `api/<module>/<module>.api.ts` with `queryOptions`. One key always has one shape of data: `['products']` for the list and `['products', slug]` for one product.
 - For a loading view in a part of the page, return the promise from `clientLoader` and use `Suspense` with `Await`. `HydrateFallback` is possible only in `root.tsx`.
 - Data is fresh for 60 seconds. Use `staleTime: 0` where old data can cost the buyer money or confuse them: checkout, the payment result and an unpaid order.

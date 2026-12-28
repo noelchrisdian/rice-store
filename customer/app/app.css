@@ -133,6 +133,25 @@
     @apply ps-3.5 pe-2.5 text-base;
   }
 
+  .number-field__group {
+    @apply h-12 w-33 bg-field shadow-none;
+    grid-template-columns: 2.75rem 1fr 2.75rem !important;
+  }
+
+  .number-field__input {
+    @apply px-0 text-center font-heading font-semibold sm:text-base;
+  }
+
+  .number-field__increment-button,
+  .number-field__decrement-button {
+    @apply w-11 border-0;
+  }
+
+  .modal__close-trigger svg,
+  .drawer__close-trigger svg {
+    @apply size-5.5;
+  }
+
   .field-error {
     @apply px-0 text-sm;
   }
@@ -173,6 +192,14 @@
   margin-right: 0;
 }
 
+.product-reviews .swiper-slide {
+  flex: 1 0 min(18.125rem, 88%);
+
+  @media (width >= 64rem) {
+    flex-basis: calc(50% - 0.75rem);
+  }
+}
+
 .swiper-pagination.swiper-pagination-bullets {
   position: static;
   margin-top: 1rem;
@@ -180,6 +207,23 @@
   --swiper-pagination-bullet-inactive-color: #a9b5a6;
   --swiper-pagination-bullet-inactive-opacity: 1;
   --swiper-pagination-bullet-horizontal-gap: 8px;
+}
+
+.product-reviews .swiper-pagination.swiper-pagination-bullets {
+  line-height: 0;
+}
+
+.photo-row .swiper-pagination.swiper-pagination-bullets {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  width: max-content;
+  margin: 0;
+  padding: 0.5rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  line-height: 0;
+  translate: -50% 0;
 }
 
 .swiper-pagination .swiper-pagination-bullet {
@@ -198,8 +242,26 @@
 }
 
 .product-row,
-.review-row {
+.review-row,
+.fade-in {
   animation: appear 200ms ease-out;
+}
+
+.product-reviews {
+  animation: none;
+}
+
+::view-transition-group(.product-photo) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+::view-transition-old(.product-photo),
+::view-transition-new(.product-photo) {
+  left: 50%;
+  width: auto;
+  height: 100%;
+  translate: -50% 0;
 }
 
 .alert--danger,
@@ -215,6 +277,14 @@
   animation:
     appear 150ms ease-out,
     grow 150ms var(--ease-out-quint);
+}
+
+.added-icon {
+  animation: grow 250ms 100ms var(--ease-out-quint) backwards;
+}
+
+.window.modal__container[data-entering='true'][data-placement] {
+  animation: arrive 200ms var(--ease-out-quint);
 }
 
 .cart-count {
@@ -272,6 +342,18 @@
 
   .added-check {
     animation-name: none, confirm;
+  }
+
+  .added-icon,
+  ::view-transition-group(.product-photo),
+  ::view-transition-old(.product-photo),
+  ::view-transition-new(.product-photo) {
+    animation: none;
+  }
+
+  .window.modal__container[data-entering='true'][data-placement],
+  .drawer__content[data-entering='true'] {
+    animation: appear 150ms ease-out;
   }
 }
 
