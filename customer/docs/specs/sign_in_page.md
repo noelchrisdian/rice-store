@@ -12,7 +12,7 @@ A buyer signs in with phone number and password, and continues where they were.
 
 ### Not in this page
 
-- Sign-up. It is the next page. "Daftar" shows the 404 page until then.
+- Sign-up. It has its own [page](sign_up_page.md).
 - Sign-out. It comes with the account page.
 - "Lupa kata sandi". The server has no password reset, so a link would go nowhere.
 - "Ingat saya". The server decides how long a session lasts: 6 hours.
@@ -82,14 +82,14 @@ It removes spaces and dashes, then `+62` or `62` and a `0` at the start. The old
 | State | What the buyer sees |
 | --- | --- |
 | Phone number is empty | "Isi nomor handphone Anda" below the field |
-| Phone number is not valid | "Nomor handphone tidak valid. Contoh: 8123456789" below the field |
+| Phone number is not valid | "Nomor handphone tidak valid, contoh: 8123456789" below the field |
 | Password is empty | "Isi kata sandi Anda" below the field |
 | Password is too short | "Kata sandi minimal 5 karakter" below the field |
 | Sending | Spinner in the button, which keeps its size |
 | Wrong number or password (401) | "Nomor handphone atau kata sandi salah" |
 | Admin account | "Akun ini bukan akun pembeli" |
-| Too many attempts (429) | "Terlalu banyak percobaan. Coba lagi dalam 15 menit" |
-| No connection, or another error | "Anda belum bisa masuk. Coba lagi" |
+| Too many attempts (429) | "Terlalu banyak percobaan, coba lagi dalam 15 menit" |
+| No connection, or another error | "Anda belum bisa masuk, coba lagi" |
 
 - The last four messages are in a red message box above the fields, not in a toast, so that they stay until the next attempt. Screen readers read them immediately.
 - After an error, the phone number and the password stay in the fields. If a field is wrong, the first wrong field is selected.

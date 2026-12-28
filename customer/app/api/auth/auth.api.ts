@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 
 import type { Account, Session } from './auth.type'
-import type { SignInInput } from './auth.schema'
+import type { SignInInput, SignUpInput } from './auth.schema'
 import { ApiError, Request } from '~/shared/utils/api.utils'
 
 const SessionQuery = () =>
@@ -27,4 +27,7 @@ const SignIn = async (input: SignInInput) =>
 
 const SignOut = () => Request('/sign-out', { method: 'POST' })
 
-export { SessionQuery, SignIn, SignOut }
+const SignUp = (input: SignUpInput) =>
+  Request('/sign-up', { method: 'POST', body: JSON.stringify(input) })
+
+export { SessionQuery, SignIn, SignOut, SignUp }

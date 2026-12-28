@@ -8,7 +8,7 @@ const UserSchema = z
     name: z
       .string()
       .trim()
-      .min(5, 'Name must be at least 5 characters long')
+      .min(1, 'Name is required')
       .max(255, 'Name must be at most 255 characters long'),
     phoneNumber: phoneNumberSchema,
     email: z.email().toLowerCase(),

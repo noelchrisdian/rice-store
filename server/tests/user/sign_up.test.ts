@@ -61,7 +61,7 @@ describe('POST /sign-up', () => {
     expect((await Users.findOne().orFail()).email).toBe('budi@example.com')
   })
 
-  it.each([5, 255])('accepts a name of %i characters', async (length) => {
+  it.each([1, 255])('accepts a name of %i characters', async (length) => {
     const text = 'a'.repeat(length)
 
     const { status } = await Request('POST', '/sign-up', {
@@ -73,7 +73,6 @@ describe('POST /sign-up', () => {
   })
 
   it.each([
-    ['a name of 4 characters', { name: 'a'.repeat(4) }],
     ['a name of only spaces', { name: ' '.repeat(5) }],
     ['a name of 256 characters', { name: 'a'.repeat(256) }],
     ['a profile address', { address: 'Jalan Melati 1' }],

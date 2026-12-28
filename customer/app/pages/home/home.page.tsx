@@ -30,7 +30,7 @@ const clientAction = async ({ request }: Route.ClientActionArgs) => {
     toast.danger(
       error instanceof ApiError && error.message === 'INSUFFICIENT STOCK'
         ? 'Stok tidak cukup untuk menambah lagi'
-        : 'Beras belum masuk ke keranjang. Coba lagi'
+        : 'Beras belum masuk ke keranjang, coba lagi'
     )
     return data(null, { status: 400 })
   }

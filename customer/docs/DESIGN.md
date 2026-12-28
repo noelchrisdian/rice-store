@@ -182,7 +182,7 @@ Keep the font files in the project. The old app lost its fonts in the production
 
 **The Full Price Rule.** A price never stands alone. Show the package weight and the price per kg near it: "Rp82.500", "5 kg, Rp16.500 per kg".
 
-Use tabular numbers for prices, quantities and totals. Keep paragraphs shorter than 70 characters per line. Error messages have no period at the end. Write sentence case, never all capitals. The exceptions are the banner title and the short section titles of the home page, which are in title case and aligned left: "Beras Kami", "Kenapa Harus Toko Beras AD?" and "Apa Kata Pelanggan?".
+Use tabular numbers for prices, quantities and totals. Keep paragraphs shorter than 70 characters per line. Toasts and error messages are one sentence without a period: join a second part with a comma and a small letter, such as "Akun belum bisa dibuat, coba lagi" (owner, 2026-12-27). Write sentence case, never all capitals. The exceptions are the banner title and the short section titles of the home page, which are in title case and aligned left: "Beras Kami", "Kenapa Harus Toko Beras AD?" and "Apa Kata Pelanggan?".
 
 ## Layout
 
@@ -212,7 +212,7 @@ Space between sections is 48px on phones and 64px on desktop. The space above a 
 Almost flat. White cards on the light ground already show the levels.
 
 - **Card** (`0 2px 10px rgba(20, 40, 20, 0.07)`): product cards. It is the value of `shadow-surface`.
-- **Form card** (`0 12px 40px rgba(20, 60, 20, 0.16)`): the white card on the illustration of the sign-in page.
+- **Form card** (`0 12px 40px rgba(20, 60, 20, 0.16)`): the white card on the illustration of the sign-in and sign-up pages.
 - **Overlay**: the default `shadow-overlay` of HeroUI for dialogs, menus and messages.
 
 Do not put a card inside a card. Use a separator or space.
@@ -273,7 +273,7 @@ White, 48px high, with the border "Field Edge" and 12px corners. The text is 16p
 - Items of the navigation become slightly smaller when pressed (scale 0.97). With a pointer on them, they get a light green background. The name of a product becomes green when the pointer is on its card.
 - Products and reviews fade in for 200ms when their data arrives.
 - "Pilih beras" and "Produk" scroll smoothly to the products. A new page starts at the top without this movement.
-- The form card fades in and grows from scale 0.98 in 250ms when the page opens. It does not play again between the sign-in and sign-up pages. Error messages fade in for 200ms. The icon of the eye button grows into place in 150ms.
+- The form card fades in and grows from scale 0.98 in 250ms when the page opens. It plays again between the sign-in and sign-up pages, because their cards have a different size. Error messages fade in for 200ms. The icon of the eye button grows into place in 150ms.
 - Movement uses the curve `--ease-out-quint` of HeroUI. Animate only opacity, colors and scale.
 - The scrollbar is a slim rounded bar in Field Edge on the page background. It becomes Rice Leaf Green when the pointer is on it. Firefox shows the same colors in its own shape.
 - No effects that start from scrolling, no automatic carousels and no animated numbers.

@@ -76,7 +76,7 @@ describe('PUT /change-profile', () => {
   })
 
   it.each([
-    ['a short name', { name: 'abcd' }],
+    ['a name of only spaces', { name: '   ' }],
     ['a profile address', { address: 'Jalan Mawar 2' }],
     ['an invalid email', { email: 'siti@' }],
     ['an invalid phone number', { phoneNumber: '081234567890' }],

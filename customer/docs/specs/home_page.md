@@ -89,7 +89,7 @@ Products and reviews are separate promises from `clientLoader`, so a slow or fai
 | No products | "Belum ada beras yang dijual." |
 | No stock | "Stok habis" in the place of "Tambah" |
 | Not enough stock for one more | "Stok tidak cukup untuk menambah lagi" |
-| "Tambah" fails | "Beras belum masuk ke keranjang. Coba lagi" |
+| "Tambah" fails | "Beras belum masuk ke keranjang, coba lagi" |
 | Reviews load, fail or are empty | The section is not shown |
 | Unknown URL | "Halaman tidak ditemukan" and the button "Kembali ke beranda" |
 | Unexpected error | "Terjadi kesalahan" and the button "Kembali ke beranda" |
