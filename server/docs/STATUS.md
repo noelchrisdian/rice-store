@@ -52,7 +52,9 @@ Last update: 2026-12-27. Branch: `client-customer-rebuild`.
 | Add server tests for each module | S-17 | Done on 2026-12-20 |
 | Correct the defects that the tests found | S-22 to S-27, Q10, Q13 | Done on 2026-12-20 |
 | One custom domain for the client and the API | S-06 | Waiting for the domain |
-| Current password and old sessions at a password change | S-16 | Next development plan |
+| Current password when the password, the phone number or the email changes, and a separate request for the password | S-16, owner 2026-12-30 | With the profile page of the customer app |
+| End old sessions at a password change | S-16 | Next development plan |
+| Forgotten password, with a verification by email and without SMS | Owner, 2026-12-30 | After the rebuild of the customer app |
 | Address module | ADR-010, ADR-011, [spec](specs/address_feature.md) step 1 | Done on 2026-12-23 |
 | Address at checkout and on the order, released with the client | ADR-010, ADR-011, spec step 2 | Server done on 2026-12-23. Client not started |
 | Remove `User.address`, released with the client | ADR-010, spec step 3 | Server done on 2026-12-23. Client not started |

@@ -50,7 +50,7 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
   const orders = { to: '/pesanan', label: 'Pesanan', icon: <ReceiptText aria-hidden /> }
 
   const desktopItem =
-    'flex h-11 items-center gap-2 rounded-full px-3.5 font-semibold transition-[color,background-color,scale] duration-150 ease-out-quint motion-safe:active:scale-97 not-aria-[current]:hover:bg-accent/12 [&.pending]:bg-accent/12 aria-[current]:bg-accent aria-[current]:text-accent-foreground [&_svg]:size-5'
+    'flex h-11 items-center gap-2 rounded-full px-3.5 font-semibold transition-[color,background-color,scale] duration-150 ease-out-quint motion-safe:active:scale-97 not-aria-[current]:hover:bg-accent/12 [&.pending:not([aria-current])]:bg-accent/12 aria-[current]:bg-accent aria-[current]:text-accent-foreground [&_svg]:size-5'
 
   return (
     <>
@@ -130,7 +130,7 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
         {[{ to: '/', label: 'Beranda', icon: <House aria-hidden /> }, cart, orders, account].map(
           ({ to, label, icon }) => (
             <NavLink
-              className="flex h-12 min-w-12 items-center justify-center gap-2 rounded-full text-accent-hover transition-[color,background-color,scale] duration-150 ease-out-quint motion-safe:active:scale-97 [&.pending]:bg-accent/12 aria-[current=page]:bg-accent aria-[current=page]:px-4.5 aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground"
+              className="flex h-12 min-w-12 items-center justify-center gap-2 rounded-full text-accent-hover transition-[color,background-color,scale] duration-150 ease-out-quint motion-safe:active:scale-97 [&.pending:not([aria-current])]:bg-accent/12 aria-[current=page]:bg-accent aria-[current=page]:px-4.5 aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground"
               key={to}
               to={to}
             >

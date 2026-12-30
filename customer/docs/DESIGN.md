@@ -261,6 +261,10 @@ Only on the product page from 1024px: "Atur pesanan", the quantity to add with t
 
 One white card with all rice and a line between them (owner, 2026-12-29). Each one has a photo of 96px, the name, the price for its quantity, the quantity field and a gray trash icon of 20px. From 1024px, it is one row, and "Ringkasan belanja" is a second card at the right, 360px wide, and 320px below 1280px. Phones have no summary card. A stock problem is a red line below the name or the quantity, and the main button is gray with the text "Periksa stok beras dulu". The empty cart shows the product cards of the home page, so that the buyer can add rice directly (owner, 2026-12-29). They are in a grid, not in a Swiper row: two in each row on phones, and three from 640px (owner, 2026-12-30).
 
+### Row with a link
+
+On the account page: a white card with one row of at least 80px for each page (owner, 2026-12-30). Each row has an icon of 22px in Deep Leaf, a title, a line of small text and a gray chevron of 20px, with a line between the rows. With a pointer on it, or when pressed, the row is Soft Leaf, and it stays so until the next page opens. It does not become smaller, because that leaves a gap at the edge of the card (owner, 2026-12-30). An action such as "Keluar" is in its own card, 60px high, without a chevron. The account area is one column of at most 560px, and everything in it starts at the same left edge.
+
 ### Message
 
 A white bar for 4 seconds, with text of 16px. On phones, it is at the bottom, 92px from the edge, above the navigation pill or the main button (owner, 2026-12-29). From 1024px, it is 104px from the top, so that it does not cover the navigation. A message with a button, such as "Urungkan", stays for 5 seconds. The button is white with a thin edge and green text, at the right of the text (owner, 2026-12-29).
@@ -302,7 +306,7 @@ White, 48px high, with the border "Field Edge" and 12px corners. The text is 16p
 - The form card fades in and grows from scale 0.98 in 250ms when the page opens. It plays again between the sign-in and sign-up pages, because their cards have a different size. Error messages fade in for 200ms. The icon of the eye button grows into place in 150ms.
 - Movement uses the curve `--ease-out-quint` of HeroUI. Animate only opacity, colors and scale. Drawers also slide, because they follow the finger, and the photo moves from a product card to the product page. After removing a rice from the cart, the rows below it slide up in 200ms (owner, 2026-12-29). After "Urungkan", the rice fades in and grows from scale 0.98 in 250ms, like the form card (owner, 2026-12-30).
 - **From a card to its page:** the photo of the pressed card moves and grows into the photo of the product page in 300ms, with the curve of the drawer. It uses `<ViewTransition>` of React. Going back has no movement.
-- Everything that the buyer can press becomes slightly smaller: 0.97, large cards 0.98, single icons 0.9. Phones show no other reaction to a touch. This includes the photo and the name in the cart, and plus and minus.
+- Everything that the buyer can press becomes slightly smaller: 0.97, large cards 0.98, single icons 0.9. Phones show no other reaction to a touch, except the rows of the account page, which only change their color. This includes the photo and the name in the cart, and plus and minus.
 - While a page loads after a press in the navigation, the pressed item has the light green background.
 - The pop-up and the photo viewer open in the same way: they fade in and grow from scale 0.98 in 200ms.
 - The scrollbar is a slim rounded bar in Field Edge on the page background. It becomes Rice Leaf Green when the pointer is on it. Firefox shows the same colors in its own shape.
