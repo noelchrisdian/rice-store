@@ -1,0 +1,111 @@
+import { flushSync } from 'react-dom'
+import { Link } from 'react-router'
+import { Trash2 } from 'lucide-react'
+import { useRef } from 'react'
+
+import type { CartItem } from '~/api/cart/cart.type'
+import { FormatPrice } from '~/shared/utils/price.utils'
+import { QuantityField } from '~/shared/components/quantity_field'
+
+type ItemSectionProps = {
+  items: CartItem[]
+  onChange: (id: string, quantity: number) => void
+  onRemove: (item: CartItem) => void
+  returned: string
+}
+
+const ItemSection = ({ items, onChange, onRemove, returned }: ItemSectionProps) => {
+  const list = useRef<HTMLUListElement>(null)
+
+  const HandleRemove = (item: CartItem) => {
+    const rows = [...(list.current?.children ?? [])]
+    const tops = rows.map((row) => row.getBoundingClientRect().top)
+    flushSync(() => onRemove(item))
+    list.current?.animate({ pointerEvents: ['none', 'none'] }, 300)
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    rows.forEach((row, index) => {
+      const distance = (tops[index] ?? 0) - row.getBoundingClientRect().top
+      if (row.isConnected && distance) {
+        row.animate(
+          { translate: [`0 ${distance}px`, '0 0'] },
+          { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
+        )
+      }
+    })
+  }
+
+  return (
+    <ul
+      className="divide-y divide-separator overflow-clip rounded-2xl bg-surface px-4 shadow-surface lg:px-6"
+      ref={list}
+    >
+      {items.map((item) => {
+        const { product, quantity } = item
+        const { _id, images, name, price, slug, stock } = product
+
+        return (
+          <li
+            className={`cart-item ${returned === _id ? 'animate-[arrive_250ms_var(--ease-out-quint)] motion-reduce:[animation-name:appear]' : ''}`}
+            key={_id}
+          >
+            <Link
+              aria-hidden
+              className={`transition-[scale] duration-150 ease-out-quint [grid-area:photo] motion-safe:active:scale-97 ${stock === 0 ? 'opacity-50' : ''}`}
+              tabIndex={-1}
+              to={`/produk/${slug}`}
+            >
+              <img
+                alt=""
+                className="aspect-square w-full rounded-lg bg-surface-secondary object-contain"
+                height={96}
+                src={images[0]?.imageURL}
+                width={96}
+              />
+            </Link>
+            <h2 className={`min-w-0 leading-snug font-semibold wrap-anywhere [grid-area:name] lg:text-lg ${quantity > stock ? 'lg:self-end' : 'lg:row-end-3'}`}>
+              <Link
+                className="inline-block transition-[color,scale] duration-150 ease-out-quint hover:text-accent motion-safe:active:scale-97"
+                to={`/produk/${slug}`}
+              >
+                {name}
+              </Link>
+            </h2>
+            {stock > 0 && (
+              <>
+                <p className="mt-1 font-heading text-lg leading-snug font-semibold tabular-nums [grid-area:price] lg:mt-0 lg:text-right lg:text-[19px]">
+                  {FormatPrice(price * quantity)}
+                </p>
+                <div className="mt-3 [grid-area:quantity] lg:mt-0">
+                  <QuantityField
+                    label={`Jumlah ${name}`}
+                    max={Math.max(quantity, stock)}
+                    onChange={(value) => onChange(_id, Math.min(value, stock))}
+                    value={quantity}
+                  />
+                </div>
+              </>
+            )}
+            {quantity > stock && (
+              <p className="mt-2 font-semibold text-danger [grid-area:note] lg:mt-1 lg:self-start">
+                {stock > 0
+                  ? `Stok tinggal ${stock}, kurangi jumlahnya`
+                  : 'Stok habis, hapus dari keranjang'}
+              </p>
+            )}
+            <button
+              aria-label={`Hapus ${name}`}
+              className="-m-3 grid size-11 cursor-pointer place-items-center justify-self-end rounded-full text-muted transition-[color,scale] duration-150 ease-out-quint [grid-area:remove] hover:text-danger motion-safe:active:scale-90"
+              onClick={() => HandleRemove(item)}
+              type="button"
+            >
+              <Trash2 aria-hidden className="size-5" />
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+export { ItemSection }

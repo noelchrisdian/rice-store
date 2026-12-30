@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import type { clientAction } from './product.page'
 import type { Product } from '~/api/product/product.type'
 import { FormatPrice } from '~/shared/utils/price.utils'
-import { QuantityField } from './quantity_field'
+import { QuantityField } from '~/shared/components/quantity_field'
 
 type OrderProps = {
   fetcher: ReturnType<typeof useFetcher<typeof clientAction>>

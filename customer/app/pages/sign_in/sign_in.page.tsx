@@ -1,4 +1,4 @@
-import { data, redirect } from 'react-router'
+import { data, replace } from 'react-router'
 import { toast } from '@heroui/react'
 import { z } from 'zod'
 
@@ -21,7 +21,7 @@ const meta: Route.MetaFunction = () => [{ title: 'Masuk - Toko Beras AD' }]
 
 const clientLoader = async ({ request }: Route.ClientLoaderArgs) => {
   const session = await queryClient.query(SessionQuery()).catch(() => null)
-  return session?.role === 'customer' ? redirect(NextPath(request.url)) : null
+  return session?.role === 'customer' ? replace(NextPath(request.url)) : null
 }
 
 const clientAction = async ({ request }: Route.ClientActionArgs) => {
@@ -35,7 +35,7 @@ const clientAction = async ({ request }: Route.ClientActionArgs) => {
     queryClient.clear()
     if (role === 'customer') {
       toast.success(`Halo, ${name}`)
-      return redirect(NextPath(request.url))
+      return replace(NextPath(request.url))
     }
 
     await SignOut()

@@ -9,7 +9,12 @@ import { ProductCard } from './product_card'
 import 'swiper/css'
 import 'swiper/css/pagination'
 
-const ProductSection = ({ products }: { products: Promise<Product[] | null> }) => {
+type ProductSectionProps = {
+  grid?: boolean
+  products: Promise<Product[] | null>
+}
+
+const ProductSection = ({ grid, products }: ProductSectionProps) => {
   const { revalidate, state } = useRevalidator()
 
   return (
@@ -22,18 +27,21 @@ const ProductSection = ({ products }: { products: Promise<Product[] | null> }) =
         fallback={
           <div
             aria-label='Memuat produk'
-            className='flex gap-3 overflow-hidden px-4 py-1 sm:gap-4 sm:px-6 lg:gap-6'
+            className={
+              grid
+                ? 'grid grid-cols-2 gap-3 px-4 sm:grid-cols-3 sm:gap-4 sm:px-6 lg:gap-6'
+                : 'flex gap-3 overflow-hidden px-4 py-1 sm:gap-4 sm:px-6 lg:gap-6'
+            }
             role='status'
           >
             {[1, 2, 3, 4].map((key) => (
               <div
-                className='flex-[1_0_260px] rounded-2xl bg-surface p-4 shadow-surface'
+                className='@container flex-[1_0_260px] rounded-2xl bg-surface p-4 shadow-surface'
                 key={key}
               >
-                <Skeleton className='aspect-4/3 max-h-72 w-full rounded-lg' />
+                <Skeleton className='aspect-square max-h-72 w-full rounded-lg @min-[13rem]:aspect-4/3' />
                 <Skeleton className='mt-3 h-6 w-3/5 rounded-lg' />
-                <Skeleton className='mt-1 h-5 w-4/5 rounded-lg' />
-                <Skeleton className='mt-3 h-11 rounded-xl' />
+                <Skeleton className='mt-3 h-20 rounded-xl @min-[13rem]:h-11' />
               </div>
             ))}
           </div>
@@ -55,6 +63,20 @@ const ProductSection = ({ products }: { products: Promise<Product[] | null> }) =
               return <p className='px-4 sm:px-6'>Belum ada beras yang dijual.</p>
             }
 
+            const sorted = [...items].sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0))
+
+            if (grid) {
+              return (
+                <ul className='fade-in grid grid-cols-2 gap-3 px-4 sm:grid-cols-3 sm:gap-4 sm:px-6 lg:gap-6'>
+                  {sorted.map((product) => (
+                    <li key={product._id}>
+                      <ProductCard product={product} />
+                    </li>
+                  ))}
+                </ul>
+              )
+            }
+
             return (
               <Swiper
                 a11y={{
@@ -68,13 +90,11 @@ const ProductSection = ({ products }: { products: Promise<Product[] | null> }) =
                 pagination={{ clickable: true }}
                 slidesPerView='auto'
               >
-                {[...items]
-                  .sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0))
-                  .map((product) => (
-                    <SwiperSlide key={product._id}>
-                      <ProductCard product={product} />
-                    </SwiperSlide>
-                  ))}
+                {sorted.map((product) => (
+                  <SwiperSlide key={product._id}>
+                    <ProductCard product={product} />
+                  </SwiperSlide>
+                ))}
               </Swiper>
             )
           }}

@@ -116,7 +116,7 @@ The owner chose the composition from a sketch. Pictures of the built home page: 
 - One accent color
 - Real photos, and flat illustrations for the delivery and the sign-in page
 - A floating glass navigation
-- A price always with weight and price per kg
+- The price per kg is on the product page
 - Light theme only
 - Little motion
 
@@ -181,7 +181,7 @@ Keep the font files in the project. The old app lost its fonts in the production
 
 ### Named Rules
 
-**The Full Price Rule.** A price never stands alone. Show the package weight and the price per kg near it: "Rp82.500", "5 kg, Rp16.500 per kg". The drawer and the pop-up after "Tambah ke keranjang" are an exception while each rice has one size: they show only the price (owner, 2026-12-28). With several sizes, they need the weight again.
+**The Full Price Rule.** On the product page, a price never stands alone. Show the package weight and the price per kg near it: "Rp82.500", "5 kg, Rp16.500 per kg". With several sizes, this line follows the chosen size. The product cards on the home page show only the price (owner, 2026-12-29). The drawer and the pop-up after "Tambah ke keranjang" are an exception while each rice has one size: they show only the price (owner, 2026-12-28). With several sizes, they need the weight again. The cart has the same exception: each rice shows one price, for its quantity (owner, 2026-12-29).
 
 Use tabular numbers for prices, quantities and totals. Keep paragraphs shorter than 70 characters per line. Toasts and error messages are one sentence without a period: join a second part with a comma and a small letter, such as "Akun belum bisa dibuat, coba lagi" (owner, 2026-12-27). Write sentence case, never all capitals. The exceptions are the banner title and the short section titles of the home page, which are in title case and aligned left: "Beras Kami", "Kenapa Harus Toko Beras AD?" and "Apa Kata Pelanggan?".
 
@@ -202,6 +202,7 @@ Use tabular numbers for prices, quantities and totals. Keep paragraphs shorter t
 - The floating pill at the bottom has four items: Beranda, Keranjang, Pesanan, Akun. Only the current page has a word. The shop name is at the top of the page, directly on the page background without a white bar, and scrolls away.
 - The main action of a page, such as "Tambah" or "Bayar", stays visible above the floating pill.
 - **Approved**: the product page has no floating pill. A bar of 56px with a back arrow, the shop name and the cart stays at the top. "Tambah ke keranjang", 52px high, stays at the bottom without a white bar behind it, and stops above the footer (owner, 2026-12-28).
+- **Approved**: the cart has the same top bar, with "Keranjang" in the center and no cart icon. "Beli" is at the same place as "Tambah ke keranjang", with the total at the right inside it (owner, 2026-12-29). With a short cart, the footer starts below the first screen.
 
 | Width | Side margin | Gap |
 | --- | --- | --- |
@@ -246,7 +247,7 @@ Calm and clear. Green with white text, 44px high, 12px corners. Hover makes the 
 
 ### Product card
 
-Photo, name, "weight, price per kg", then price and "Tambah". The complete card opens the product page, and "Tambah" adds one package. For screen readers, the button has the full name, such as "Tambah Mentik Wangi 5 kg ke keranjang". A product without stock stays visible, with "Stok habis" in the place of the button. While loading, a placeholder has the same size as the card, so that nothing moves.
+Photo, name, then price and "Tambah". The complete card opens the product page, and "Tambah" adds one package. For screen readers, the button has the full name, such as "Tambah Mentik Wangi 5 kg ke keranjang". A product without stock stays visible, with "Stok habis" in the place of the button. In a card narrower than 240px, the photo is square and "Tambah" is below the price, as wide as the card. While loading, a placeholder has about the same size as the card.
 
 ### Breadcrumb
 
@@ -256,13 +257,21 @@ Only from 1024px, on pages below the home page: "Beranda", a chevron, then the c
 
 Only on the product page from 1024px: "Atur pesanan", the quantity to add with the stock next to it, how many are already in the cart, the subtotal and the button. It is 320px wide, and 264px below 1280px. The quantity field is 132px wide and 48px high, with minus and plus of 44px. The subtotal is Night Leaf, because green means that you can press it.
 
+### Cart
+
+One white card with all rice and a line between them (owner, 2026-12-29). Each one has a photo of 96px, the name, the price for its quantity, the quantity field and a gray trash icon of 20px. From 1024px, it is one row, and "Ringkasan belanja" is a second card at the right, 360px wide, and 320px below 1280px. Phones have no summary card. A stock problem is a red line below the name or the quantity, and the main button is gray with the text "Periksa stok beras dulu". The empty cart shows the product cards of the home page, so that the buyer can add rice directly (owner, 2026-12-29). They are in a grid, not in a Swiper row: two in each row on phones, and three from 640px (owner, 2026-12-30).
+
+### Message
+
+A white bar for 4 seconds, with text of 16px. On phones, it is at the bottom, 92px from the edge, above the navigation pill or the main button (owner, 2026-12-29). From 1024px, it is 104px from the top, so that it does not cover the navigation. A message with a button, such as "Urungkan", stays for 5 seconds. The button is white with a thin edge and green text, at the right of the text (owner, 2026-12-29).
+
 ### Drawer and pop-up
 
 After "Tambah ke keranjang", a drawer comes from the bottom below 1024px, and a pop-up is in the center from 1024px (owner, 2026-12-28). Both have one column: a small title with a green check mark, the added rice, "Beras lainnya" as cards with a thin edge, and two buttons. Only the drawer has the quantity. The title and the buttons stay visible, and the middle part scrolls. Corners are 24px. The home page opens no window.
 
 ### Navigation
 
-A floating pill of white glass, in the manner of Apple interfaces (owner, 2026-12-27). On desktop it is at the top, 60px high and as wide as its content: shop name, Produk, Pesanan, Keranjang, then Masuk or Akun, without a line between them. On phones it is at the bottom, 64px high, with 16px space around it and the safe area of the phone added.
+A floating pill of white glass, in the manner of Apple interfaces (owner, 2026-12-27). On desktop it is at the top, 60px high and as wide as its content: shop name, Produk, Keranjang, Pesanan, then Masuk or Akun, in the same order as on phones (owner, 2026-12-29), without a line between them. On phones it is at the bottom, 64px high, with 16px space around it and the safe area of the phone added.
 
 - Glass: white at 82% on desktop and 60% on phones, where the page below is mostly white and a stronger white hides the effect, `backdrop-filter: blur(20px) saturate(180%)`, a thin white border, and the shadow `0 8px 28px rgba(20, 40, 20, 0.16)`.
 - On desktop, each item has an icon and a word. The current page is a green pill (#3C6F2D) with a white icon and word, as on phones (owner, 2026-12-27).
@@ -273,10 +282,11 @@ A floating pill of white glass, in the manner of Apple interfaces (owner, 2026-1
 - With `prefers-reduced-transparency`, or without support for the filter, the pill is solid white.
 - The number of items in the cart is on the corner of the cart icon, on desktop and phones, and is also for screen readers.
 - There is no search bar, because the server has no product search. The shop name in Rubik is the logo (owner, 2026-12-27). "Produk" goes to the products of the home page.
+- **Approved**: the cart count is a green circle with a white number. On the green pill of the active page, it is a white circle with a green number (owner, 2026-12-29).
 
 ### Footer
 
-Night Leaf (#17231A) with white text, in three columns: shop name with the full address and "Lihat di peta", then the links, then the logos in one row, without visible names. Screen readers get the name from the `alt` text. On phones it is one column, with space at the bottom for the floating pill. The product page has no pill there, so the space is 32px.
+Night Leaf (#17231A) with white text, in three columns: shop name with the full address and "Lihat di peta", then the links, then the logos in one row, without visible names. Screen readers get the name from the `alt` text. On phones it is one column, with space at the bottom for the floating pill. The product page and the cart have no pill there, so the space is 32px. On a short page, the footer is at the bottom of the screen.
 
 ### Inputs
 
@@ -290,9 +300,10 @@ White, 48px high, with the border "Field Edge" and 12px corners. The text is 16p
 - Products and reviews fade in for 200ms when their data arrives.
 - "Pilih beras" and "Produk" scroll smoothly to the products. A new page starts at the top without this movement.
 - The form card fades in and grows from scale 0.98 in 250ms when the page opens. It plays again between the sign-in and sign-up pages, because their cards have a different size. Error messages fade in for 200ms. The icon of the eye button grows into place in 150ms.
-- Movement uses the curve `--ease-out-quint` of HeroUI. Animate only opacity, colors and scale. Drawers also slide, because they follow the finger, and the photo moves from a product card to the product page.
+- Movement uses the curve `--ease-out-quint` of HeroUI. Animate only opacity, colors and scale. Drawers also slide, because they follow the finger, and the photo moves from a product card to the product page. After removing a rice from the cart, the rows below it slide up in 200ms (owner, 2026-12-29). After "Urungkan", the rice fades in and grows from scale 0.98 in 250ms, like the form card (owner, 2026-12-30).
 - **From a card to its page:** the photo of the pressed card moves and grows into the photo of the product page in 300ms, with the curve of the drawer. It uses `<ViewTransition>` of React. Going back has no movement.
-- Everything that the buyer can press becomes slightly smaller: 0.97, large cards 0.98, single icons 0.9. Phones show no other reaction to a touch.
+- Everything that the buyer can press becomes slightly smaller: 0.97, large cards 0.98, single icons 0.9. Phones show no other reaction to a touch. This includes the photo and the name in the cart, and plus and minus.
+- While a page loads after a press in the navigation, the pressed item has the light green background.
 - The pop-up and the photo viewer open in the same way: they fade in and grow from scale 0.98 in 200ms.
 - The scrollbar is a slim rounded bar in Field Edge on the page background. It becomes Rice Leaf Green when the pointer is on it. Firefox shows the same colors in its own shape.
 - No effects that start from scrolling, no automatic carousels and no animated numbers.

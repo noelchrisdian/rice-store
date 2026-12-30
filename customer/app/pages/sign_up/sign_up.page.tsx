@@ -1,4 +1,4 @@
-import { data, redirect } from 'react-router'
+import { data, replace } from 'react-router'
 import { toast } from '@heroui/react'
 import { z } from 'zod'
 
@@ -21,7 +21,7 @@ const meta: Route.MetaFunction = () => [{ title: 'Daftar - Toko Beras AD' }]
 
 const clientLoader = async ({ request }: Route.ClientLoaderArgs) => {
   const session = await queryClient.query(SessionQuery()).catch(() => null)
-  return session?.role === 'customer' ? redirect(NextPath(request.url)) : null
+  return session?.role === 'customer' ? replace(NextPath(request.url)) : null
 }
 
 const clientAction = async ({ request }: Route.ClientActionArgs) => {
@@ -62,7 +62,7 @@ const clientAction = async ({ request }: Route.ClientActionArgs) => {
   )
   queryClient.clear()
   toast.success(signedIn ? 'Akun berhasil dibuat' : 'Akun berhasil dibuat, silakan masuk')
-  return redirect(signedIn ? NextPath(request.url) : `/masuk${new URL(request.url).search}`)
+  return replace(signedIn ? NextPath(request.url) : `/masuk${new URL(request.url).search}`)
 }
 
 const SignUpPage = ({ actionData }: Route.ComponentProps) => {

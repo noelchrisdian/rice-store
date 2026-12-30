@@ -3,19 +3,19 @@ import { buttonVariants } from '@heroui/react'
 import { Link } from 'react-router'
 
 import type { Route } from './+types/home.page'
-import { ProductSection } from './product.section'
+import { ProductSection } from '~/shared/components/product_section'
 import { ProductsQuery } from '~/api/product/product.api'
 import { queryClient } from '~/shared/utils/query.utils'
 import { ReviewSection } from './review.section'
 import { ReviewsQuery } from '~/api/review/review.api'
-import { SaveCartItem } from '~/shared/utils/cart_action.utils'
+import { SaveCartItems } from '~/shared/utils/cart_action.utils'
 
 const clientLoader = () => ({
   products: queryClient.query(ProductsQuery()).catch(() => null),
   reviews: queryClient.query(ReviewsQuery()).catch(() => [])
 })
 
-const clientAction = ({ request }: Route.ClientActionArgs) => SaveCartItem(request, '/#produk')
+const clientAction = ({ request }: Route.ClientActionArgs) => SaveCartItems(request, '/#produk')
 
 const HomePage = ({ loaderData }: Route.ComponentProps) => (
   <>

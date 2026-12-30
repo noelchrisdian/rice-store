@@ -27,13 +27,13 @@ const clientLoader = async () => {
 }
 
 const ShopLayout = ({ loaderData }: Route.ComponentProps) => (
-  <>
+  <div className="flex min-h-dvh flex-col">
     <Navigation {...loaderData} />
-    <main>
+    <main className="grow">
       <Outlet />
     </main>
     <Footer />
-  </>
+  </div>
 )
 
 export { clientLoader, ShopLayout as default }

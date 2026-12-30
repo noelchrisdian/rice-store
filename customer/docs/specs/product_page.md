@@ -126,12 +126,12 @@ All values come from DESIGN.md. The first draft was too tight on phones, so the 
 
 - **The photo** fills its card to the edges, with 16px corners. All photos in the shop are square now. A photo with another shape is shown complete, with white space around it.
 - **Several photos** are a Swiper row. The dots are 12px above the bottom edge of the photo, on a small white pill, so that they are visible on each photo. One photo has no dots. Now, each product has only one.
-- **A review card** has the picture, name and date, then the stars, the comment and the photos. On phones it is 290px wide, so a part of the next card is visible. From 1024px, two cards fill the row. The dots are not shown when all cards fit.
+- **A review card** has the picture, the name with the stars below it, and the date at the right, then the comment and the photos. In a narrow card, on phones and on desktop at about 1024px, the date is at the bottom right of the card (owner, 2026-12-29). On phones it is 290px wide, so a part of the next card is visible. From 1024px, two cards fill the row. The dots are not shown when all cards fit.
 - **A long comment** shows 6 lines and "Selengkapnya", which opens the rest in the card. The server has no limit for the length.
 - **The name** is 26px, and 32px from 1024px. **The price** is 26px at all widths.
 - **The rating** is a number without a row of five stars, because five full stars next to 4,7 are not true. Each review has its own stars, with empty ones for a lower rating. In the review totals, the number is 32px, so that it is not louder than the name and the price.
-- **Dates** are complete, such as "18 Februari 2026".
-- **More sizes** later get one button each, next to the first. The price, the stock and the subtotal then follow the chosen size. The drawer and the pop-up must then show the weight again, because a price without a weight is not clear with several sizes.
+- **Dates** show how long ago the review was written, such as "10 bulan yang lalu" (owner, 2026-12-29).
+- **More sizes** later get one button each, next to the first. The price, the line with the weight and the price per kg, the stock and the subtotal then follow the chosen size. The drawer and the pop-up must then show the weight again, because a price without a weight is not clear with several sizes.
 
 ## Behavior
 

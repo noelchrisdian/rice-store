@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { buttonVariants, Spinner, Toast } from '@heroui/react'
+import { buttonVariants, Spinner, Toast, useMediaQuery } from '@heroui/react'
 import {
   isRouteErrorResponse,
   Link,
@@ -62,11 +62,15 @@ const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => (
   </main>
 )
 
-const App = () => (
-  <>
-    <Outlet />
-    <Toast.Provider placement="top" />
-  </>
-)
+const App = () => {
+  const desktop = useMediaQuery('(width >= 64rem)')
+
+  return (
+    <>
+      <Outlet />
+      <Toast.Provider placement={desktop ? 'top' : 'bottom'} />
+    </>
+  )
+}
 
 export { ErrorBoundary, HydrateFallback, Layout, links, meta, App as default }

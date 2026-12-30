@@ -9,9 +9,10 @@ type NavigationProps = {
 }
 
 const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
-  const { hash, key, pathname } = useLocation()
+  const { hash, pathname } = useLocation()
   const navigate = useNavigate()
   const productPage = useMatch('/produk/:slug')
+  const cartPage = useMatch('/keranjang')
   const account = signedIn
     ? {
         to: '/akun',
@@ -35,7 +36,7 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
         {cartCount > 0 && (
           <Badge
             aria-hidden
-            className="cart-count min-h-4.5 min-w-4.5 text-xs font-semibold"
+            className="cart-count min-h-4.5 min-w-4.5 text-xs font-semibold in-aria-[current]:border-accent in-aria-[current]:bg-surface in-aria-[current]:text-accent"
             color="accent"
             key={cartCount}
             size="sm"
@@ -49,30 +50,40 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
   const orders = { to: '/pesanan', label: 'Pesanan', icon: <ReceiptText aria-hidden /> }
 
   const desktopItem =
-    'flex h-11 items-center gap-2 rounded-full px-3.5 font-semibold transition-[color,background-color,scale] duration-150 ease-out-quint motion-safe:active:scale-97 not-aria-[current]:hover:bg-accent/12 aria-[current]:bg-accent aria-[current]:text-accent-foreground [&_svg]:size-5'
+    'flex h-11 items-center gap-2 rounded-full px-3.5 font-semibold transition-[color,background-color,scale] duration-150 ease-out-quint motion-safe:active:scale-97 not-aria-[current]:hover:bg-accent/12 [&.pending]:bg-accent/12 aria-[current]:bg-accent aria-[current]:text-accent-foreground [&_svg]:size-5'
 
   return (
     <>
-      {productPage ? (
+      {productPage || cartPage ? (
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-background px-1.5 text-accent-hover sm:px-3.5 lg:hidden">
           <button
             aria-label="Kembali"
             className="grid size-11 cursor-pointer place-items-center rounded-full transition-[scale] duration-150 ease-out-quint motion-safe:active:scale-90"
-            onClick={() => (key === 'default' ? navigate('/#produk') : navigate(-1))}
+            onClick={() =>
+              window.history.state?.idx > 0
+                ? navigate(-1)
+                : navigate(cartPage ? '/' : '/#produk')
+            }
             type="button"
           >
             <ArrowLeft aria-hidden />
           </button>
-          <Link className="font-heading text-xl font-semibold text-accent" to="/">
-            Toko Beras AD
-          </Link>
-          <Link
-            aria-label="Keranjang"
-            className="grid size-11 place-items-center rounded-full transition-[scale] duration-150 ease-out-quint motion-safe:active:scale-90"
-            to="/keranjang"
-          >
-            {cart.icon}
-          </Link>
+          {cartPage ? (
+            <h1 className="mx-auto pr-11 text-xl font-semibold text-foreground">Keranjang</h1>
+          ) : (
+            <>
+              <Link className="font-heading text-xl font-semibold text-accent" to="/">
+                Toko Beras AD
+              </Link>
+              <NavLink
+                aria-label="Keranjang"
+                className="grid size-11 place-items-center rounded-full transition-[background-color,scale] duration-150 ease-out-quint motion-safe:active:scale-90 [&.pending]:bg-accent/12"
+                to="/keranjang"
+              >
+                {cart.icon}
+              </NavLink>
+            </>
+          )}
         </header>
       ) : (
         <header className="lg:hidden">
@@ -102,7 +113,7 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
           <Wheat aria-hidden />
           Produk
         </Link>
-        {[orders, cart, account].map(({ to, label, icon }) => (
+        {[cart, orders, account].map(({ to, label, icon }) => (
           <NavLink className={desktopItem} key={to} to={to}>
             {icon}
             <span className={to === '/keranjang' && cartCount > 0 ? 'ml-1.5' : undefined}>
@@ -114,12 +125,12 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
 
       <nav
         aria-label="Navigasi utama"
-        className={`glass fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 h-16 items-center justify-between px-2 sm:mx-auto sm:max-w-md lg:hidden ${productPage ? 'hidden' : 'flex'}`}
+        className={`glass fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 h-16 items-center justify-between px-2 sm:mx-auto sm:max-w-md lg:hidden ${productPage || cartPage ? 'hidden' : 'flex'}`}
       >
         {[{ to: '/', label: 'Beranda', icon: <House aria-hidden /> }, cart, orders, account].map(
           ({ to, label, icon }) => (
             <NavLink
-              className="flex h-12 min-w-12 items-center justify-center gap-2 rounded-full text-accent-hover transition-[color,background-color,scale] duration-150 ease-out-quint motion-safe:active:scale-97 aria-[current=page]:bg-accent aria-[current=page]:px-4.5 aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground"
+              className="flex h-12 min-w-12 items-center justify-center gap-2 rounded-full text-accent-hover transition-[color,background-color,scale] duration-150 ease-out-quint motion-safe:active:scale-97 [&.pending]:bg-accent/12 aria-[current=page]:bg-accent aria-[current=page]:px-4.5 aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground"
               key={to}
               to={to}
             >

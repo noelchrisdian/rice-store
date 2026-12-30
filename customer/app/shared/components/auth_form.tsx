@@ -74,6 +74,7 @@ const AuthForm = ({
         {otherPage.question}{' '}
         <Link
           className="inline-flex h-11 items-center font-semibold text-accent underline underline-offset-3 transition-colors duration-150 hover:text-accent-hover"
+          replace
           to={{ pathname: otherPage.pathname, search }}
         >
           {otherPage.label}

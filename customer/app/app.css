@@ -144,7 +144,12 @@
 
   .number-field__increment-button,
   .number-field__decrement-button {
-    @apply w-11 border-0;
+    @apply w-11 border-0 transition-[background-color,scale] duration-150 ease-out-quint;
+
+    &:active,
+    &[data-pressed='true'] {
+      @apply transform-none motion-safe:scale-90;
+    }
   }
 
   .modal__close-trigger svg,
@@ -154,6 +159,48 @@
 
   .field-error {
     @apply px-0 text-sm;
+  }
+
+  .cart-item {
+    @apply grid grid-cols-[6rem_minmax(0,1fr)_1.25rem] gap-x-4 py-5;
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      'photo name remove'
+      'photo price price'
+      'photo quantity quantity'
+      'photo note note';
+
+    @media (width >= 64rem) {
+      @apply grid-cols-[5rem_minmax(0,1fr)_auto_7rem_1.25rem] items-center gap-x-6 py-6;
+      grid-template-rows: auto auto;
+      grid-template-areas:
+        'photo name quantity price remove'
+        'photo note quantity price remove';
+    }
+
+    @media (width >= 80rem) {
+      grid-template-columns: 6rem minmax(0, 1fr) auto 7.5rem 1.25rem;
+    }
+  }
+
+  .toast-region--top {
+    @apply top-26;
+  }
+
+  .toast-region--bottom {
+    @apply bottom-[calc(5.75rem+env(safe-area-inset-bottom))];
+  }
+
+  .toast:has(.toast__action) {
+    @apply grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 pr-2.5;
+  }
+
+  .toast:has(.toast__action) .toast__action {
+    @apply col-start-2 row-start-1;
+  }
+
+  .toast__title {
+    @apply text-base;
   }
 
   .alert--danger {

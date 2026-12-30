@@ -70,7 +70,9 @@ It removes spaces and dashes, then `+62` or `62` and a `0` at the start. The old
 - **`lanjut`** is used only if it is a path of this app. Another website, such as `//example.com` or `/\example.com`, opens the home page instead. Otherwise a link to our sign-in page could send buyers to a false shop.
 - **"Tambah" on the home page** opens `/masuk?lanjut=/%23produk` instead of `/masuk?lanjut=/`. The buyer then comes back to the products and not to the top of the page. The product is not added automatically.
 - **The shop name** in the card opens the home page, on phone and desktop (owner, 2026-12-27). The area to press is 44px high.
-- **"Daftar"** keeps `lanjut`, so that the buyer can continue after signing up.
+- **Going back after signing in** never opens this page again, because the next page takes its place in the browser history (owner, 2026-12-30). If the buyer came from "Tambah", "Tambah ke keranjang" or "Masuk", the first press on back shows the same page once more.
+- **Going back without signing in** opens the page where the buyer was.
+- **"Daftar"** keeps `lanjut`, so that the buyer can continue after signing up. It takes the place of this page in the browser history, so back from "Daftar" opens the page before "Masuk".
 - **A buyer who is already signed in** goes directly to `lanjut` or the home page.
 - **An admin account** cannot be used here. The page signs the account out again and shows a message.
 - **The eye button** shows or hides the password. It does not send the form.

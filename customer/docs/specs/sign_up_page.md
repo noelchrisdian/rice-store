@@ -55,7 +55,8 @@ The page uses the frame of the sign-in page: same background picture, card, shop
 - **The password is typed two times**, because the server has no password reset. A buyer with a typing mistake could not get into the account again, and could not use the same phone number or email for a new one.
 - **Each password field has an eye button** that shows or hides only that field (owner, 2026-12-27).
 - **The phone number** is changed in the same way as on the sign-in page, so `0812…` works. Spaces around the name and the email are removed.
-- **"Masuk"** keeps `lanjut`.
+- **"Masuk"** keeps `lanjut`, and takes the place of this page in the browser history.
+- **Going back after signing up** never opens this page or "Masuk" again, as on the sign-in page (owner, 2026-12-30).
 - **A buyer who is already signed in** goes directly to `lanjut` or the home page.
 - **Password managers** save the phone number as the user name, because the buyer signs in with it. The `autocomplete` values are `name`, `username`, `email` and two times `new-password`.
 - **No field is selected automatically**, as on the sign-in page.

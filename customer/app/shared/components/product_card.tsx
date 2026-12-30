@@ -4,19 +4,19 @@ import { Link, useFetcher } from 'react-router'
 import { ViewTransition } from 'react'
 
 import type { Product } from '~/api/product/product.type'
-import type { clientAction } from './home.page'
+import type { SaveCartItems } from '~/shared/utils/cart_action.utils'
 import { FormatPrice } from '~/shared/utils/price.utils'
 
 const ProductCard = ({ product }: { product: Product }) => {
-  const fetcher = useFetcher<typeof clientAction>()
+  const fetcher = useFetcher<typeof SaveCartItems>()
   const { _id, images, name, price, slug, stock, weightPerUnit } = product
 
   return (
-    <article className="relative flex h-full flex-col rounded-2xl bg-surface p-4 shadow-surface has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent">
+    <article className="@container relative flex h-full flex-col rounded-2xl bg-surface p-4 shadow-surface has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent">
       <ViewTransition default="none" name={`photo-${slug}`} share="product-photo">
         <img
           alt={name}
-          className="mb-3 aspect-4/3 max-h-72 w-full rounded-lg object-contain"
+          className="mb-3 aspect-square max-h-72 @min-[13rem]:aspect-4/3 w-full rounded-lg object-contain"
           height={300}
           loading="lazy"
           src={images[0]?.imageURL}
@@ -31,11 +31,8 @@ const ProductCard = ({ product }: { product: Product }) => {
           {name}
         </Link>
       </h3>
-      <p className="text-muted">
-        {weightPerUnit} kg, {FormatPrice(price / weightPerUnit)} per kg
-      </p>
-      <div className="mt-auto flex justify-between gap-x-2 pt-3">
-        <p className="flex h-11 items-center font-heading text-lg font-semibold tabular-nums lg:text-[19px]">
+      <div className="mt-auto flex flex-col justify-between gap-2 pt-3 @min-[13rem]:flex-row">
+        <p className="flex items-center font-heading text-lg leading-snug font-semibold tabular-nums lg:text-[19px]">
           {FormatPrice(price)}
         </p>
         {stock > 0 ? (
@@ -44,6 +41,7 @@ const ProductCard = ({ product }: { product: Product }) => {
             <input name="quantity" type="hidden" value={1} />
             <Button
               aria-label={`Tambah ${name} ${weightPerUnit} kg ke keranjang`}
+              className="w-full"
               isPending={fetcher.state !== 'idle'}
               type="submit"
             >

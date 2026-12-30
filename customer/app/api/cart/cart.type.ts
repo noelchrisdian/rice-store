@@ -1,9 +1,11 @@
-type Cart = {
-  products: { product: { _id: string }; quantity: number }[]
-}
+import type { Product } from '~/api/product/product.type'
+
+type CartItem = { product: Product; quantity: number }
+
+type Cart = { products: CartItem[] }
 
 type SavedCart = {
   products: { product: string; quantity: number }[]
 }
 
-export type { Cart, SavedCart }
+export type { Cart, CartItem, SavedCart }

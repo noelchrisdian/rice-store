@@ -1,14 +1,20 @@
 import { NumberField } from '@heroui/react'
 
 type QuantityFieldProps = {
+  label?: string
   max: number
   onChange: (quantity: number) => void
   value: number
 }
 
-const QuantityField = ({ max, onChange, value }: QuantityFieldProps) => (
+const QuantityField = ({
+  label = 'Jumlah kemasan',
+  max,
+  onChange,
+  value
+}: QuantityFieldProps) => (
   <NumberField
-    aria-label="Jumlah kemasan"
+    aria-label={label}
     maxValue={max}
     minValue={1}
     onChange={(quantity) => quantity && onChange(quantity)}

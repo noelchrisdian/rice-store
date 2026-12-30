@@ -1,21 +1,23 @@
 import { data, redirect } from 'react-router'
 import { toast } from '@heroui/react'
 
-import { AddCartItem, UpdateCartItem } from '~/api/cart/cart.api'
+import { AddCartItems, UpdateCartItems } from '~/api/cart/cart.api'
 import { ApiError } from './api.utils'
 import { queryClient } from './query.utils'
 
-const SaveCartItem = async (request: Request, path: string) => {
+const SaveCartItems = async (request: Request, path: string) => {
   const form = await request.formData()
-  const product = String(form.get('product'))
-  const quantity = Number(form.get('quantity'))
+  const quantities = form.getAll('quantity').map(Number)
+  const products = form
+    .getAll('product')
+    .map((product, index) => ({ product: String(product), quantity: quantities[index] ?? 0 }))
   const next = form.get('next')
   const updating = request.method === 'PATCH'
-  let total: number | undefined
+  let total: number
 
   try {
-    const cart = await (updating ? UpdateCartItem : AddCartItem)(product, quantity)
-    total = cart.products.find((item) => item.product === product)?.quantity
+    const cart = await (updating ? UpdateCartItems : AddCartItems)(products)
+    total = cart.products.find((item) => item.product === products[0]?.product)?.quantity ?? 0
   } catch (error) {
     if (error instanceof ApiError && [401, 403].includes(error.status)) {
       queryClient.clear()
@@ -36,16 +38,19 @@ const SaveCartItem = async (request: Request, path: string) => {
       return { total: null }
     }
 
+    const removing = products.some((item) => item.quantity === 0)
     toast.danger(
-      updating
-        ? 'Jumlah belum berubah, coba lagi'
-        : 'Beras belum masuk ke keranjang, coba lagi'
+      removing
+        ? 'Beras belum terhapus, coba lagi'
+        : updating
+          ? 'Jumlah belum berubah, coba lagi'
+          : 'Beras belum masuk ke keranjang, coba lagi'
     )
     return data({ total: null }, { status: 400 })
   }
 
   await queryClient.invalidateQueries({ queryKey: ['cart'] })
-  return next ? redirect(String(next)) : { total: total ?? quantity }
+  return next ? redirect(String(next)) : { total }
 }
 
-export { SaveCartItem }
+export { SaveCartItems }

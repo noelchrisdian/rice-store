@@ -77,7 +77,7 @@ customer/
 
 ## URLs
 
-**Rule** (owner, 2026-12-27): page URLs are in Indonesian, because buyers see them. File names, code and the API of the server stay in English.
+**Rule** (owner, 2026-12-27): page URLs are in Indonesian, because buyers see them. The exception is `/checkout`, which is more familiar to buyers (owner, 2026-12-29). File names, code and the API of the server stay in English.
 
 | Page | URL |
 | --- | --- |
@@ -85,6 +85,7 @@ customer/
 | Product | `/produk/<slug>` |
 | Sign-in, sign-up | `/masuk`, `/daftar`. `?lanjut=<path>` is the page to open after signing in |
 | Cart | `/keranjang` |
+| Checkout | `/checkout` |
 | Orders, one order, invoice | `/pesanan`, `/pesanan/<id>`, `/pesanan/<id>/invoice` |
 | Payment result | `/pesanan/konfirmasi?order_id=<order ID>` |
 | Account | `/akun` |

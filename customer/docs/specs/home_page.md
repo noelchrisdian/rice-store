@@ -70,6 +70,7 @@ Products and reviews are separate promises from `clientLoader`, so a slow or fai
 ## Behavior
 
 - **"Pilih beras" and "Produk"** scroll to the products.
+- **A product card** shows the photo, the name, the price and "Tambah", without the weight and the price per kg (owner, 2026-12-29).
 - **A product card** opens `/produk/<slug>`.
 - **"Tambah"** sends `POST /customers/cart` with a quantity of 1. The button shows a spinner, then a check mark while the number at the cart changes. The number counts all packages, so it also changes for a second package of the same rice.
 - **"Tambah" without a session** opens `/masuk?lanjut=/%23produk`, and the buyer comes back to the products after signing in.

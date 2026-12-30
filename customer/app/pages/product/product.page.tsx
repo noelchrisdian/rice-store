@@ -1,5 +1,5 @@
-import { Await, data, Link, useFetcher, useRouteLoaderData } from 'react-router'
-import { ChevronRight, Sprout, Star, Truck } from 'lucide-react'
+import { Await, data, useFetcher, useRouteLoaderData } from 'react-router'
+import { Sprout, Star, Truck } from 'lucide-react'
 import { Skeleton } from '@heroui/react'
 import { Suspense, useEffect, useState } from 'react'
 
@@ -7,6 +7,7 @@ import type { clientLoader as shopLoader } from '~/shared/layouts/shop.layout'
 import type { Route } from './+types/product.page'
 import { AddedWindow } from './added_window'
 import { ApiError } from '~/shared/utils/api.utils'
+import { Breadcrumb } from '~/shared/components/breadcrumb'
 import { FormatPrice } from '~/shared/utils/price.utils'
 import { OrderBar, OrderCard } from './order.section'
 import { PhotoSection } from './photo.section'
@@ -14,7 +15,7 @@ import { ProductQuery, ProductsQuery } from '~/api/product/product.api'
 import { ProductReviewsQuery } from '~/api/review/review.api'
 import { queryClient } from '~/shared/utils/query.utils'
 import { ReviewSection } from './review.section'
-import { SaveCartItem } from '~/shared/utils/cart_action.utils'
+import { SaveCartItems } from '~/shared/utils/cart_action.utils'
 
 const meta: Route.MetaFunction = ({ loaderData }) => [
   {
@@ -40,7 +41,7 @@ const clientLoader = async ({ params: { slug } }: Route.ClientLoaderArgs) => {
 }
 
 const clientAction = ({ params, request }: Route.ClientActionArgs) =>
-  SaveCartItem(request, `/produk/${params.slug}`)
+  SaveCartItems(request, `/produk/${params.slug}`)
 
 const ProductDetails = ({ others, product, reviews }: Route.ComponentProps['loaderData']) => {
   const fetcher = useFetcher<typeof clientAction>()
@@ -64,22 +65,7 @@ const ProductDetails = ({ others, product, reviews }: Route.ComponentProps['load
 
   return (
     <div className="mx-auto max-w-7xl lg:pt-28">
-      <nav aria-label="Jejak halaman" className="mb-4 hidden px-6 text-sm leading-6 lg:block">
-        <ol className="flex items-center gap-2">
-          <li>
-            <Link
-              className="relative text-muted transition-colors duration-150 after:absolute after:-inset-2.5 hover:text-accent"
-              to="/"
-            >
-              Beranda
-            </Link>
-          </li>
-          <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted" />
-          <li aria-current="page" className="truncate font-semibold">
-            {name}
-          </li>
-        </ol>
-      </nav>
+      <Breadcrumb page={name} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 px-4 sm:px-6 lg:grid-cols-2 lg:items-start lg:gap-12">
         <PhotoSection images={images} name={name} slug={product.slug} />
         <div className="min-w-0">
