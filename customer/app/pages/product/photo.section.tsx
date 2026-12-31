@@ -13,7 +13,7 @@ const PhotoSection = ({ images, name, slug }: Pick<Product, 'images' | 'name' | 
   const [open, setOpen] = useState(false)
 
   return (
-    <ViewTransition default="none" name={`photo-${slug}`} share="product-photo">
+    <ViewTransition default="none" name={`photo-${slug}`} share="moving-photo">
       <div className="w-full min-w-0 rounded-2xl bg-surface shadow-surface sm:mx-auto sm:max-w-[min(24rem,45svh)] lg:max-w-none">
         <Swiper
           a11y={{

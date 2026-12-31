@@ -161,6 +161,22 @@
     @apply px-0 text-sm;
   }
 
+  .slider[data-orientation='horizontal'] .slider__track {
+    @apply h-11 rounded-none bg-transparent before:absolute before:-inset-x-3 before:top-1/2 before:h-1.5 before:-translate-y-1/2 before:rounded-full before:bg-default;
+  }
+
+  .slider[data-orientation='horizontal'] .slider__track[data-fill-start='true'] {
+    @apply border-s-transparent;
+  }
+
+  .slider[data-orientation='horizontal'] .slider__fill {
+    @apply top-1/2 -ml-3 box-content h-1.5 -translate-y-1/2 rounded-full pl-3;
+  }
+
+  .slider[data-orientation='horizontal'] .slider__thumb {
+    @apply size-6 rounded-full border-2 border-accent bg-surface after:hidden;
+  }
+
   .cart-item {
     @apply grid grid-cols-[6rem_minmax(0,1fr)_1.25rem] gap-x-4 py-5;
     grid-template-rows: auto auto auto 1fr;
@@ -298,13 +314,17 @@
   animation: none;
 }
 
-::view-transition-group(.product-photo) {
+::-ms-reveal {
+  display: none;
+}
+
+::view-transition-group(.moving-photo) {
   animation-duration: 300ms;
   animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-::view-transition-old(.product-photo),
-::view-transition-new(.product-photo) {
+::view-transition-old(.moving-photo),
+::view-transition-new(.moving-photo) {
   left: 50%;
   width: auto;
   height: 100%;
@@ -392,9 +412,9 @@
   }
 
   .added-icon,
-  ::view-transition-group(.product-photo),
-  ::view-transition-old(.product-photo),
-  ::view-transition-new(.product-photo) {
+  ::view-transition-group(.moving-photo),
+  ::view-transition-old(.moving-photo),
+  ::view-transition-new(.moving-photo) {
     animation: none;
   }
 

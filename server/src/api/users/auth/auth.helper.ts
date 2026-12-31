@@ -7,6 +7,7 @@ import type {
   SignInRequest,
   SignInResponse,
   SignUpRequest,
+  UpdatePasswordRequest,
   UpdateUserRequest,
   UserDocument
 } from '../user.type.ts'
@@ -95,6 +96,22 @@ const SignUpHelper = async (
   }
 }
 
+const UpdatePasswordHelper = async (
+  data: UpdatePasswordRequest,
+  reqUser: UserAuthentication
+): Promise<void> => {
+  const user = await Users.findOne({ _id: reqUser.id })
+  if (!user) throw new ErrorResponse(404, 'USER NOT FOUND')
+
+  if (data.password !== data.confirmPassword) throw new ErrorResponse(400, 'PASSWORD NOT MATCH')
+  if (!(await compare(data.currentPassword, user.password))) {
+    throw new ErrorResponse(403, 'CURRENT PASSWORD INCORRECT')
+  }
+
+  user.password = await hash(data.password, await genSalt(12))
+  await user.save()
+}
+
 const UpdateUserHelper = async (
   data: UpdateUserRequest,
   reqUser: UserAuthentication,
@@ -105,6 +122,13 @@ const UpdateUserHelper = async (
   try {
     const user = await Users.findOne({ _id: reqUser.id })
     if (!user) throw new ErrorResponse(404, 'USER NOT FOUND')
+
+    if (
+      (data.email !== user.email || data.phoneNumber !== user.phoneNumber) &&
+      !(await compare(data.currentPassword ?? '', user.password))
+    ) {
+      throw new ErrorResponse(403, 'CURRENT PASSWORD INCORRECT')
+    }
 
     if (data.email && data.email !== user.email) {
       const exist = await Users.findOne({ email: data.email, _id: { $ne: user._id } })
@@ -122,13 +146,6 @@ const UpdateUserHelper = async (
     if (data.name) user.name = data.name
     if (data.phoneNumber) user.phoneNumber = data.phoneNumber
     if (data.email) user.email = data.email
-
-    if (data.password || data.confirmPassword) {
-      if (!data.password || data.password !== data.confirmPassword)
-        throw new ErrorResponse(400, 'PASSWORD NOT MATCH')
-
-      user.password = await hash(data.password, await genSalt(12))
-    }
 
     const oldPublicID = user.avatar?.imagePublicID
     if (file) {
@@ -159,4 +176,4 @@ const UpdateUserHelper = async (
   }
 }
 
-export { SignInHelper, SignUpHelper, UpdateUserHelper }
+export { SignInHelper, SignUpHelper, UpdatePasswordHelper, UpdateUserHelper }

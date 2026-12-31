@@ -5,17 +5,12 @@ import { z } from 'zod'
 import type { Route } from './+types/sign_up.page'
 import { ApiError } from '~/shared/utils/api.utils'
 import { AuthForm } from '~/shared/components/auth_form'
+import { FIELD_ERRORS, SignUpSchema } from '~/api/auth/auth.schema'
 import { FormField } from '~/shared/components/form_field'
 import { NextPath } from '~/shared/utils/next_path.utils'
 import { PasswordField } from '~/shared/components/password_field'
 import { queryClient } from '~/shared/utils/query.utils'
 import { SessionQuery, SignIn, SignUp } from '~/api/auth/auth.api'
-import { SignUpSchema } from '~/api/auth/auth.schema'
-
-const DUPLICATE_ERRORS: Record<string, Partial<Record<string, string[]>>> = {
-  'EMAIL EXISTED': { email: ['Email sudah terdaftar'] },
-  'PHONE NUMBER EXISTED': { phoneNumber: ['Nomor handphone sudah terdaftar'] }
-}
 
 const meta: Route.MetaFunction = () => [{ title: 'Daftar - Toko Beras AD' }]
 
@@ -40,7 +35,7 @@ const clientAction = async ({ request }: Route.ClientActionArgs) => {
     await SignUp(form.data)
   } catch (error) {
     const { status, message } = error instanceof ApiError ? error : { status: 500, message: '' }
-    const errors = DUPLICATE_ERRORS[message]
+    const errors = FIELD_ERRORS[message]
     if (errors) return data({ errors, message: null }, { status })
 
     return data(

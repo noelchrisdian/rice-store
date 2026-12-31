@@ -115,12 +115,7 @@ The owner made these decisions on 2026-12-30. They move to the specification of 
 
 ### Phase 2: profile and password
 
-- **From the account page:** the picture moves and grows from its place on `/akun` to its place on the profile page, like the photo of a product. Going back has no movement, and with reduced motion the picture does not move.
-- One form with photo, name, phone number and email, and one button "Simpan". The password has its own form below it.
-- After choosing a photo, a window opens with a round frame. The buyer moves the photo and zooms with two fingers or a slider, then presses "Pakai foto". The app sends a picture of 512 x 512 px. It uses `react-easy-crop`, because HeroUI has no part for this. Removing a photo is not possible, because the server cannot do it.
-- The server asks for the current password when the password, the phone number or the email changes. Without this, someone with an unlocked phone could take the account. The field appears in the profile form only when the phone number or the email changes.
-- The password gets its own request on the server, separate from the profile. The admin app will use it too. After 10 attempts in 15 minutes, the server blocks more.
-- After a new password, the buyer stays signed in and sees "Kata sandi berhasil diubah". An error about the current password is below its field.
+See the [profile page](profile_page.md).
 
 ### Phase 3: delivery addresses
 

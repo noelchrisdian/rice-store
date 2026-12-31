@@ -96,6 +96,8 @@ const FindOrder = async (req: UserRequest, res: Response, next: NextFunction) =>
 - **Accepted** (S-02): the browser address of the client is `CLIENT_ORIGIN` in `core/config.ts`. CORS, the socket and `VerifyOrigin` use it. `VerifyOrigin` rejects writes from other websites. Mount new routers after it in `app.ts`.
 - **Accepted** (S-10): the webhook checks `signature_key` before it calls Midtrans. It is mounted before `VerifyOrigin`.
 
+- **Accepted** (S-16): a new password, phone number or email needs the current password. A wrong or missing one gives `403 'CURRENT PASSWORD INCORRECT'`. It is not a 401, because the clients read 401 as "signed out". `PasswordLimiter` counts only these 403 replies, for each account, so do not use another 403 behind it.
+
 ## Types
 
 - **Rule**: use `type`. The one `interface` is `UserRequest`, because it extends the Express `Request`.

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { CreateUser } from '../support/data.ts'
+import { CreateUser, PASSWORD } from '../support/data.ts'
 import { ErrorLogModel as ErrorLogs } from '../../src/shared/service/error_log.service.ts'
 import { Form, Request } from '../support/request.ts'
 import { images } from '../support/cloudinary.ts'
@@ -11,6 +11,7 @@ const FIELDS = {
   phoneNumber: '+6281234567890',
   email: 'siti@example.com'
 }
+const BODY = { ...FIELDS, currentPassword: PASSWORD }
 const NEW_AVATAR = {
   imageURL: 'http://images.test/rice-store/avatar/1.png',
   imagePublicID: 'rice-store/avatar/1'
@@ -21,7 +22,7 @@ describe('the image of PUT /change-profile', () => {
   it('replaces the avatar and deletes the old image', async () => {
     const user = await CreateUser({ avatar: OLD_AVATAR })
 
-    const { status, body } = await Request('PUT', '/change-profile', { user, body: Form(FIELDS) })
+    const { status, body } = await Request('PUT', '/change-profile', { user, body: Form(BODY) })
 
     expect(status).toBe(200)
     expect(body.data.avatar).toEqual(NEW_AVATAR)
@@ -38,7 +39,7 @@ describe('the image of PUT /change-profile', () => {
       }
     })
 
-    const { status } = await Request('PUT', '/change-profile', { user, body: Form(FIELDS) })
+    const { status } = await Request('PUT', '/change-profile', { user, body: Form(BODY) })
 
     expect(status).toBe(200)
     expect((await Users.findById(user._id).orFail()).toObject().avatar).toEqual(NEW_AVATAR)
@@ -50,7 +51,7 @@ describe('the image of PUT /change-profile', () => {
     const user = await CreateUser({ avatar: OLD_AVATAR })
     images.destroy.mockRejectedValue(new Error('Cloudinary is not available'))
 
-    const { status } = await Request('PUT', '/change-profile', { user, body: Form(FIELDS) })
+    const { status } = await Request('PUT', '/change-profile', { user, body: Form(BODY) })
 
     expect(status).toBe(200)
     expect((await Users.findById(user._id).orFail()).toObject()).toMatchObject({
@@ -69,7 +70,7 @@ describe('the image of PUT /change-profile', () => {
     const user = await CreateUser({ avatar: OLD_AVATAR })
     images.upload.mockRejectedValue(new Error('Cloudinary is not available'))
 
-    const { status } = await Request('PUT', '/change-profile', { user, body: Form(FIELDS) })
+    const { status } = await Request('PUT', '/change-profile', { user, body: Form(BODY) })
 
     expect(status).toBe(500)
     expect((await Users.findById(user._id).orFail()).toObject()).toEqual(user.toObject())
@@ -88,7 +89,7 @@ describe('the image of PUT /change-profile', () => {
     })
     if (cleanupFails) images.destroy.mockRejectedValue(new Error('Cloudinary is not available'))
 
-    const { status, body } = await Request('PUT', '/change-profile', { user, body: Form(FIELDS) })
+    const { status, body } = await Request('PUT', '/change-profile', { user, body: Form(BODY) })
 
     expect(status).toBe(400)
     expect(body.message).toBe('PHONE NUMBER EXISTED')
@@ -112,8 +113,8 @@ describe('the image of PUT /change-profile', () => {
     })
 
     const replies = await Promise.all([
-      Request('PUT', '/change-profile', { user: users[0], body: Form(FIELDS) }),
-      Request('PUT', '/change-profile', { user: users[1], body: Form({ ...FIELDS, ...other }) })
+      Request('PUT', '/change-profile', { user: users[0], body: Form(BODY) }),
+      Request('PUT', '/change-profile', { user: users[1], body: Form({ ...BODY, ...other }) })
     ])
 
     expect(replies.map(({ status }) => status).sort()).toEqual([200, 400])
@@ -130,17 +131,17 @@ describe('the image of PUT /change-profile', () => {
     const deleted = await CreateUser()
     await Users.deleteOne({ _id: deleted._id })
 
-    const existingEmail = await Request('PUT', '/change-profile', { user, body: Form(FIELDS) })
-    const onlyPassword = await Request('PUT', '/change-profile', {
+    const existingEmail = await Request('PUT', '/change-profile', { user, body: Form(BODY) })
+    const wrongPassword = await Request('PUT', '/change-profile', {
       user,
-      body: Form({ ...FIELDS, email: 'new@example.com', password: 'new-password' })
+      body: Form({ ...BODY, email: 'new@example.com', currentPassword: 'wrong' })
     })
     const deletedUser = await Request('PUT', '/change-profile', {
       user: deleted,
-      body: Form(FIELDS)
+      body: Form(BODY)
     })
 
-    expect([existingEmail.status, onlyPassword.status, deletedUser.status]).toEqual([400, 400, 404])
+    expect([existingEmail.status, wrongPassword.status, deletedUser.status]).toEqual([400, 403, 404])
     expect(images.upload).not.toHaveBeenCalled()
   })
 })

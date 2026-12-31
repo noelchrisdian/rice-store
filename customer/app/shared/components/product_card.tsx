@@ -13,7 +13,7 @@ const ProductCard = ({ product }: { product: Product }) => {
 
   return (
     <article className="@container relative flex h-full flex-col rounded-2xl bg-surface p-4 shadow-surface has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent">
-      <ViewTransition default="none" name={`photo-${slug}`} share="product-photo">
+      <ViewTransition default="none" name={`photo-${slug}`} share="moving-photo">
         <img
           alt={name}
           className="mb-3 aspect-square max-h-72 @min-[13rem]:aspect-4/3 w-full rounded-lg object-contain"

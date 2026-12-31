@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CreateUser, PASSWORD } from '../support/data.ts'
 import { Form, Request } from '../support/request.ts'
+import { images } from '../support/cloudinary.ts'
 import { UserModel as Users } from '../../src/api/users/user.model.ts'
 
 const FIELDS = {
@@ -9,6 +10,7 @@ const FIELDS = {
   phoneNumber: '+6281234567890',
   email: 'siti@example.com'
 }
+const BODY = { ...FIELDS, currentPassword: PASSWORD }
 
 describe('PUT /change-profile', () => {
   it.each(['admin', 'customer'])(
@@ -19,7 +21,7 @@ describe('PUT /change-profile', () => {
 
       const { status, body } = await Request('PUT', '/change-profile', {
         user,
-        body: Form(FIELDS, null)
+        body: Form(BODY, null)
       })
 
       const saved = (await Users.findById(user._id).orFail()).toObject()
@@ -35,44 +37,44 @@ describe('PUT /change-profile', () => {
     }
   )
 
-  it('saves a new password as a hash, and only the new password signs in', async () => {
-    const user = await CreateUser()
-    const password = 'new-password'
+  it.each([
+    ['phone number', { phoneNumber: '+6281234567899' }],
+    ['email', { email: 'new@example.com' }]
+  ])('needs the current password for a new %s', async (_name, fields) => {
+    const user = await CreateUser(FIELDS)
+    const Send = (password: object) =>
+      Request('PUT', '/change-profile', {
+        user,
+        body: Form({ ...FIELDS, name: 'Siti', ...fields, ...password })
+      })
 
-    const { status, body } = await Request('PUT', '/change-profile', {
+    const rejected = await Promise.all([Send({}), Send({ currentPassword: 'wrong' })])
+
+    for (const { status, body } of rejected) {
+      expect(status).toBe(403)
+      expect(body.message).toBe('CURRENT PASSWORD INCORRECT')
+    }
+    expect(images.upload).not.toHaveBeenCalled()
+    expect((await Users.findById(user._id).orFail()).toObject()).toEqual(user.toObject())
+
+    expect((await Send({ currentPassword: PASSWORD })).status).toBe(200)
+    expect((await Users.findById(user._id).orFail()).toObject()).toMatchObject({
+      name: 'Siti',
+      ...fields,
+      password: user.password
+    })
+  })
+
+  it('does not need the current password for a new name and photo', async () => {
+    const user = await CreateUser(FIELDS)
+
+    const { status } = await Request('PUT', '/change-profile', {
       user,
-      body: Form({ ...FIELDS, password, confirmPassword: password }, null)
+      body: Form({ ...FIELDS, name: 'Siti' })
     })
 
     expect(status).toBe(200)
-    expect(body.data).not.toHaveProperty('password')
-    expect((await Users.findById(user._id).orFail()).password).toMatch(/^\$2b\$12\$/)
-    const signIns = await Promise.all(
-      [password, PASSWORD].map((value) =>
-        Request('POST', '/sign-in', { body: { phoneNumber: FIELDS.phoneNumber, password: value } })
-      )
-    )
-    expect(signIns.map((reply) => reply.status)).toEqual([200, 401])
-  })
-
-  it.each([
-    ['only a password', { password: 'new-password' }],
-    ['only a password confirmation', { confirmPassword: 'new-password' }],
-    [
-      'two passwords that are not equal',
-      { password: 'new-password', confirmPassword: 'other-password' }
-    ]
-  ])('rejects %s and changes nothing', async (_name, passwords) => {
-    const user = await CreateUser()
-
-    const { status, body } = await Request('PUT', '/change-profile', {
-      user,
-      body: Form({ ...FIELDS, ...passwords } as Record<string, string>, null)
-    })
-
-    expect(status).toBe(400)
-    expect(body.message).toBe('PASSWORD NOT MATCH')
-    expect((await Users.findById(user._id).orFail()).toObject()).toEqual(user.toObject())
+    expect((await Users.findById(user._id).orFail()).name).toBe('Siti')
   })
 
   it.each([
@@ -80,7 +82,7 @@ describe('PUT /change-profile', () => {
     ['a profile address', { address: 'Jalan Mawar 2' }],
     ['an invalid email', { email: 'siti@' }],
     ['an invalid phone number', { phoneNumber: '081234567890' }],
-    ['an empty password', { password: '', confirmPassword: '' }],
+    ['a new password', { password: 'new-password', confirmPassword: 'new-password' }],
     ['a role', { role: 'admin' }],
     ['the ID of a user', { _id: 'a'.repeat(24) }]
   ])('rejects %s and changes nothing', async (_name, fields) => {
@@ -88,7 +90,7 @@ describe('PUT /change-profile', () => {
 
     const { status, body } = await Request('PUT', '/change-profile', {
       user,
-      body: Form({ ...FIELDS, ...fields } as Record<string, string>, null)
+      body: Form({ ...BODY, ...fields } as Record<string, string>, null)
     })
 
     expect(status).toBe(400)
@@ -106,7 +108,7 @@ describe('PUT /change-profile', () => {
 
     const { status, body } = await Request('PUT', '/change-profile', {
       user,
-      body: Form({ ...FIELDS, ...fields }, null)
+      body: Form({ ...BODY, ...fields }, null)
     })
 
     expect(status).toBe(400)
@@ -132,7 +134,7 @@ describe('PUT /change-profile', () => {
 
     const { status, body } = await Request('PUT', '/change-profile', {
       user,
-      body: Form(FIELDS, null)
+      body: Form(BODY, null)
     })
 
     expect(status).toBe(404)

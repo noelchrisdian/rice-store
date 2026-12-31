@@ -203,6 +203,7 @@ Use tabular numbers for prices, quantities and totals. Keep paragraphs shorter t
 - The main action of a page, such as "Tambah" or "Bayar", stays visible above the floating pill.
 - **Approved**: the product page has no floating pill. A bar of 56px with a back arrow, the shop name and the cart stays at the top. "Tambah ke keranjang", 52px high, stays at the bottom without a white bar behind it, and stops above the footer (owner, 2026-12-28).
 - **Approved**: the cart has the same top bar, with "Keranjang" in the center and no cart icon. "Beli" is at the same place as "Tambah ke keranjang", with the total at the right inside it (owner, 2026-12-29). With a short cart, the footer starts below the first screen.
+- **Approved**: the pages below `/akun` also have this top bar, with their own title and without the pill. The main button is at the end of the form, because the keyboard would push a fixed button over the fields (owner, 2026-12-30).
 
 | Width | Side margin | Gap |
 | --- | --- | --- |
@@ -243,7 +244,7 @@ Only parts from the approved sketch are here. Use the HeroUI component first, an
 
 ### Buttons
 
-Calm and clear. Green with white text, 44px high, 12px corners. Hover makes the green darker. Pressing makes it slightly smaller (scale 0.98). While it loads, it keeps its width and shows a spinner. One main button for each area; the others are `outline` or `ghost`. On a photo, the button is white with dark green text.
+Calm and clear. Green with white text, 44px high, 12px corners. Hover makes the green darker. Pressing makes it slightly smaller (scale 0.98). While it loads, it keeps its width and shows a spinner. A "Simpan" that has nothing to save is gray. One main button for each area; the others are `outline` or `ghost`. On a photo, the button is white with dark green text.
 
 ### Product card
 
@@ -251,7 +252,7 @@ Photo, name, then price and "Tambah". The complete card opens the product page, 
 
 ### Breadcrumb
 
-Only from 1024px, on pages below the home page: "Beranda", a chevron, then the current page in semibold. It is 14px and stands above the content (owner, 2026-12-28). It uses the links of React Router, because the links of the HeroUI component load the complete app again.
+Only from 1024px, on pages below the home page: "Beranda", a chevron, then the current page in semibold. A page below "Akun" has "Akun" between them. It is 14px and stands above the content (owner, 2026-12-28). It uses the links of React Router, because the links of the HeroUI component load the complete app again.
 
 ### Order card
 
@@ -265,6 +266,8 @@ One white card with all rice and a line between them (owner, 2026-12-29). Each o
 
 On the account page: a white card with one row of at least 80px for each page (owner, 2026-12-30). Each row has an icon of 22px in Deep Leaf, a title, a line of small text and a gray chevron of 20px, with a line between the rows. With a pointer on it, or when pressed, the row is Soft Leaf, and it stays so until the next page opens. It does not become smaller, because that leaves a gap at the edge of the card (owner, 2026-12-30). An action such as "Keluar" is in its own card, 60px high, without a chevron. The account area is one column of at most 560px, and everything in it starts at the same left edge.
 
+A row can also open a form in the same card, such as "Ubah kata sandi". It is 60px high, with a semibold title and a chevron that points down, or up when the form is open (owner, 2026-12-30).
+
 ### Message
 
 A white bar for 4 seconds, with text of 16px. On phones, it is at the bottom, 92px from the edge, above the navigation pill or the main button (owner, 2026-12-29). From 1024px, it is 104px from the top, so that it does not cover the navigation. A message with a button, such as "Urungkan", stays for 5 seconds. The button is white with a thin edge and green text, at the right of the text (owner, 2026-12-29).
@@ -272,6 +275,12 @@ A white bar for 4 seconds, with text of 16px. On phones, it is at the bottom, 92
 ### Drawer and pop-up
 
 After "Tambah ke keranjang", a drawer comes from the bottom below 1024px, and a pop-up is in the center from 1024px (owner, 2026-12-28). Both have one column: a small title with a green check mark, the added rice, "Beras lainnya" as cards with a thin edge, and two buttons. Only the drawer has the quantity. The title and the buttons stay visible, and the middle part scrolls. Corners are 24px. The home page opens no window.
+
+A pop-up with a question, such as "Sudah benar?", is in the center at all widths, at most 440px wide. It repeats the new value in 22px semibold, and has two buttons of the same width: `outline` to go back, green to continue. On phones, it opens without the keyboard, so that nothing covers the value (2026-12-31).
+
+### Crop window
+
+Full screen on phones, 480px wide on desktop (owner, 2026-12-30). The photo is on Night Leaf with a round frame, 24px from the edge of the area. Below it are a slider and one green button. The slider has a line of 6px, green up to a white circle of 24px with a green edge.
 
 ### Navigation
 
@@ -290,7 +299,7 @@ A floating pill of white glass, in the manner of Apple interfaces (owner, 2026-1
 
 ### Footer
 
-Night Leaf (#17231A) with white text, in three columns: shop name with the full address and "Lihat di peta", then the links, then the logos in one row, without visible names. Screen readers get the name from the `alt` text. On phones it is one column, with space at the bottom for the floating pill. The product page and the cart have no pill there, so the space is 32px. On a short page, the footer is at the bottom of the screen.
+Night Leaf (#17231A) with white text, in three columns: shop name with the full address and "Lihat di peta", then the links, then the logos in one row, without visible names. Screen readers get the name from the `alt` text. On phones it is one column, with space at the bottom for the floating pill. The product page, the cart and the profile page have no pill there, so the space is 32px. On a short page, the footer is at the bottom of the screen.
 
 ### Inputs
 
@@ -305,7 +314,7 @@ White, 48px high, with the border "Field Edge" and 12px corners. The text is 16p
 - "Pilih beras" and "Produk" scroll smoothly to the products. A new page starts at the top without this movement.
 - The form card fades in and grows from scale 0.98 in 250ms when the page opens. It plays again between the sign-in and sign-up pages, because their cards have a different size. Error messages fade in for 200ms. The icon of the eye button grows into place in 150ms.
 - Movement uses the curve `--ease-out-quint` of HeroUI. Animate only opacity, colors and scale. Drawers also slide, because they follow the finger, and the photo moves from a product card to the product page. After removing a rice from the cart, the rows below it slide up in 200ms (owner, 2026-12-29). After "Urungkan", the rice fades in and grows from scale 0.98 in 250ms, like the form card (owner, 2026-12-30).
-- **From a card to its page:** the photo of the pressed card moves and grows into the photo of the product page in 300ms, with the curve of the drawer. It uses `<ViewTransition>` of React. Going back has no movement.
+- **From a card to its page:** the photo of the pressed card moves and grows into the photo of the product page in 300ms, with the curve of the drawer. It uses `<ViewTransition>` of React. Going back has no movement. The profile picture moves in the same way from `/akun` to the profile page (owner, 2026-12-30).
 - Everything that the buyer can press becomes slightly smaller: 0.97, large cards 0.98, single icons 0.9. Phones show no other reaction to a touch, except the rows of the account page, which only change their color. This includes the photo and the name in the cart, and plus and minus.
 - While a page loads after a press in the navigation, the pressed item has the light green background.
 - The pop-up and the photo viewer open in the same way: they fade in and grow from scale 0.98 in 200ms.

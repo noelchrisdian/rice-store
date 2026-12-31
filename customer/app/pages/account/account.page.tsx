@@ -1,6 +1,7 @@
 import { Avatar, Button, Spinner, toast } from '@heroui/react'
 import { ChevronRight, LogOut, MapPin, UserRound, UserRoundPen } from 'lucide-react'
 import { Form, NavLink, replace, useNavigation } from 'react-router'
+import { useEffect, useState, ViewTransition } from 'react'
 
 import type { Route } from './+types/account.page'
 import { ApiError } from '~/shared/utils/api.utils'
@@ -32,18 +33,23 @@ const clientAction = async () => {
 
 const AccountPage = ({ loaderData: user }: Route.ComponentProps) => {
   const signingOut = useNavigation().formMethod === 'POST'
+  const [pictureName, setPictureName] = useState('auto')
+
+  useEffect(() => setPictureName('photo-account'), [])
 
   return (
     <div className="mx-auto min-h-[calc(100svh-3.5rem)] max-w-152 lg:min-h-0 lg:pt-28">
       <Breadcrumb page="Akun" />
       <div className="px-4 pt-4 sm:px-6 lg:pt-2">
         <div className="flex items-center gap-4 lg:gap-6">
-          <Avatar className="size-18 rounded-full lg:size-22">
-            <Avatar.Image alt="" className="object-cover" src={user?.avatar?.imageURL} />
-            <Avatar.Fallback className="text-accent-hover">
-              <UserRound aria-hidden className="size-8 lg:size-10" />
-            </Avatar.Fallback>
-          </Avatar>
+          <ViewTransition default="none" name={pictureName} share="moving-photo">
+            <Avatar className="size-18 rounded-full lg:size-22">
+              <Avatar.Image alt="" className="object-cover" src={user?.avatar?.imageURL} />
+              <Avatar.Fallback className="text-accent-hover">
+                <UserRound aria-hidden className="size-8 lg:size-10" />
+              </Avatar.Fallback>
+            </Avatar>
+          </ViewTransition>
           <div className="min-w-0">
             <h1 className="line-clamp-2 text-[22px] leading-tight font-semibold wrap-anywhere lg:text-[32px]">
               {user?.name ?? 'Akun'}

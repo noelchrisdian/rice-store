@@ -17,9 +17,16 @@ const UserSchema = z
   })
   .strict()
 
-const UpdateUserSchema = UserSchema.extend({
-  password: passwordSchema.optional(),
-  confirmPassword: passwordSchema.optional()
+const UpdatePasswordSchema = z
+  .object({
+    currentPassword: z.string(),
+    password: passwordSchema,
+    confirmPassword: passwordSchema
+  })
+  .strict()
+
+const UpdateUserSchema = UserSchema.omit({ password: true, confirmPassword: true }).extend({
+  currentPassword: z.string().optional()
 })
 
 const SignInSchema = z
@@ -29,4 +36,4 @@ const SignInSchema = z
   })
   .strict()
 
-export { SignInSchema, UpdateUserSchema, UserSchema }
+export { SignInSchema, UpdatePasswordSchema, UpdateUserSchema, UserSchema }

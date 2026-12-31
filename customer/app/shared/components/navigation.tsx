@@ -12,7 +12,10 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
   const { hash, pathname } = useLocation()
   const navigate = useNavigate()
   const productPage = useMatch('/produk/:slug')
-  const cartPage = useMatch('/keranjang')
+  const titledPage = [
+    useMatch('/keranjang') && { title: 'Keranjang', back: '/' },
+    useMatch('/akun/profil') && { title: 'Ubah profil', back: '/akun' }
+  ].find((page) => page !== null)
   const account = signedIn
     ? {
         to: '/akun',
@@ -54,7 +57,7 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
 
   return (
     <>
-      {productPage || cartPage ? (
+      {productPage || titledPage ? (
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-background px-1.5 text-accent-hover sm:px-3.5 lg:hidden">
           <button
             aria-label="Kembali"
@@ -62,14 +65,16 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
             onClick={() =>
               window.history.state?.idx > 0
                 ? navigate(-1)
-                : navigate(cartPage ? '/' : '/#produk')
+                : navigate(titledPage?.back ?? '/#produk')
             }
             type="button"
           >
             <ArrowLeft aria-hidden />
           </button>
-          {cartPage ? (
-            <h1 className="mx-auto pr-11 text-xl font-semibold text-foreground">Keranjang</h1>
+          {titledPage ? (
+            <h1 className="mx-auto pr-11 text-xl font-semibold text-foreground">
+              {titledPage.title}
+            </h1>
           ) : (
             <>
               <Link className="font-heading text-xl font-semibold text-accent" to="/">
@@ -125,7 +130,7 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
 
       <nav
         aria-label="Navigasi utama"
-        className={`glass fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 h-16 items-center justify-between px-2 sm:mx-auto sm:max-w-md lg:hidden ${productPage || cartPage ? 'hidden' : 'flex'}`}
+        className={`glass fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 h-16 items-center justify-between px-2 sm:mx-auto sm:max-w-md lg:hidden ${productPage || titledPage ? 'hidden' : 'flex'}`}
       >
         {[{ to: '/', label: 'Beranda', icon: <House aria-hidden /> }, cart, orders, account].map(
           ({ to, label, icon }) => (

@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
-import { Alert, Button, Spinner } from '@heroui/react'
 import { Form, Link, useLocation, useNavigation, useSubmit } from 'react-router'
 import { useEffect, useRef } from 'react'
+
+import { FormAlert } from './form_alert'
+import { SubmitButton } from './submit_button'
 
 type AuthFormProps = {
   title: string
@@ -47,28 +49,9 @@ const AuthForm = ({
         }}
         ref={form}
       >
-        {message && (
-          <Alert
-            className={`col-span-full transition-[opacity,visibility] duration-150 ${pending ? 'invisible opacity-0' : ''}`}
-            role="alert"
-            status="danger"
-          >
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Title>{message}</Alert.Title>
-            </Alert.Content>
-          </Alert>
-        )}
+        <FormAlert message={message} pending={pending} />
         {children}
-        <Button
-          className="col-span-full mt-1 h-12 lg:mt-2"
-          fullWidth
-          isPending={pending}
-          type="submit"
-        >
-          <span className={pending ? 'invisible' : undefined}>{submitLabel}</span>
-          {pending && <Spinner className="absolute" color="current" size="sm" />}
-        </Button>
+        <SubmitButton className="col-span-full mt-1 lg:mt-2" isPending={pending} label={submitLabel} />
       </Form>
       <p className="mt-1.5 text-center lg:mt-3.5">
         {otherPage.question}{' '}

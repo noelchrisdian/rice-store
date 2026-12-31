@@ -368,7 +368,7 @@ Full audit of `server/`. The owner chose what to fix on 2026-12-19. File positio
 | S-13 | Medium | `user.schema.ts:10` | One email can have two accounts with different letter case. | Fixed: emails are saved in lower case |
 | S-14 | Medium | `auth.helper.ts:91` and 5 others | A failed image cleanup hides the real error. | Fixed: each delete call logs its own failure |
 | S-15 | Potential | `user.schema.ts:8` | A name or address above 255 characters is above the Midtrans limit. | Fixed: maximum 255 |
-| S-16 | Medium | `auth.helper.ts:127` | A password change does not ask for the current password, and old sessions stay valid up to 6 hours. | Moved to the next development plan (owner) |
+| S-16 | Medium | `auth.helper.ts:127` | A password change does not ask for the current password, and old sessions stay valid up to 6 hours. | Current password: fixed on 2026-12-30. Old sessions: next development plan (owner) |
 | S-17 | Medium | `package.json:7` | The repository has no tests. | Fixed for the server on 2026-12-20, see "Server tests". The client has no tests |
 | S-18 | Low | `review.model.ts` | No index for reviews by product. | Fixed |
 | S-19 | Low | `admin.utils.ts`, `order.utils.ts` | The order filter and the rating calculation exist twice. | Fixed |

@@ -3,8 +3,13 @@ import type { NextFunction, Request, Response } from 'express'
 import type { UserRequest } from '../../../shared/types/user.type.ts'
 import { NODE_ENV } from '../../../core/config.ts'
 import { SendSuccess } from '../../../shared/utils/response.utils.ts'
-import { SignInHelper, SignUpHelper, UpdateUserHelper } from './auth.helper.ts'
-import { SignInSchema, UpdateUserSchema, UserSchema } from '../user.schema.ts'
+import {
+  SignInHelper,
+  SignUpHelper,
+  UpdatePasswordHelper,
+  UpdateUserHelper
+} from './auth.helper.ts'
+import { SignInSchema, UpdatePasswordSchema, UpdateUserSchema, UserSchema } from '../user.schema.ts'
 import { ValidationInput } from '../../../shared/utils/input_validation.utils.ts'
 
 const SignIn = async (req: Request, res: Response, next: NextFunction) => {
@@ -55,6 +60,16 @@ const SignUp = async (req: Request, res: Response, next: NextFunction) => {
   }
 }
 
+const UpdatePassword = async (req: UserRequest, res: Response, next: NextFunction) => {
+  try {
+    const data = await ValidationInput(UpdatePasswordSchema, req.body)
+    await UpdatePasswordHelper(data, req.user!)
+    SendSuccess(res, {}, 'Password has been updated')
+  } catch (error) {
+    next(error)
+  }
+}
+
 const UpdateUser = async (req: UserRequest, res: Response, next: NextFunction) => {
   try {
     const data = await ValidationInput(UpdateUserSchema, req.body)
@@ -65,4 +80,4 @@ const UpdateUser = async (req: UserRequest, res: Response, next: NextFunction) =
   }
 }
 
-export { SignIn, SignOut, SignUp, UpdateUser }
+export { SignIn, SignOut, SignUp, UpdatePassword, UpdateUser }

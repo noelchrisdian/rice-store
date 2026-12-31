@@ -3,7 +3,7 @@ import { Modal } from '@heroui/react'
 import { Swiper, SwiperSlide } from 'swiper/react'
 
 import type { Product } from '~/api/product/product.type'
-import { useBackToClose } from './close_watcher.utils'
+import { useBackToClose } from '~/shared/utils/close_watcher.utils'
 import 'swiper/css'
 import 'swiper/css/pagination'
 import 'swiper/css/zoom'

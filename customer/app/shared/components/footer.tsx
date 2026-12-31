@@ -2,7 +2,11 @@ import { MapPin } from 'lucide-react'
 import { Link, useMatch } from 'react-router'
 
 const Footer = () => {
-  const actionPage = [useMatch('/produk/:slug'), useMatch('/keranjang')].some(Boolean)
+  const actionPage = [
+    useMatch('/produk/:slug'),
+    useMatch('/keranjang'),
+    useMatch('/akun/profil')
+  ].some(Boolean)
 
   return (
     <footer
