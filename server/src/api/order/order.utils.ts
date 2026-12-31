@@ -16,11 +16,11 @@ import type {
 } from './order.type.ts'
 import type { UserAuthentication } from '../../shared/types/user.type.ts'
 import { CartModel as Carts } from '../cart/cart.model.ts'
+import { CLIENT_ORIGIN, MIDTRANS_CONFIG } from '../../core/config.ts'
 import { InventoryModel as Inventories } from '../inventory/inventory.model.ts'
 import { ErrorResponse } from '../../shared/error/error_response.ts'
 import { GetIO } from '../../shared/service/socket_io.service.ts'
 import { LogError } from '../../shared/service/error_log.service.ts'
-import { MIDTRANS_CONFIG } from '../../core/config.ts'
 import { OrderModel as Orders } from './order.model.ts'
 
 dayjs.extend(utc)
@@ -46,6 +46,7 @@ const OrderFilterOptions = (range?: string, status?: string): Record<string, unk
     switch (status) {
       case 'pending':
         filter['payment.status'] = 'pending'
+        filter['payment.method'] = { $ne: 'cod' }
         break
       case 'failed':
         filter['payment.status'] = { $in: ['deny', 'cancel', 'failure', 'expire'] }
@@ -53,7 +54,7 @@ const OrderFilterOptions = (range?: string, status?: string): Record<string, unk
       case 'processing':
       case 'shipped':
       case 'delivered':
-        filter['payment.status'] = { $in: ['settlement', 'capture'] }
+        filter['payment.status'] = { $in: ['settlement', 'capture', 'pending'] }
         filter['shipping.status'] = status
         break
     }
@@ -97,7 +98,7 @@ const GetCheckoutCart = async (
   const cart = await Carts.findOne({ user: user.id })
     .populate<{ products: OrderPopulatedItem[] }>({
       path: 'products.product',
-      select: 'name price weightPerUnit'
+      select: 'name price slug weightPerUnit'
     })
     .session(session)
   if (!cart || cart.products.length === 0) throw new ErrorResponse(400, 'Keranjang Anda kosong')
@@ -185,13 +186,23 @@ const CreateMidtransSnap = async (
   }) as MidtransSnap
   snap.httpClient.http_client.defaults.timeout = 10_000
 
-  const clientURL = `${MIDTRANS_CONFIG.CLIENT_URL}/orders/confirmation?order_id=${order._id}`
+  const clientURL = `${CLIENT_ORIGIN}/pesanan/konfirmasi?order_id=${order._id}`
   const startTime = dayjs().utcOffset(7).format('YYYY-MM-DD HH:mm:ss ZZ')
   const duration = Math.max(1, Math.ceil(dayjs(order.expiryTime).diff(dayjs(), 'minute', true)))
+  const codes = {
+    qris: 'other_qris',
+    gopay: 'gopay',
+    shopeepay: 'shopeepay',
+    bca: 'bca_va',
+    bri: 'bri_va',
+    bni: 'bni_va',
+    mandiri: 'echannel'
+  }
   const parameter = {
+    enabled_payments: [codes[order.paymentMethod]],
     transaction_details: {
       order_id: String(order._id),
-      gross_amount: order.totalPrice
+      gross_amount: order.totalPrice + order.fee
     },
     customer_details: {
       first_name: user.name,
@@ -210,14 +221,17 @@ const CreateMidtransSnap = async (
         address: order.address.fullAddress
       }
     },
-    item_details: order.items.map((item) => ({
-      id: item.product,
-      name: item.name.slice(0, 50),
-      quantity: item.quantity,
-      price: item.price,
-      merchant_name: 'Toko Beras AD',
-      url: `${MIDTRANS_CONFIG.CLIENT_URL}/products/${item.product}`
-    })),
+    item_details: [
+      ...order.items.map(({ product, quantity }) => ({
+        id: product._id,
+        name: product.name.slice(0, 50),
+        quantity,
+        price: product.price,
+        merchant_name: 'Toko Beras AD',
+        url: `${CLIENT_ORIGIN}/produk/${product.slug}`
+      })),
+      { id: 'shipping', name: 'Ongkos kirim', quantity: 1, price: order.fee }
+    ],
     expiry: { start_time: startTime, unit: 'minutes', duration },
     page_expiry: { unit: 'minutes', duration },
     callbacks: {
@@ -334,6 +348,8 @@ const ApplyMidtransStatus = async (status: MidtransStatus): Promise<void> => {
           event = 'PAID'
         } else if (['cancel', 'expire'].includes(transaction_status)) {
           if (order.reservedStocks.length > 0) await RestoreReservedStocks(order, session)
+          if (transaction_status === 'cancel' && dayjs().isBefore(order.payment.expiryTime))
+            await RestoreCart(order, session)
           order.payment.status = transaction_status
           order.payment.midtransTransactionID = transaction_id
           order.shipping.status = 'cancelled'
@@ -400,38 +416,40 @@ const RestoreReservedStocks = async (order: Order, session: ClientSession): Prom
   order.reservedStocks.splice(0, order.reservedStocks.length)
 }
 
+const RestoreCart = async (order: Order, session: ClientSession): Promise<void> => {
+  for (const item of order.products) {
+    const { matchedCount } = await Carts.updateOne(
+      { user: order.user, 'products.product': item.product },
+      { $inc: { 'products.$.quantity': item.quantity } },
+      { session }
+    )
+    if (matchedCount === 0) {
+      await Carts.updateOne(
+        { user: order.user },
+        { $push: { products: { product: item.product, quantity: item.quantity } } },
+        { session, upsert: true }
+      )
+    }
+  }
+}
+
 const CancelOrderLocally = async (
   orderId: string,
-  paymentStatus: 'cancel' | 'expire',
-  restoreCart = false
+  paymentStatus: 'cancel' | 'expire'
 ): Promise<OrderDocument | null> => {
   const session = await mongoose.startSession()
   try {
     return await session.withTransaction(async () => {
       const order = await Orders.findById(orderId).session(session)
       if (!order?.payment || !order.shipping || order.payment.status !== 'pending') return null
+      if (order.shipping.status === 'shipped') return null
 
       await RestoreReservedStocks(order, session)
       order.payment.status = paymentStatus
       order.shipping.status = 'cancelled'
       await order.save({ session })
 
-      if (restoreCart) {
-        for (const item of order.products) {
-          const { matchedCount } = await Carts.updateOne(
-            { user: order.user, 'products.product': item.product },
-            { $inc: { 'products.$.quantity': item.quantity } },
-            { session }
-          )
-          if (matchedCount === 0) {
-            await Carts.updateOne(
-              { user: order.user },
-              { $push: { products: { product: item.product, quantity: item.quantity } } },
-              { session, upsert: true }
-            )
-          }
-        }
-      }
+      if (paymentStatus === 'cancel') await RestoreCart(order, session)
 
       return order
     })

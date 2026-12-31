@@ -21,7 +21,7 @@ const SELF_DELIVERY = {
 }
 
 describe('PATCH /admin/orders/:id/edit-shipping', () => {
-  it('changes only the shipping details', async () => {
+  it('changes only the shipping details, and not the fee', async () => {
     const user = await CreateUser({ role: 'admin' })
     const { order } = await CreateReservedOrder(SHIPPED)
     const path = `/admin/orders/${order._id}/edit-shipping`
@@ -37,6 +37,7 @@ describe('PATCH /admin/orders/:id/edit-shipping', () => {
         address: order.toObject().shipping!.address,
         ...SHIPPED.shipping,
         ...CHANGES,
+        fee: 15_000,
         shippedAt: new Date(CHANGES.shippedAt)
       }
     })
@@ -49,13 +50,14 @@ describe('PATCH /admin/orders/:id/edit-shipping', () => {
 
     expect((await Request('PATCH', path, { user, body: SELF_DELIVERY })).status).toBe(200)
     const { shipping } = (await Orders.findById(order._id).lean())!
-    expect(shipping).toMatchObject({ deliveryMethod: 'self-delivery', fee: 20_000 })
+    expect(shipping).toMatchObject({ deliveryMethod: 'self-delivery', fee: 15_000 })
     expect(shipping).not.toHaveProperty('courier')
     expect(shipping).not.toHaveProperty('trackingNumber')
 
     expect((await Request('PATCH', path, { user, body: CHANGES })).status).toBe(200)
     expect((await Orders.findById(order._id).lean())!.shipping).toMatchObject({
       ...CHANGES,
+      fee: 15_000,
       shippedAt: new Date(CHANGES.shippedAt)
     })
   })

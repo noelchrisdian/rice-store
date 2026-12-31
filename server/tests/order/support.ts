@@ -1,3 +1,4 @@
+import { CartModel as Carts } from '../../src/api/cart/cart.model.ts'
 import {
   CreateAddress,
   CreateInventory,
@@ -37,9 +38,25 @@ const CreateReservedOrder = async (fields: Record<string, any> = {}) => {
   return { user, product, inventory, order }
 }
 
-const Checkout = async (user: Awaited<ReturnType<typeof CreateUser>>) => {
+const Checkout = async (
+  user: Awaited<ReturnType<typeof CreateUser>>,
+  fields: Record<string, unknown> = {}
+) => {
   const address = await CreateAddress(user)
-  return await Request('POST', '/customers/orders', { user, body: { address: String(address._id) } })
+  const cart = await Carts.findOne({ user: user._id })
+    .populate<{ products: { product: { price: number } | null; quantity: number }[] }>(
+      'products.product',
+      'price'
+    )
+    .lean()
+  const total = (cart?.products ?? []).reduce(
+    (sum, { product, quantity }) => sum + (product?.price ?? 0) * quantity,
+    5_000
+  )
+  return await Request('POST', '/customers/orders', {
+    user,
+    body: { address: String(address._id), paymentMethod: 'qris', total, ...fields }
+  })
 }
 
 const Notify = async (

@@ -93,7 +93,7 @@ const FindOrder = async (req: UserRequest, res: Response, next: NextFunction) =>
 
 ## Security
 
-- **Accepted** (S-02): the browser address of the client is `CLIENT_ORIGIN` in `core/config.ts`. CORS, the socket and `VerifyOrigin` use it. `VerifyOrigin` rejects writes from other websites. Mount new routers after it in `app.ts`.
+- **Accepted** (S-02): the browser address of the client is `CLIENT_ORIGIN` in `core/config.ts`, from the setting `CLIENT_URL`. It must be the exact address without a slash at the end, otherwise nobody can sign in or order. CORS, the socket, `VerifyOrigin` and the Midtrans links use it. `VerifyOrigin` rejects writes from other websites. Mount new routers after it in `app.ts`.
 - **Accepted** (S-10): the webhook checks `signature_key` before it calls Midtrans. It is mounted before `VerifyOrigin`.
 
 - **Accepted** (S-16): a new password, phone number or email needs the current password. A wrong or missing one gives `403 'CURRENT PASSWORD INCORRECT'`. It is not a 401, because the clients read 401 as "signed out". `PasswordLimiter` counts only these 403 replies, for each account, so do not use another 403 behind it.
@@ -195,14 +195,16 @@ try {
 - **Accepted** (S-08): days follow WIB. For the start of a day or month use `dayjs.utc().add(7, 'hour').startOf('day').subtract(7, 'hour')`, with `dayjs.extend(utc)` in the file. `utcOffset(7).startOf(…)` can be one hour wrong on a server with daylight saving time (S-26). The ranges `7d`, `30d` and `90d` include today (S-22). Income counts on `payment.paidAt`; order lists filter on `createdAt`.
 - **Accepted** (S-05): each Midtrans call needs a 10-second timeout. The package sets none.
 - The Midtrans sandbox (`isProduction: false`) is intentional. Do not change it without a request.
-- **Rule** (ADR-008): `shipping.fee` is paid in cash. Do not add it to `totalPrice` or the Midtrans amount.
+- **Rule** (ADR-017): `shipping.fee` comes only from `CalculateShippingFee`. The Midtrans amount contains it, `totalPrice` does not. The amount that the customer pays is `totalPrice + shipping.fee`.
+- **Rule** (ADR-017): a COD order has the payment status `pending` while it is processed and shipped. So `pending` alone does not mean "waiting for an online payment"; check `payment.method` too. Orders from before 2026-12-31 have the method `midtrans`.
+- **Rule** (ADR-017): `CancelOrderLocally` with `cancel` puts the products back into the cart, with `expire` it does not.
 - **Rule** (ADR-016): an order with `shipping.deliveryMethod` `courier` has a courier and a tracking number. An order with `self-delivery` has neither.
 - Read the payment state from `client.transaction.notification(data)`, which asks Midtrans for it. Do not trust the webhook body.
 - **Accepted** (ADR-004): a job expires unpaid orders after `payment.expiryTime` and restores their stock, cancellation also cancels the Snap session, and a payment on a cancelled order is flagged for an admin in `payment.latePaymentAt`. Use `CloseMidtransPayment`, `ApplyMidtransStatus` and `CancelOrderLocally` in `order.utils.ts`; do not change a payment status in another way.
 - **Accepted** (ADR-009): a `deny` does not close an unpaid order. A `deny` of the successful transaction is a reversal: it sets `payment.reversedAt`, and restores the stock only if the order is not shipped. Add to `payment.history`; do not change or remove its entries.
 - **Accepted** (P-06): prices are whole numbers. Midtrans rejects decimals.
 - Do not start the server with the `DB_URL` in `.env` for a test. It is a hosted database, and the expiry job changes orders at start-up. Set a local `DB_URL` in the command.
-- `payment.midtransTransactionID` holds the Snap token while the order is pending, and the Midtrans transaction ID after a final webhook. The client uses it as the Snap token to resume payment.
+- `payment.midtransTransactionID` holds the Snap token while the order is pending, and the Midtrans transaction ID after a final webhook. `payment.url` is the link to the payment page, which the client opens to pay later.
 
 ## Tests and checks
 

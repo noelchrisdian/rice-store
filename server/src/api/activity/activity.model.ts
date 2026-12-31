@@ -13,7 +13,16 @@ const ActivitySchemaModel = new Schema(
     },
     action: {
       type: String,
-      enum: ['created', 'updated', 'deleted', 'shipped', 'delivered', 'hidden', 'restored'],
+      enum: [
+        'created',
+        'updated',
+        'deleted',
+        'shipped',
+        'delivered',
+        'cancelled',
+        'hidden',
+        'restored'
+      ],
       required: true
     },
     item: {

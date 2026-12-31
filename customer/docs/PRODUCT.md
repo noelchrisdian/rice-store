@@ -36,7 +36,7 @@ Do not write that the price is lower than nearby. Show the price per kg, so that
 
 - Use at home, often on a phone, during the day.
 - Payment is online through Midtrans Snap. An unpaid order expires after 24 hours.
-- The buyer pays the shipping fee in cash at delivery. It is not part of the order total.
+- The shipping fee depends on the distance: Rp2.000 per km, at least Rp5.000. The buyer pays it together with the rice, online or in cash at delivery (COD).
 - An address needs a position on a map, at most 10 km from the store.
 
 ## Capabilities and Constraints

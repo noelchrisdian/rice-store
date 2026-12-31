@@ -30,7 +30,7 @@ import {
 } from '../../../shared/service/image.service.ts'
 import { ErrorResponse } from '../../../shared/error/error_response.ts'
 import { escape } from '../../../shared/utils/escape_characters.utils.ts'
-import { OrderFilterOptions } from '../../order/order.utils.ts'
+import { OrderFilterOptions, RestoreReservedStocks } from '../../order/order.utils.ts'
 import { OrderModel as Orders } from '../../order/order.model.ts'
 import { ProductModel as Products } from '../../product/product.model.ts'
 import { ReviewAnalytics } from './admin.utils.ts'
@@ -202,7 +202,6 @@ const UpdateShipping = async (
             'status',
             'deliveryMethod',
             'courier',
-            'fee',
             'trackingNumber',
             'shippedAt',
             'deliveredAt'
@@ -231,6 +230,8 @@ const UpdateOrderShippedHelper = async (
   if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
   if (order.shipping?.status !== 'processing')
     throw new ErrorResponse(400, 'ONLY ORDERS WITH STATUS PROCESSING CAN BE MARKED AS SHIPPED')
+  if (order.payment?.method === 'cod' && data.deliveryMethod === 'courier')
+    throw new ErrorResponse(400, 'COD ORDERS NEED SELF DELIVERY')
 
   const images = await UploadImages([file], 'deliveries')
   try {
@@ -241,7 +242,6 @@ const UpdateOrderShippedHelper = async (
         'shipping.status': 'shipped',
         'shipping.deliveryMethod': data.deliveryMethod,
         'shipping.courier': data.courier,
-        'shipping.fee': data.fee,
         'shipping.trackingNumber': data.trackingNumber,
         'shipping.shippedAt': data.shippedAt,
         'shipping.proofImage': images[0]
@@ -267,6 +267,8 @@ const UpdateOrderShippedInfoHelper = async (
   if (order.shipping?.status !== 'shipped') {
     throw new ErrorResponse(400, 'SHIPPING INFO CAN ONLY BE EDITED FOR SHIPPED ORDERS')
   }
+  if (order.payment?.method === 'cod' && data.deliveryMethod === 'courier')
+    throw new ErrorResponse(400, 'COD ORDERS NEED SELF DELIVERY')
 
   return await UpdateShipping(
     id,
@@ -274,7 +276,6 @@ const UpdateOrderShippedInfoHelper = async (
     {
       'shipping.deliveryMethod': data.deliveryMethod,
       'shipping.courier': data.courier,
-      'shipping.fee': data.fee,
       'shipping.trackingNumber': data.trackingNumber,
       'shipping.shippedAt': data.shippedAt,
       ...(data.deliveryMethod === 'self-delivery' && {
@@ -317,7 +318,11 @@ const UpdateOrderDeliveredHelper = async (
       {
         'shipping.status': 'delivered',
         'shipping.deliveredAt': data.deliveredAt,
-        'shipping.proofImage': images[0]
+        'shipping.proofImage': images[0],
+        ...(order.payment?.method === 'cod' && {
+          'payment.status': 'settlement',
+          'payment.paidAt': new Date()
+        })
       },
       'delivered',
       'ONLY ORDERS WITH STATUS SHIPPED CAN BE MARKED AS DELIVERED',
@@ -332,6 +337,40 @@ const UpdateOrderDeliveredHelper = async (
   if (oldImageID) await DeleteImages([oldImageID])
 
   return updated
+}
+
+const CancelOrderHelper = async (id: string, user: UserAuthentication): Promise<OrderDocument> => {
+  const session = await mongoose.startSession()
+
+  try {
+    return await session.withTransaction(async () => {
+      const order = await Orders.findById(id).session(session)
+      if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
+      if (!order.shipping || order.payment?.method !== 'cod' || order.payment.status !== 'pending')
+        throw new ErrorResponse(400, 'ONLY UNFINISHED COD ORDERS CAN BE CANCELLED')
+
+      const from = order.shipping.status
+      await RestoreReservedStocks(order, session)
+      order.payment.status = 'cancel'
+      order.shipping.status = 'cancelled'
+      await order.save({ session })
+
+      await LogActivity(
+        {
+          type: 'order',
+          action: 'cancelled',
+          item: { id: order._id },
+          changes: [{ field: 'status', from, to: 'cancelled' }]
+        },
+        user,
+        session
+      )
+
+      return order
+    })
+  } finally {
+    await session.endSession()
+  }
 }
 
 const UpdateReviewStatusHelper = async (
@@ -371,6 +410,7 @@ const UpdateReviewStatusHelper = async (
 }
 
 export {
+  CancelOrderHelper,
   FindOrderHelper,
   GetOrdersHelper,
   GetReviewsHelper,

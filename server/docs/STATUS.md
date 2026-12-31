@@ -2,7 +2,7 @@
 
 Project progress only. Decisions, findings and open questions are in [ADR.md](ADR.md).
 
-Last update: 2026-12-27. Branch: `client-customer-rebuild`.
+Last update: 2026-12-31. Branch: `client-customer-rebuild`.
 
 ## Progress
 
@@ -65,8 +65,11 @@ Last update: 2026-12-27. Branch: `client-customer-rebuild`.
 | Error log | ADR-014, [spec](specs/logging_feature.md) phase 1 | Done on 2026-12-24 |
 | Activity log of admins | ADR-015, spec phase 2 | Done on 2026-12-24 |
 | Delivery method (self delivery or courier), and the image cleanup for delivery proof | ADR-016, ADR-013 | Done on 2026-12-24 |
+| Shipping fee by distance, payment methods, COD, cancelling into the cart, and `CLIENT_URL` as the only client address | ADR-017, [spec](../../customer/docs/specs/checkout_page.md) | Server done on 2026-12-31. The checkout page and the result page are next |
+| Button in the admin app to cancel a COD order | ADR-017 | Planned with the new admin app. The server has `POST /admin/orders/:id/cancel-order` |
 | Package sizes: one product with several sizes and one shared stock | Owner, 2026-12-27, [spec](specs/package_size_feature.md) | Planned. Start only after all pages of the customer app are rebuilt |
 | Reviews of a product in pages, with filters by stars and photos, for a page with all reviews in the customer app | Owner, 2026-12-28, [product page](../../customer/docs/specs/product_page.md#later-page-with-all-reviews) | Planned. Start only after all pages of the customer app are rebuilt |
+| Holidays: a list of closed days (national holidays and "cuti bersama"), so that the estimated delivery dates skip them | Owner, 2026-12-31 | Planned. Start only after the customer app and the admin app are rebuilt. Until then, the dates skip only the weekly closing day. For 2027, take the dates from the official SKB, because news sites give different dates |
 | Rebuild the client with a new architecture | Owner, 2026-12-23 | Planned. Do not deploy the server before it: checkout, sign-up and profile edit of the current client get a 400 |
 
 "Done" means that the code is in the working tree and passed the tests below.
@@ -90,7 +93,9 @@ Test users with a plain-text password cannot sign in. Create them again.
 
 ## Waiting for the owner
 
-- S-06: a custom domain, for example `store.com` and `api.store.com`. Then change `CLIENT_ORIGIN`, `CLIENT_URL` and `VITE_API_URL`.
+- S-06: a custom domain, for example `store.com` and `api.store.com`. Then change `CLIENT_URL` and `VITE_API_URL`.
+- `CLIENT_URL` on staging and on production: the exact address of the client, without a slash at the end. Since ADR-017 it is also the only address that may send changes.
+- Midtrans: check that QRIS, GoPay, ShopeePay, BCA, BRI, BNI and Mandiri are active, and that each one opens directly.
 - Tests for the client: planned for later (owner, 2026-12-20).
 
 ## Migration to TypeScript
@@ -158,6 +163,11 @@ Not covered: database connection errors, the welcome reply of `GET /`, and some 
 - Delivery method and proof image cleanup: `pnpm typecheck` passes, and `pnpm test` passes with 975 tests. A test fails when one of these is broken: each half of the validation rule, the removal of the old courier and number, the cleanup entry, and its place in the transaction.
 - `convert_products.ts` ran only against an in-memory database: conversion, a second run, equal slugs and an empty slug.
 - Not checked: the real Cloudinary service.
+
+### Tests on 2026-12-31
+
+- Shipping fee, payment methods and COD: `pnpm typecheck` passes, and `pnpm test` passes with 1037 tests. A test fails when one of these is broken: the comparison of the total, the limit of one COD order, the fee in the Midtrans amount, the cart after a cancellation that Midtrans reports first, the empty cart after the expiry, the refusal of a shipped COD order, the payment at the delivery, the admin cancellation only for COD, the unpaid list without COD.
+- Not checked: the seven payment methods in the real Midtrans sandbox.
 
 ### Not verified
 

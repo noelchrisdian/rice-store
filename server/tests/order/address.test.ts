@@ -17,6 +17,7 @@ import { OrderModel as Orders } from '../../src/api/order/order.model.ts'
 import { Request } from '../support/request.ts'
 import { UserModel as Users } from '../../src/api/users/user.model.ts'
 
+const BODY = { paymentMethod: 'qris', total: 55_000 }
 const UNKNOWN_ID = 'a'.repeat(24)
 const STORE = { latitude: -7.505165, longitude: 110.207374 }
 const OUT_OF_RANGE = 'Alamat pengiriman berada di luar jangkauan pengiriman'
@@ -42,10 +43,14 @@ const ExpectNothingChanged = async (inventory: { _id: unknown }) => {
 describe('checkout with a bad request body', () => {
   it.each<[string, (id: string) => unknown]>([
     ['no body', () => undefined],
-    ['no address', () => ({})],
-    ['a malformed ID', () => ({ address: 'abc' })],
-    ['a number as ID', () => ({ address: 123 })],
-    ['an unknown field', (id) => ({ address: id, note: 'x' })]
+    ['no address', () => BODY],
+    ['a malformed ID', () => ({ ...BODY, address: 'abc' })],
+    ['a number as ID', () => ({ ...BODY, address: 123 })],
+    ['no payment method', (id) => ({ ...BODY, address: id, paymentMethod: undefined })],
+    ['an unknown payment method', (id) => ({ ...BODY, address: id, paymentMethod: 'midtrans' })],
+    ['no total', (id) => ({ ...BODY, address: id, total: undefined })],
+    ['a total as text', (id) => ({ ...BODY, address: id, total: '55000' })],
+    ['an unknown field', (id) => ({ ...BODY, address: id, note: 'x' })]
   ])('rejects %s', async (_name, Body) => {
     const { user, inventory } = await CreateShopper()
     const address = await CreateAddress(user, { default: true })
@@ -67,7 +72,7 @@ describe('checkout with an address that cannot be used', () => {
   it('rejects an unknown address', async () => {
     const { user, inventory } = await CreateShopper()
 
-    const { status, body } = await Order(user, { address: UNKNOWN_ID })
+    const { status, body } = await Order(user, { ...BODY, address: UNKNOWN_ID })
 
     expect(status).toBe(404)
     expect(body).toEqual({ data: null, code: 404, message: 'Alamat pengiriman tidak ditemukan' })
@@ -78,7 +83,7 @@ describe('checkout with an address that cannot be used', () => {
     const { user, inventory } = await CreateShopper()
     const address = await CreateAddress(await CreateUser())
 
-    const { status, body } = await Order(user, { address: String(address._id) })
+    const { status, body } = await Order(user, { ...BODY, address: String(address._id) })
 
     expect(status).toBe(403)
     expect(body).toEqual({ data: null, code: 403, message: 'USER NOT AUTHORIZED' })
@@ -89,7 +94,7 @@ describe('checkout with an address that cannot be used', () => {
     const { user, inventory } = await CreateShopper()
     const address = await CreateAddress(user, { ...STORE, latitude: STORE.latitude - 0.091 })
 
-    const { status, body } = await Order(user, { address: String(address._id) })
+    const { status, body } = await Order(user, { ...BODY, address: String(address._id) })
 
     expect(status).toBe(400)
     expect(body).toEqual({ data: null, code: 400, message: OUT_OF_RANGE })
@@ -99,15 +104,16 @@ describe('checkout with an address that cannot be used', () => {
   it('accepts an address just under 10 km from the store', async () => {
     const { user } = await CreateShopper()
     const address = await CreateAddress(user, { ...STORE, latitude: STORE.latitude - 0.089 })
+    const body = { ...BODY, address: String(address._id), total: 70_000 }
 
-    expect((await Order(user, { address: String(address._id) })).status).toBe(201)
+    expect((await Order(user, body)).status).toBe(201)
   })
 
   it('reports a deleted account before the address', async () => {
     const { user, inventory } = await CreateShopper()
     await Users.deleteOne({ _id: user._id })
 
-    const { status, body } = await Order(user, { address: UNKNOWN_ID })
+    const { status, body } = await Order(user, { ...BODY, address: UNKNOWN_ID })
 
     expect(status).toBe(404)
     expect(body.message).toBe('USER NOT FOUND')
@@ -117,7 +123,7 @@ describe('checkout with an address that cannot be used', () => {
   it('reports the address before the empty cart', async () => {
     const user = await CreateUser()
 
-    const { status, body } = await Order(user, { address: UNKNOWN_ID })
+    const { status, body } = await Order(user, { ...BODY, address: UNKNOWN_ID })
 
     expect(status).toBe(404)
     expect(body.message).toBe('Alamat pengiriman tidak ditemukan')
@@ -138,7 +144,7 @@ describe('the address of an order', () => {
     }
     const address = await CreateAddress(user, { ...chosen, label: 'Office' })
 
-    expect((await Order(user, { address: String(address._id) })).status).toBe(201)
+    expect((await Order(user, { ...BODY, address: String(address._id) })).status).toBe(201)
 
     expect((await Orders.findOne().lean())!.shipping!.address).toEqual(chosen)
   })
@@ -147,7 +153,7 @@ describe('the address of an order', () => {
     const { user } = await CreateShopper()
     const address = await CreateAddress(user, { notes: undefined })
 
-    expect((await Order(user, { address: String(address._id) })).status).toBe(201)
+    expect((await Order(user, { ...BODY, address: String(address._id) })).status).toBe(201)
 
     expect((await Orders.findOne().lean())!.shipping!.address!.notes).toBeUndefined()
   })

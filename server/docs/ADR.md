@@ -13,10 +13,11 @@ This file holds the decisions, the audit findings (F, P, X and S numbers) and th
 | ADR-005 | Keep product data on the order line | Accepted |
 | ADR-006 | Source of truth for expired stock | Accepted |
 | ADR-007 | Stock check when adding to the cart | Accepted |
-| ADR-008 | Shipping fee is paid in cash, outside the order total | Accepted |
+| ADR-008 | Shipping fee is paid in cash, outside the order total | Superseded by ADR-017 |
 | ADR-009 | Denied and reversed payments | Accepted |
 | ADR-010 | Saved addresses, and a copy on the order | Accepted |
 | ADR-011 | Delivery area | Accepted |
+| ADR-017 | Shipping fee by distance, payment method chosen in the shop, and COD | Accepted |
 
 ## ADR-001: One source for coding conventions
 
@@ -82,7 +83,7 @@ This file holds the decisions, the audit findings (F, P, X and S numbers) and th
 
 ## ADR-008: Shipping fee is paid in cash, outside the order total
 
-- **Date / status**: Accepted by the owner 2026-12-19
+- **Date / status**: Accepted by the owner 2026-12-19 / Superseded by ADR-017 on 2026-12-31
 - **Context**: `shipping.fee` is not in `totalPrice` or in the Midtrans amount (P-02).
 - **Decision**: the customer pays the shipping fee in cash, separately from the online payment. `totalPrice` and the Midtrans amount contain only the products. The current code is correct for this.
 - **Later, not approved work**: the owner plans to add the fee to the online payment. Do not prepare for it now.
@@ -171,6 +172,24 @@ This file holds the decisions, the audit findings (F, P, X and S numbers) and th
 - **Also decided**: the proof image uses `UploadImages` and `DeleteImages` (ADR-013), so a failed deletion is tried again.
 - **Not included**: the name of the driver, and driver accounts. Look at this again when several people deliver.
 - **Consequences**: the client must send `deliveryMethod`, and can preselect self delivery. Orders that were shipped before this change have no delivery method. An admin can correct a shipped order, and the activity log shows the change.
+
+## ADR-017: Shipping fee by distance, payment method chosen in the shop, and COD
+
+- **Date / status**: Accepted by the owner 2026-12-31. Replaces ADR-008, and the fee rule of ADR-016.
+- **Context**: buyers must know the complete price before they pay. With ADR-008, the admin entered the fee after the payment.
+- **Fee**: Rp2.000 per km, rounded up to full km, at least Rp5.000, for the complete order. The distance is a straight line from the store. It is first rounded to 0,1 km, because the buyer sees one decimal: 3,04 km is shown as 3,0 km and costs Rp6.000. `CalculateShippingFee` is the only place with this rule.
+- **Where the fee is**: in `shipping.fee` and in the Midtrans amount, but not in `totalPrice`. So the income of the dashboard has only the rice. The admin cannot change the fee. The fee in the shipping request is ignored until the admin app is rebuilt.
+- **Changed prices**: the client sends the total that the buyer saw. If it differs from the total of the server, the reply is a 409 and nothing is saved.
+- **Payment method**: the buyer chooses it in the shop, and Midtrans gets only this one in `enabled_payments`. To change it, the buyer cancels and orders again.
+- **COD**:
+  - `payment.method` is `cod`. The shipping status is `processing` immediately, and the payment status stays `pending` until the delivery. There is no expiry time, so the expiry job does not find the order.
+  - Only self delivery. When it is marked as delivered, the payment status is `settlement` and `paidAt` is that moment.
+  - One unfinished COD order for each customer. Simultaneous checkouts conflict on the cart, which each checkout writes, so the second one sees the first (ADR-010).
+  - The customer can cancel until it is shipped. An admin can cancel until it is delivered.
+- **Cancelling**: when the customer cancels, the products go back into the cart. They do not go back when the time is over, or when an admin cancels.
+- **Midtrans reports a cancellation first**: the webhook can close the order before `CancelOrderHelper` does. Therefore, `ApplyMidtransStatus` also fills the cart, but only before the expiry time. An order that somebody cancels in the Midtrans dashboard also fills the cart.
+- **Consequences**: a COD order reserves stock without a payment and without a time limit. The owner decided on 2027-01-01 that its amount has no maximum; the limit is one unfinished order for each customer. Until the new admin app has a button, a COD order can be cancelled only with a request to the API.
+- **Details**: [checkout page](../../customer/docs/specs/checkout_page.md)
 
 ## Accepted fixes
 

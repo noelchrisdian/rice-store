@@ -1,18 +1,23 @@
 import mongoose from 'mongoose'
 
-import type { Address, AddressDocument, AddressRequest } from './address.type.ts'
+import type { AddressDocument, AddressRequest, AddressWithFee } from './address.type.ts'
 import type { UserAuthentication } from '../../shared/types/user.type.ts'
 import { AddressModel as Addresses } from './address.model.ts'
-import { CalculateStoreDistance, FindOwnAddress } from './address.utils.ts'
+import { CalculateShippingFee, CalculateStoreDistance, FindOwnAddress } from './address.utils.ts'
 import { ErrorResponse } from '../../shared/error/error_response.ts'
 import { STORE } from '../../core/config.ts'
 import { UserModel as Users } from '../users/user.model.ts'
 
-const GetAddressesHelper = async (user: UserAuthentication): Promise<Address[]> => {
-  return await Addresses.find({ user: user.id })
+const GetAddressesHelper = async (user: UserAuthentication): Promise<AddressWithFee[]> => {
+  const addresses = await Addresses.find({ user: user.id })
     .select('-__v')
     .sort({ default: -1, createdAt: -1 })
     .lean()
+
+  return addresses.map((address) => {
+    const distance = CalculateStoreDistance(address.latitude, address.longitude)
+    return { ...address, distance, fee: CalculateShippingFee(distance) }
+  })
 }
 
 const CreateAddressHelper = async (

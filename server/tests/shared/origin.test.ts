@@ -4,7 +4,7 @@ import { CreateUser } from '../support/data.ts'
 import { Request } from '../support/request.ts'
 import { UserModel as Users } from '../../src/api/users/user.model.ts'
 
-const CLIENT = 'http://localhost:5173'
+const CLIENT = 'http://client.test'
 const OTHER = 'https://other.example'
 
 describe('requests from other websites', () => {

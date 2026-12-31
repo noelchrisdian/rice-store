@@ -91,7 +91,7 @@ customer/
 | Account | `/akun` |
 | FAQ, terms, privacy | `/faq`, `/syarat-dan-ketentuan`, `/kebijakan-privasi` |
 
-The server has two page URLs in `server/src/api/order/order.utils.ts`: `/orders/confirmation` and `/products/<id>`. The old client still uses them. Change them when the new order and product pages replace the old ones. Until then, a payment returns to the old URL.
+The server has two of these page URLs in `server/src/api/order/order.utils.ts`, for the links from Midtrans: `/pesanan/konfirmasi` and `/produk/<slug>`. If you change them here, change them there too.
 
 ## Principles
 
@@ -205,12 +205,13 @@ The base for each module is `server/src/api/<module>/`. The router file has the 
 - **Session**: an httpOnly cookie that ends after 6 hours. Send every request with cookies. A 401 means that nobody is signed in. An admin can sign in with the same endpoint, but this app is only for the role `customer`.
 - **Errors**: messages about orders and payment are in Indonesian and can be shown directly. Other messages are uppercase English codes. Check the HTTP status first, and the text only if the status is not sufficient.
 - **Request limits** for each IP address in 15 minutes: 300 in total, 50 cart changes, 10 for sign-in and sign-up together. Join fast clicks on plus and minus into one request.
-- **Development address**: the server accepts writes only from `http://localhost:5173`. Set `strictPort` in the Vite configuration, so that the app does not start on another port.
+- **Development address**: the server accepts writes only from the address in its setting `CLIENT_URL`, which is `http://localhost:5173` on your computer. Set `strictPort` in the Vite configuration, so that the app does not start on another port.
 - **Product URL**: use the `slug`. Reviews of an order use the product ID.
 - **Product photos**: use `images`. The first is the main photo. Some replies still have the old `image`; ignore it.
-- **Checkout**: `POST /customers/orders` needs `{ "address": "<address ID>" }`. Preselect the default address. The server does not choose one.
-- **Payment**: the reply to checkout has the Midtrans Snap token. While the payment is `pending`, `payment.midtransTransactionID` holds the same token, so the buyer can pay later. An unpaid order expires after 24 hours.
-- **Payment return URL**: Midtrans sends the buyer to `/orders/confirmation?order_id=<order ID>`. The server sets this path. Change it to `/pesanan/konfirmasi` in the server together with the payment result page, see [URLs](#urls).
-- **Shipping fee**: now, the buyer pays it in cash, and it is not part of `totalPrice`. The owner approved a price by distance, paid online, for after the customer app is complete, so keep the fee line of the checkout in one place.
+- **Checkout**: `POST /customers/orders` needs `{ address, paymentMethod, total }`. `paymentMethod` is `qris`, `gopay`, `shopeepay`, `bca`, `bri`, `bni`, `mandiri` or `cod`. `total` is the amount that the buyer sees, rice and fee. A 409 means that it changed: load the cart and the addresses again. Preselect the default address. The server does not choose one.
+- **COD**: the reply has only `orderID`. The payment status stays `pending` until the delivery, so check `payment.method` before you show "Menunggu pembayaran". The buyer can cancel until the order is shipped.
+- **Payment**: the reply to checkout has the link to the payment page in `snap.redirect_url`. The order keeps it in `payment.url`, so the buyer can pay later. An unpaid order expires at `payment.expiryTime`, 24 hours after the order. Cancelling puts the rice back into the cart, expiring does not.
+- **Payment return URL**: Midtrans sends the buyer to `/pesanan/konfirmasi?order_id=<order ID>`. The server sets this path.
+- **Shipping fee**: `GET /customers/addresses` has the `distance` in km and the `fee` of each address. An order has it in `shipping.fee`. It is not part of `totalPrice`, so the buyer pays `totalPrice + shipping.fee`. Do not calculate it in the app.
 - **Order lines**: use the `name`, `price` and `weightPerUnit` of the line, not of the product.
 - **Delivery address of an order**: `shipping.address`. Do not use the saved address.

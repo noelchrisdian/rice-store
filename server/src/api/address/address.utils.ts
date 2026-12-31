@@ -17,6 +17,9 @@ const CalculateStoreDistance = (latitude: number, longitude: number): number => 
   return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(haversine)))
 }
 
+const CalculateShippingFee = (distance: number): number =>
+  Math.max(5_000, Math.ceil(Math.round(distance * 10) / 10) * 2_000)
+
 const FindOwnAddress = async (
   id: string,
   user: UserAuthentication,
@@ -29,4 +32,4 @@ const FindOwnAddress = async (
   return address
 }
 
-export { CalculateStoreDistance, FindOwnAddress }
+export { CalculateShippingFee, CalculateStoreDistance, FindOwnAddress }

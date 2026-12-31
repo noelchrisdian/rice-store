@@ -39,7 +39,7 @@ type OrderSnap = {
 
 type OrderCreateResponse = {
   orderID: Types.ObjectId
-  snap: OrderSnap
+  snap?: OrderSnap
 }
 
 type OrderPaginationResponse = {
@@ -51,6 +51,7 @@ type OrderPopulatedProduct = {
   _id: Types.ObjectId
   name: string
   price: number
+  slug: string
   weightPerUnit: number
 }
 
@@ -67,9 +68,11 @@ type OrderPopulatedCart = {
 type OrderSnapInput = {
   _id: Types.ObjectId
   totalPrice: number
+  fee: number
+  paymentMethod: Exclude<OrderRequest['paymentMethod'], 'cod'>
   expiryTime: Date
   address: Pick<Address, 'recipientName' | 'phoneNumber' | 'fullAddress'>
-  items: { product: Types.ObjectId; name: string; price: number; quantity: number }[]
+  items: OrderPopulatedCart['products']
 }
 
 type OrderMidtransUser = {

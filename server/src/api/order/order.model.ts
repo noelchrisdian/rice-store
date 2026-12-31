@@ -1,5 +1,7 @@
 import { model, Schema } from 'mongoose'
 
+import { OrderSchema } from './order.schema.ts'
+
 const OrderSchemaModel = new Schema(
   {
     user: {
@@ -50,7 +52,7 @@ const OrderSchemaModel = new Schema(
     payment: {
       method: {
         type: String,
-        enum: ['midtrans'],
+        enum: ['midtrans', ...OrderSchema.shape.paymentMethod.options],
         default: 'midtrans'
       },
       status: {
@@ -70,7 +72,8 @@ const OrderSchemaModel = new Schema(
       ],
       expiryTime: Date,
       midtransOrderID: String,
-      midtransTransactionID: String
+      midtransTransactionID: String,
+      url: String
     },
     shipping: {
       status: {

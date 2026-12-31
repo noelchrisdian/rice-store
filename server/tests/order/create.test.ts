@@ -47,14 +47,15 @@ describe('POST /customers/orders', () => {
         { product: second._id, name: 'Beras Merah', price: 72_500, weightPerUnit: 10, quantity: 3 }
       ],
       payment: {
-        method: 'midtrans',
+        method: 'qris',
         status: 'pending',
         expiryTime: new Date('2026-03-11T05:00:00Z'),
         midtransOrderID: String(order!._id),
         midtransTransactionID: 'snap-token-1',
+        url: 'http://snap.test/1',
         history: []
       },
-      shipping: { status: 'pending' }
+      shipping: { status: 'pending', fee: 5_000 }
     })
     expect((await Carts.findOne({ user: user._id }))!.products).toHaveLength(0)
     expect(events).toEqual([
@@ -64,6 +65,26 @@ describe('POST /customers/orders', () => {
         data: { orderID: String(order!._id), type: 'CREATED' }
       }
     ])
+  })
+
+  it.each([
+    ['Rp1 too low', 104_999],
+    ['Rp1 too high', 105_001],
+    ['without the shipping fee', 100_000]
+  ])('rejects a total that is %s and changes nothing', async (_name, total) => {
+    const user = await CreateUser()
+    const product = await CreateProduct({ price: 50_000 })
+    const inventory = await CreateInventory(product)
+    await CreateCart(user, [{ product, quantity: 2 }])
+
+    const { status, body } = await Checkout(user, { total })
+
+    expect(status).toBe(409)
+    expect(body.message).toBe('Harga beras berubah, periksa total baru lalu coba lagi')
+    expect((await Inventories.findById(inventory._id))!.remaining).toBe(100)
+    expect((await Carts.findOne())!.products).toHaveLength(1)
+    expect(await Orders.countDocuments()).toBe(0)
+    expect(midtrans.create).not.toHaveBeenCalled()
   })
 
   it('keeps the name, price and weight of the purchase when the product changes', async () => {
@@ -301,7 +322,7 @@ describe('simultaneous checkouts', () => {
     expect((await Inventories.findById(inventory._id))!.remaining).toBe(95)
   })
 
-  it('do not lose an item that the customer adds during the checkout', async () => {
+  it('refuse the old total when the customer adds an item during the checkout', async () => {
     const user = await CreateUser()
     const first = await CreateProduct()
     const added = await CreateProduct()
@@ -317,11 +338,11 @@ describe('simultaneous checkouts', () => {
       return await create(...values)
     }) as never)
 
-    expect((await Checkout(user)).status).toBe(201)
+    expect((await Checkout(user)).status).toBe(409)
 
-    const order = await Orders.findOne().lean()
     const cart = await Carts.findOne().lean()
-    const products = [...order!.products, ...cart!.products].map(({ product }) => String(product))
+    const products = cart!.products.map(({ product }) => String(product))
     expect(products).toEqual([String(first._id), String(added._id)])
+    expect(await Orders.countDocuments()).toBe(0)
   })
 })

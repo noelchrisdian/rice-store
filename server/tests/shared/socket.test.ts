@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { GetIO } from '../../src/shared/service/socket_io.service.ts'
 import { Request } from '../support/request.ts'
 
-const CLIENT = 'http://localhost:5173'
+const CLIENT = 'http://client.test'
 
 const Cookie = (role: string, secret = process.env.JWT_SECRET!) =>
   `theme=dark; token=${jwt.sign({ id: 'a'.repeat(24), role }, secret)}`

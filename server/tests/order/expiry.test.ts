@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { CreateReservedOrder } from './support.ts'
+import { CartModel as Carts } from '../../src/api/cart/cart.model.ts'
+import { CreateReservedOrder, Notify } from './support.ts'
 import { ErrorLogModel as ErrorLogs } from '../../src/shared/service/error_log.service.ts'
 import { events } from '../support/events.ts'
 import { ExpireOrdersHelper, StartOrderExpiryJob } from '../../src/api/order/order.helper.ts'
@@ -31,6 +32,21 @@ describe('the expiry of unpaid orders', () => {
         data: { orderID: String(order._id), type: 'CANCELLED' }
       }
     ])
+  })
+
+  it('does not fill the cart, also when Midtrans reports the cancellation first', async () => {
+    const { order, inventory } = await CreateReservedOrder({ payment: { expiryTime: PAST } })
+    midtrans.status.mockResolvedValue({ transaction_status: 'pending' })
+    midtrans.cancel.mockImplementation(async () => {
+      await Notify(order, 'cancel')
+      return { transaction_status: 'cancel' }
+    })
+
+    await ExpireOrdersHelper()
+
+    expect((await Orders.findById(order._id))!.shipping!.status).toBe('cancelled')
+    expect((await Inventories.findById(inventory._id))!.remaining).toBe(100)
+    expect(await Carts.countDocuments()).toBe(0)
   })
 
   it('closes an order that never got a payment page', async () => {

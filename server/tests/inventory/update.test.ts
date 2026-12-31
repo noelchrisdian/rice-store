@@ -203,7 +203,7 @@ describe('an update at the same time as a checkout', () => {
     vi.spyOn(Inventories, 'findOneAndUpdate').mockImplementationOnce((async (
       ...args: Parameters<typeof Inventories.findOneAndUpdate>
     ) => {
-      const options = { user: customer, body: { address } }
+      const options = { user: customer, body: { address, paymentMethod: 'qris', total: 2 * product.price + 5_000 } }
       checkout = (await Request('POST', '/customers/orders', options)).status
       return await Inventories.findOneAndUpdate(...args)
     }) as never)

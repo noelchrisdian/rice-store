@@ -1,6 +1,7 @@
 import { Router } from 'express'
 
 import {
+  CancelOrder,
   FindOrder,
   FindUser,
   GetOrders,
@@ -24,6 +25,7 @@ router
   .get('/orders', GetOrders)
   .get('/orders/:id', FindOrder)
   .get('/orders/:id/invoice', FindOrder)
+  .post('/orders/:id/cancel-order', CancelOrder)
   .patch('/orders/:id/delivered', upload.single('image'), UpdateDelivered)
   .patch('/orders/:id/shipped', upload.single('image'), UpdateShipped)
   .patch('/orders/:id/edit-shipping', UpdateShippedInfo)

@@ -27,12 +27,12 @@ const PAID = {
     paidAt: new Date('2026-03-09'),
     midtransTransactionID: 'transaction-1'
   },
-  shipping: { status: 'processing' }
+  shipping: { status: 'processing', fee: 5_000 }
 }
 const ONLY_PROCESSING = 'ONLY ORDERS WITH STATUS PROCESSING CAN BE MARKED AS SHIPPED'
 
 describe('PATCH /admin/orders/:id/shipped', () => {
-  it('saves the shipping details and the image, and keeps the fee out of the total', async () => {
+  it('saves the shipping details and the image, and keeps the fee that the buyer paid', async () => {
     const user = await CreateUser({ role: 'admin' })
     const { order } = await CreateReservedOrder(PAID)
     const path = `/admin/orders/${order._id}/shipped`
@@ -50,7 +50,7 @@ describe('PATCH /admin/orders/:id/shipped', () => {
         status: 'shipped',
         deliveryMethod: 'courier',
         courier: 'JNE',
-        fee: 15_000,
+        fee: 5_000,
         trackingNumber: 'JNE-12345',
         shippedAt: new Date(FIELDS.shippedAt),
         proofImage: {
@@ -78,14 +78,14 @@ describe('PATCH /admin/orders/:id/shipped', () => {
     expect(shipping).toMatchObject({
       status: 'shipped',
       deliveryMethod: 'self-delivery',
-      fee: 15_000
+      fee: 5_000
     })
     expect(shipping).not.toHaveProperty('courier')
     expect(shipping).not.toHaveProperty('trackingNumber')
   })
 
   it.each([
-    ['a fee of 0', { fee: '0' }, { fee: 0 }],
+    ['a fee of 0', { fee: '0' }, { fee: 5_000 }],
     ['a tracking number of 5 characters', { trackingNumber: '12345' }, { trackingNumber: '12345' }]
   ])('accepts %s', async (_name, fields, saved) => {
     const user = await CreateUser({ role: 'admin' })

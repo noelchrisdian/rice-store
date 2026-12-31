@@ -17,7 +17,7 @@ import { OrderModel as Orders } from '../../src/api/order/order.model.ts'
 import { Request } from '../support/request.ts'
 
 describe('the payment request to Midtrans', () => {
-  it('has the order ID, an amount equal to the product lines, and the customer', async () => {
+  it('has the order ID, an amount equal to the lines with the shipping fee, and the customer', async () => {
     const user = await CreateUser({ name: 'Budi', email: 'budi@example.com' })
     const first = await CreateProduct({ name: 'A'.repeat(51), price: 50_000 })
     const second = await CreateProduct({ name: 'B'.repeat(50), price: 72_500 })
@@ -36,14 +36,14 @@ describe('the payment request to Midtrans', () => {
 
     const { body } = await Request('POST', '/customers/orders', {
       user,
-      body: { address: String(address._id) }
+      body: { address: String(address._id), paymentMethod: 'qris', total: 322_500 }
     })
 
     expect(midtrans.create).toHaveBeenCalledOnce()
     const [parameter] = midtrans.create.mock.calls[0]!
     expect(parameter.transaction_details).toEqual({
       order_id: body.data.orderID,
-      gross_amount: 317_500
+      gross_amount: 322_500
     })
     expect(
       parameter.item_details.map(({ id, name, quantity, price }: Record<string, unknown>) => ({
@@ -54,7 +54,8 @@ describe('the payment request to Midtrans', () => {
       }))
     ).toEqual([
       { id: String(first._id), name: 'A'.repeat(50), quantity: 2, price: 50_000 },
-      { id: String(second._id), name: 'B'.repeat(50), quantity: 3, price: 72_500 }
+      { id: String(second._id), name: 'B'.repeat(50), quantity: 3, price: 72_500 },
+      { id: 'shipping', name: 'Ongkos kirim', quantity: 1, price: 5_000 }
     ])
     const account = { first_name: 'Budi', email: 'budi@example.com', phone: user.phoneNumber }
     expect(parameter.customer_details).toEqual({
@@ -67,6 +68,42 @@ describe('the payment request to Midtrans', () => {
         address: 'Jalan Penerima 2'
       }
     })
+  })
+
+  it.each([
+    ['qris', 'other_qris'],
+    ['gopay', 'gopay'],
+    ['shopeepay', 'shopeepay'],
+    ['bca', 'bca_va'],
+    ['bri', 'bri_va'],
+    ['bni', 'bni_va'],
+    ['mandiri', 'echannel']
+  ])('has only the method that the buyer chose: %s', async (paymentMethod, code) => {
+    const user = await CreateUser()
+    const product = await CreateProduct()
+    await CreateInventory(product)
+    await CreateCart(user, [{ product, quantity: 1 }])
+
+    expect((await Checkout(user, { paymentMethod })).status).toBe(201)
+
+    expect(midtrans.create.mock.calls[0]![0].enabled_payments).toEqual([code])
+    expect((await Orders.findOne().lean())!.payment!.method).toBe(paymentMethod)
+  })
+
+  it('links to the pages of the client', async () => {
+    const user = await CreateUser()
+    const product = await CreateProduct({ name: 'Beras Pandan' })
+    await CreateInventory(product)
+    await CreateCart(user, [{ product, quantity: 1 }])
+
+    const { body } = await Checkout(user)
+
+    const result = `http://client.test/pesanan/konfirmasi?order_id=${body.data.orderID}`
+    const [parameter] = midtrans.create.mock.calls[0]!
+    expect(parameter.item_details[0].url).toBe('http://client.test/produk/beras-pandan')
+    expect(parameter.callbacks.finish).toBe(result)
+    expect(parameter.gopay.callback_url).toBe(result)
+    expect(parameter.shopeepay.callback_url).toBe(result)
   })
 
   it('closes the payment page after 24 hours, with a start time in WIB', async () => {

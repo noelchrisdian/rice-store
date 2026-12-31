@@ -12,7 +12,7 @@ import type {
   OrderRequest
 } from './order.type.ts'
 import { AddressModel as Addresses } from '../address/address.model.ts'
-import { CalculateStoreDistance } from '../address/address.utils.ts'
+import { CalculateShippingFee, CalculateStoreDistance } from '../address/address.utils.ts'
 import { CartModel as Carts } from '../cart/cart.model.ts'
 import {
   ApplyMidtransStatus,
@@ -92,11 +92,25 @@ const CreateOrderHelper = async (
       const address = await Addresses.findById(data.address).session(session).lean()
       if (!address) throw new ErrorResponse(404, 'Alamat pengiriman tidak ditemukan')
       if (String(address.user) !== reqUser.id) throw new ErrorResponse(403, 'USER NOT AUTHORIZED')
-      if (CalculateStoreDistance(address.latitude, address.longitude) > STORE.DELIVERY_RADIUS_KM)
+      const distance = CalculateStoreDistance(address.latitude, address.longitude)
+      if (distance > STORE.DELIVERY_RADIUS_KM)
         throw new ErrorResponse(400, 'Alamat pengiriman berada di luar jangkauan pengiriman')
 
       const cart = await GetCheckoutCart(reqUser, session)
-      const reservedStocks = await CreateReservedStocks(cart, session)
+      const cod = data.paymentMethod === 'cod'
+      const unfinished =
+        cod &&
+        (await Orders.exists({
+          user: reqUser.id,
+          'payment.method': 'cod',
+          'payment.status': 'pending'
+        }).session(session))
+      if (unfinished) {
+        throw new ErrorResponse(
+          400,
+          'Selesaikan pesanan COD Anda sebelumnya dulu, atau pilih cara bayar lain'
+        )
+      }
 
       const items = cart.products.map((item) => ({
         product: item.product._id,
@@ -105,6 +119,12 @@ const CreateOrderHelper = async (
         weightPerUnit: item.product.weightPerUnit,
         quantity: item.quantity
       }))
+      const totalPrice = items.reduce((acc, item) => acc + item.price * item.quantity, 0)
+      const fee = CalculateShippingFee(distance)
+      if (totalPrice + fee !== data.total)
+        throw new ErrorResponse(409, 'Harga beras berubah, periksa total baru lalu coba lagi')
+
+      const reservedStocks = await CreateReservedStocks(cart, session)
       const _id = new mongoose.Types.ObjectId()
       const [order] = await Orders.create(
         [
@@ -113,15 +133,18 @@ const CreateOrderHelper = async (
             user: reqUser.id,
             products: items,
             reservedStocks,
-            totalPrice: items.reduce((acc, item) => acc + item.price * item.quantity, 0),
+            totalPrice,
             payment: {
-              method: 'midtrans',
+              method: data.paymentMethod,
               status: 'pending',
-              expiryTime: dayjs().add(24, 'hour').toDate(),
-              midtransOrderID: String(_id)
+              ...(!cod && {
+                expiryTime: dayjs().add(24, 'hour').toDate(),
+                midtransOrderID: String(_id)
+              })
             },
             shipping: {
-              status: 'pending',
+              status: cod ? 'processing' : 'pending',
+              fee,
               address: {
                 recipientName: address.recipientName,
                 phoneNumber: address.phoneNumber,
@@ -138,32 +161,34 @@ const CreateOrderHelper = async (
       if (!order) throw new ErrorResponse(500, 'FAILED TO CREATE ORDER')
 
       await Carts.updateOne({ _id: cart._id }, { $set: { products: [] } }, { session })
-      return { order, address }
+      return { order, address, cart, fee }
     })
   } finally {
     await session.endSession()
   }
 
-  const { order, address } = created
+  const { order, address, cart, fee } = created
+  if (data.paymentMethod === 'cod') {
+    GetIO().to('admin').emit('orders:event', { orderID: order._id, type: 'CREATED' })
+    return { orderID: order._id }
+  }
+
   let snap
   try {
     snap = await CreateMidtransSnap(
       {
         _id: order._id,
         totalPrice: order.totalPrice,
+        fee,
+        paymentMethod: data.paymentMethod,
         expiryTime: order.payment?.expiryTime ?? new Date(),
         address,
-        items: order.products.map((item) => ({
-          product: item.product,
-          name: item.name ?? '',
-          price: item.price ?? 0,
-          quantity: item.quantity
-        }))
+        items: cart.products
       },
       user
     )
   } catch (error) {
-    await CancelOrderLocally(String(order._id), 'cancel', true).catch((undoError) =>
+    await CancelOrderLocally(String(order._id), 'cancel').catch((undoError) =>
       LogError(undoError, { source: 'ORDER UNDO', reference: String(order._id) })
     )
     throw error
@@ -171,7 +196,7 @@ const CreateOrderHelper = async (
 
   const saved = await Orders.updateOne(
     { _id: order._id, 'payment.status': 'pending' },
-    { $set: { 'payment.midtransTransactionID': snap.token } }
+    { $set: { 'payment.midtransTransactionID': snap.token, 'payment.url': snap.redirect_url } }
   )
   if (saved.matchedCount === 0) {
     await CancelSnapSession(snap.token).catch((cancelError) =>
@@ -212,13 +237,20 @@ const CancelOrderHelper = async (id: string, user: UserAuthentication): Promise<
   if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
   if (!order.payment || !order.shipping) throw new ErrorResponse(500, 'INVALID ORDER STATE')
   if (!order.user.equals(user.id)) throw new ErrorResponse(403, 'USER NOT AUTHORIZED')
-  if (order.payment.status !== 'pending')
-    throw new ErrorResponse(400, 'Hanya pesanan yang belum dibayar yang dapat dibatalkan')
 
-  const paid = await CloseMidtransPayment(String(order._id), order.payment.midtransTransactionID)
-  if (paid) {
-    await ApplyMidtransStatus(paid)
-    throw new ErrorResponse(400, 'Pesanan sudah dibayar')
+  const cod = order.payment.method === 'cod'
+  const refusal = cod
+    ? 'Hanya pesanan COD yang belum dikirim yang dapat dibatalkan'
+    : 'Hanya pesanan yang belum dibayar yang dapat dibatalkan'
+  if (order.payment.status !== 'pending' || order.shipping.status === 'shipped')
+    throw new ErrorResponse(400, refusal)
+
+  if (!cod) {
+    const paid = await CloseMidtransPayment(id, order.payment.midtransTransactionID)
+    if (paid) {
+      await ApplyMidtransStatus(paid)
+      throw new ErrorResponse(400, 'Pesanan sudah dibayar')
+    }
   }
 
   const cancelled = await CancelOrderLocally(id, 'cancel')
@@ -226,7 +258,7 @@ const CancelOrderHelper = async (id: string, user: UserAuthentication): Promise<
     const closed = await Orders.findById(id)
     if (closed?.payment && ['cancel', 'expire'].includes(closed.payment.status)) return closed
 
-    throw new ErrorResponse(400, 'Hanya pesanan yang belum dibayar yang dapat dibatalkan')
+    throw new ErrorResponse(400, refusal)
   }
 
   GetIO().to('admin').emit('orders:event', { orderID: cancelled._id, type: 'CANCELLED' })

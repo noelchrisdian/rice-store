@@ -1,7 +1,14 @@
 import { Types } from 'mongoose'
 import { describe, expect, it } from 'vitest'
 
-import { CreateInventory, CreateOrder, CreateProduct, CreateUser } from '../support/data.ts'
+import { CartModel as Carts } from '../../src/api/cart/cart.model.ts'
+import {
+  CreateCart,
+  CreateInventory,
+  CreateOrder,
+  CreateProduct,
+  CreateUser
+} from '../support/data.ts'
 import { CreateReservedOrder, Notify } from './support.ts'
 import { events } from '../support/events.ts'
 import { InventoryModel as Inventories } from '../../src/api/inventory/inventory.model.ts'
@@ -48,6 +55,25 @@ describe('POST /customers/orders/:id/cancel-order', () => {
         name: 'orders:event',
         data: { orderID: String(order._id), type: 'CANCELLED' }
       }
+    ])
+  })
+
+  it('puts the rice back into the cart, next to what is already there', async () => {
+    const { user, product, order } = await CreateReservedOrder()
+    const other = await CreateProduct()
+    await CreateCart(user, [
+      { product: other, quantity: 1 },
+      { product, quantity: 2 }
+    ])
+
+    const { status } = await Request('POST', `/customers/orders/${order._id}/cancel-order`, {
+      user
+    })
+
+    expect(status).toBe(200)
+    expect((await Carts.findOne().lean())!.products).toMatchObject([
+      { product: other._id, quantity: 1 },
+      { product: product._id, quantity: 3 }
     ])
   })
 
@@ -239,8 +265,8 @@ describe('what Midtrans has for a cancelled order', () => {
 })
 
 describe('simultaneous changes of the same order', () => {
-  it('succeeds when the webhook closes the order first', async () => {
-    const { user, order, inventory } = await CreateReservedOrder()
+  it('succeeds when the webhook closes the order first, and fills the cart once', async () => {
+    const { user, product, order, inventory } = await CreateReservedOrder()
     midtrans.status.mockResolvedValue({ transaction_status: 'pending' })
     midtrans.cancel.mockImplementation(async () => {
       await Notify(order, 'cancel')
@@ -256,6 +282,9 @@ describe('simultaneous changes of the same order', () => {
       midtransTransactionID: 'transaction-1'
     })
     expect((await Inventories.findById(inventory._id))!.remaining).toBe(100)
+    expect((await Carts.findOne().lean())!.products).toMatchObject([
+      { product: product._id, quantity: 1 }
+    ])
     expect(events.map(({ data }) => data.type)).toEqual(['CANCELLED'])
   })
 
@@ -280,7 +309,7 @@ describe('simultaneous changes of the same order', () => {
     expect(events.map(({ data }) => data.type)).toEqual(['PAID'])
   })
 
-  it('restores the stock once when the customer cancels twice', async () => {
+  it('restores the stock and the cart once when the customer cancels twice', async () => {
     const { user, order, inventory } = await CreateReservedOrder()
     const path = `/customers/orders/${order._id}/cancel-order`
     const { promise, resolve } = Promise.withResolvers<void>()
@@ -297,6 +326,7 @@ describe('simultaneous changes of the same order', () => {
 
     expect(replies.map(({ status }) => status)).toEqual([200, 200])
     expect((await Inventories.findById(inventory._id))!.remaining).toBe(100)
+    expect((await Carts.findOne().lean())!.products).toMatchObject([{ quantity: 1 }])
     expect(events).toHaveLength(1)
   })
 })

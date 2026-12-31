@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express'
 
 import type { UserRequest } from '../../../shared/types/user.type.ts'
 import {
+  CancelOrderHelper,
   FindOrderHelper,
   FindUserHelper,
   GetOrdersHelper,
@@ -138,6 +139,16 @@ const UpdateDelivered = async (req: UserRequest, res: Response, next: NextFuncti
   }
 }
 
+const CancelOrder = async (req: UserRequest, res: Response, next: NextFunction) => {
+  try {
+    const id = await ValidationInput(ObjectIdSchema, req.params.id)
+    const order = await CancelOrderHelper(id, req.user!)
+    SendSuccess(res, order, 'Order has been cancelled')
+  } catch (error) {
+    next(error)
+  }
+}
+
 const UpdateReviewStatus = async (req: UserRequest, res: Response, next: NextFunction) => {
   try {
     const reviewId = await ValidationInput(ObjectIdSchema, req.params.reviewId)
@@ -192,6 +203,7 @@ const GetUserStats = async (_req: Request, res: Response, next: NextFunction) =>
 }
 
 export {
+  CancelOrder,
   FindOrder,
   FindUser,
   GetOrders,

@@ -250,7 +250,6 @@ describe('the activity log of an order', () => {
           { field: 'status', from: 'processing', to: 'shipped' },
           { field: 'deliveryMethod', to: 'courier' },
           { field: 'courier', to: 'JNE' },
-          { field: 'fee', to: 15_000 },
           { field: 'trackingNumber', to: 'JNE-12345' },
           { field: 'shippedAt', to: new Date('2026-03-10') }
         ]
@@ -264,11 +263,11 @@ describe('the activity log of an order', () => {
 
     await Request('PATCH', `/admin/orders/${order._id}/edit-shipping`, {
       user,
-      body: { ...SHIPPING, fee: 20_000 }
+      body: { ...SHIPPING, courier: 'SiCepat' }
     })
 
     expect(await Entries()).toMatchObject([
-      { action: 'updated', changes: [{ field: 'fee', from: 15_000, to: 20_000 }] }
+      { action: 'updated', changes: [{ field: 'courier', from: 'JNE', to: 'SiCepat' }] }
     ])
   })
 
@@ -295,17 +294,17 @@ describe('the activity log of an order', () => {
     const { order } = await CreateReservedOrder(SHIPPED)
     const update = Orders.findOneAndUpdate.bind(Orders) as (...values: unknown[]) => unknown
     vi.spyOn(Orders, 'findOneAndUpdate').mockImplementationOnce((async (...values: unknown[]) => {
-      await Orders.updateOne({ _id: order._id }, { 'shipping.fee': 18_000 })
+      await Orders.updateOne({ _id: order._id }, { 'shipping.courier': 'TIKI' })
       return await update(...values)
     }) as never)
 
     await Request('PATCH', `/admin/orders/${order._id}/edit-shipping`, {
       user,
-      body: { ...SHIPPING, fee: 20_000 }
+      body: { ...SHIPPING, courier: 'SiCepat' }
     })
 
     expect((await Entries()).map((entry) => entry.changes)).toEqual([
-      [{ field: 'fee', from: 18_000, to: 20_000 }]
+      [{ field: 'courier', from: 'TIKI', to: 'SiCepat' }]
     ])
   })
 

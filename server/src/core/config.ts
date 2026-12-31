@@ -12,7 +12,6 @@ const CLOUDINARY_CONFIG = {
 }
 
 const MIDTRANS_CONFIG = {
-  CLIENT_URL: process.env.CLIENT_URL,
   SERVER_KEY: process.env.MIDTRANS_SERVER_KEY ?? '',
   CLIENT_KEY: process.env.MIDTRANS_CLIENT_KEY ?? ''
 }
@@ -21,8 +20,7 @@ const DB_URL = process.env.DB_URL
 const JWT_SECRET = process.env.JWT_SECRET
 const NODE_ENV = process.env.NODE_ENV
 const PORT = process.env.PORT || 3000
-const CLIENT_ORIGIN =
-  NODE_ENV === 'production' ? 'https://tokoberasad.up.railway.app' : 'http://localhost:5173'
+const CLIENT_ORIGIN = process.env.CLIENT_URL
 
 const DUMMY_HASH = '$2b$12$7aiXgrcxip1Cd79LiTlT0ev6Sowusxw2uKy7t82w739vflEmtbLQa'
 
