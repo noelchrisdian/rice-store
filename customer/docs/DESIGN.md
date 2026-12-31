@@ -252,7 +252,7 @@ Photo, name, then price and "Tambah". The complete card opens the product page, 
 
 ### Breadcrumb
 
-Only from 1024px, on pages below the home page: "Beranda", a chevron, then the current page in semibold. A page below "Akun" has "Akun" between them. It is 14px and stands above the content (owner, 2026-12-28). It uses the links of React Router, because the links of the HeroUI component load the complete app again.
+Only from 1024px, on pages below the home page: "Beranda", a chevron, then the current page in semibold. A page below "Akun" has "Akun" between them, and the address form also has "Alamat pengiriman". It is 14px and stands above the content (owner, 2026-12-28). It uses the links of React Router, because the links of the HeroUI component load the complete app again.
 
 ### Order card
 
@@ -278,9 +278,21 @@ After "Tambah ke keranjang", a drawer comes from the bottom below 1024px, and a 
 
 A pop-up with a question, such as "Sudah benar?", is in the center at all widths, at most 440px wide. It repeats the new value in 22px semibold, and has two buttons of the same width: `outline` to go back, green to continue. On phones, it opens without the keyboard, so that nothing covers the value (2026-12-31).
 
+If the question is about deleting, such as "Hapus alamat ini?", the button to continue is red instead of green (owner, 2026-12-31).
+
 ### Crop window
 
 Full screen on phones, 480px wide on desktop (owner, 2026-12-30). The photo is on Night Leaf with a round frame, 24px from the edge of the area. Below it are a slider and one green button. The slider has a line of 6px, green up to a white circle of 24px with a green edge.
+
+### Address card
+
+One white card for each address (owner, 2026-12-30). The label is in 18px semibold, with "Utama" beside it as a light green pill on the main one. A gray pencil and trash icon of 20px are at the top right, as in the cart (owner, 2026-12-31). Below are the recipient, the phone number, the address and the notes, then "Jadikan utama" as a green word. When another address becomes the main one, or one is deleted, the cards slide to their new place in 200ms, the new main one above the others.
+
+### Map
+
+- **In a form:** a picture of the map that does not move, in the frame of a field, with one row "Ubah lokasi" below it. The complete frame opens the large map.
+- **Large map:** full screen on phones, a pop-up of 640px on desktop (owner, 2026-12-30). The pin stays in the center: green with a white edge, and red outside the delivery area. While the buyer drags the map, it lifts by 8px and a dot marks the exact place. The area is a circle in Night Leaf, 2px wide and filled at 8%, because green is difficult to see on a map. The buttons on the map are white with green text and a small shadow.
+- The credit "© OpenStreetMap" is always visible.
 
 ### Navigation
 
@@ -299,11 +311,13 @@ A floating pill of white glass, in the manner of Apple interfaces (owner, 2026-1
 
 ### Footer
 
-Night Leaf (#17231A) with white text, in three columns: shop name with the full address and "Lihat di peta", then the links, then the logos in one row, without visible names. Screen readers get the name from the `alt` text. On phones it is one column, with space at the bottom for the floating pill. The product page, the cart and the profile page have no pill there, so the space is 32px. On a short page, the footer is at the bottom of the screen.
+Night Leaf (#17231A) with white text, in three columns: shop name with the full address and "Lihat di peta", then the links, then the logos in one row, without visible names. Screen readers get the name from the `alt` text. On phones it is one column, with space at the bottom for the floating pill. The product page, the cart and the pages below `/akun` have no pill there, so the space is 32px. On a short page, the footer is at the bottom of the screen.
 
 ### Inputs
 
-White, 48px high, with the border "Field Edge" and 12px corners. The text is 16px at all widths. The label is always visible above the field. The selected field has a 2px green ring. An error is red text below the field that says how to correct it, and the edge and the label of the field are red too. A message about the complete form is in a light red box above the fields.
+White, 48px high, with the border "Field Edge" and 12px corners. The text is 16px at all widths. The label is always visible above the field. The selected field has a 2px green ring. An error is red text below the field that says how to correct it, and the edge and the label of the field are red too. A message about the complete form is in a light red box above the fields. In the long address form, it is directly above "Simpan", because the buyer does not see the top of the form there (2026-12-31).
+
+Quick choices for a field, such as "Rumah", are buttons of 44px below it. The chosen one is light green with a green edge.
 
 ## Motion
 
@@ -313,7 +327,7 @@ White, 48px high, with the border "Field Edge" and 12px corners. The text is 16p
 - Products and reviews fade in for 200ms when their data arrives.
 - "Pilih beras" and "Produk" scroll smoothly to the products. A new page starts at the top without this movement.
 - The form card fades in and grows from scale 0.98 in 250ms when the page opens. It plays again between the sign-in and sign-up pages, because their cards have a different size. Error messages fade in for 200ms. The icon of the eye button grows into place in 150ms.
-- Movement uses the curve `--ease-out-quint` of HeroUI. Animate only opacity, colors and scale. Drawers also slide, because they follow the finger, and the photo moves from a product card to the product page. After removing a rice from the cart, the rows below it slide up in 200ms (owner, 2026-12-29). After "Urungkan", the rice fades in and grows from scale 0.98 in 250ms, like the form card (owner, 2026-12-30).
+- Movement uses the curve `--ease-out-quint` of HeroUI. Animate only opacity, colors and scale. Drawers also slide, because they follow the finger, the pin lifts while the map is dragged, and the photo moves from a product card to the product page. After removing a rice from the cart, the rows below it slide up in 200ms (owner, 2026-12-29). After "Urungkan", the rice fades in and grows from scale 0.98 in 250ms, like the form card (owner, 2026-12-30).
 - **From a card to its page:** the photo of the pressed card moves and grows into the photo of the product page in 300ms, with the curve of the drawer. It uses `<ViewTransition>` of React. Going back has no movement. The profile picture moves in the same way from `/akun` to the profile page (owner, 2026-12-30).
 - Everything that the buyer can press becomes slightly smaller: 0.97, large cards 0.98, single icons 0.9. Phones show no other reaction to a touch, except the rows of the account page, which only change their color. This includes the photo and the name in the cart, and plus and minus.
 - While a page loads after a press in the navigation, the pressed item has the light green background.

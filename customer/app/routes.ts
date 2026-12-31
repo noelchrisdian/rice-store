@@ -8,7 +8,9 @@ export default [
     layout('shared/layouts/buyer.layout.tsx', [
       route('keranjang', 'pages/cart/cart.page.tsx'),
       route('akun', 'pages/account/account.page.tsx'),
-      route('akun/profil', 'pages/profile/profile.page.tsx')
+      route('akun/profil', 'pages/profile/profile.page.tsx'),
+      route('akun/alamat', 'pages/addresses/addresses.page.tsx'),
+      route('akun/alamat/:id', 'pages/address_form/address_form.page.tsx')
     ])
   ]),
   layout('shared/layouts/auth.layout.tsx', [

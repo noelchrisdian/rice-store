@@ -5,7 +5,7 @@ const Footer = () => {
   const actionPage = [
     useMatch('/produk/:slug'),
     useMatch('/keranjang'),
-    useMatch('/akun/profil')
+    useMatch('/akun/:page/*')
   ].some(Boolean)
 
   return (

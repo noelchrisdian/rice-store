@@ -119,6 +119,8 @@ See the [profile page](profile_page.md).
 
 ### Phase 3: delivery addresses
 
+The full specification is [address_page.md](address_page.md) (2026-12-31). If it differs from this list, it is correct.
+
 - **On `/akun`:** the small text below "Alamat pengiriman" shows the default address, such as "Rumah, Jalan Mrica 3", or "Belum ada alamat". It takes the place of "Tempat kami mengantar beras Anda". If the addresses do not load, the old text stays.
 - **List:** one card for each address, with the label, the mark "Utama" on the default one, recipient, phone number, full address and notes. The actions are "Ubah", "Hapus" and "Jadikan utama". No small maps.
 - **"Hapus"** asks for a confirmation. If the address is "Utama", the confirmation says that the newest remaining address takes its place.

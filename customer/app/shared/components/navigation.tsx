@@ -14,7 +14,10 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
   const productPage = useMatch('/produk/:slug')
   const titledPage = [
     useMatch('/keranjang') && { title: 'Keranjang', back: '/' },
-    useMatch('/akun/profil') && { title: 'Ubah profil', back: '/akun' }
+    useMatch('/akun/profil') && { title: 'Ubah profil', back: '/akun' },
+    useMatch('/akun/alamat') && { title: 'Alamat pengiriman', back: '/akun' },
+    useMatch('/akun/alamat/tambah') && { title: 'Tambah alamat', back: '/akun/alamat' },
+    useMatch('/akun/alamat/:id') && { title: 'Ubah alamat', back: '/akun/alamat' }
   ].find((page) => page !== null)
   const account = signedIn
     ? {

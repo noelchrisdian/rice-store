@@ -7,15 +7,28 @@ type FormFieldProps = Omit<TextFieldProps, 'children'> & {
   errors: string[] | undefined
   placeholder?: string
   prefix?: string
+  rows?: number
   suffix?: ReactNode
 }
 
-const FormField = ({ label, errors, placeholder, prefix, suffix, ...props }: FormFieldProps) => (
+const FormField = ({
+  label,
+  errors,
+  placeholder,
+  prefix,
+  rows,
+  suffix,
+  ...props
+}: FormFieldProps) => (
   <TextField fullWidth isInvalid={!!errors} {...props}>
     <Label>{label}</Label>
     <InputGroup fullWidth>
       {prefix && <InputGroup.Prefix>{prefix}</InputGroup.Prefix>}
-      <InputGroup.Input placeholder={placeholder} />
+      {rows ? (
+        <InputGroup.TextArea placeholder={placeholder} rows={rows} />
+      ) : (
+        <InputGroup.Input placeholder={placeholder} />
+      )}
       {suffix && <InputGroup.Suffix className="pe-0.5">{suffix}</InputGroup.Suffix>}
     </InputGroup>
     <FieldError>{errors?.[0]}</FieldError>

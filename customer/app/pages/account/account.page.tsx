@@ -4,6 +4,7 @@ import { Form, NavLink, replace, useNavigation } from 'react-router'
 import { useEffect, useState, ViewTransition } from 'react'
 
 import type { Route } from './+types/account.page'
+import { AddressesQuery } from '~/api/address/address.api'
 import { ApiError } from '~/shared/utils/api.utils'
 import { Breadcrumb } from '~/shared/components/breadcrumb'
 import { queryClient } from '~/shared/utils/query.utils'
@@ -12,11 +13,18 @@ import { UserQuery } from '~/api/user/user.api'
 
 const meta: Route.MetaFunction = () => [{ title: 'Akun - Toko Beras AD' }]
 
-const clientLoader = () =>
-  queryClient.query(UserQuery()).catch((error) => {
+const clientLoader = async () => {
+  const Ignore = (error: unknown) => {
     if (error instanceof ApiError && error.status === 401) throw error
     return null
-  })
+  }
+  const [user, addresses] = await Promise.all([
+    queryClient.query(UserQuery()).catch(Ignore),
+    queryClient.query(AddressesQuery()).catch(Ignore)
+  ])
+
+  return { addresses, user }
+}
 
 const clientAction = async () => {
   try {
@@ -31,7 +39,8 @@ const clientAction = async () => {
   return replace('/')
 }
 
-const AccountPage = ({ loaderData: user }: Route.ComponentProps) => {
+const AccountPage = ({ loaderData: { addresses, user } }: Route.ComponentProps) => {
+  const address = addresses?.[0]
   const signingOut = useNavigation().formMethod === 'POST'
   const [pictureName, setPictureName] = useState('auto')
 
@@ -73,7 +82,11 @@ const AccountPage = ({ loaderData: user }: Route.ComponentProps) => {
             {
               Icon: MapPin,
               title: 'Alamat pengiriman',
-              text: 'Tempat kami mengantar beras Anda',
+              text: address
+                ? `${address.label}, ${address.fullAddress}`
+                : addresses
+                  ? 'Belum ada alamat'
+                  : 'Tempat kami mengantar beras Anda',
               to: '/akun/alamat'
             }
           ].map(({ Icon, title, text, to }) => (
@@ -88,7 +101,11 @@ const AccountPage = ({ loaderData: user }: Route.ComponentProps) => {
                 <Icon aria-hidden className="size-5.5 shrink-0 text-accent-hover" />
                 <span className="min-w-0 grow">
                   <span className="block font-heading leading-snug font-semibold">{title}</span>
-                  <span className="mt-0.5 block text-sm leading-[1.45] text-muted">{text}</span>
+                  <span
+                    className={`mt-0.5 block text-sm leading-[1.45] text-muted ${to === '/akun/alamat' ? 'truncate' : ''}`}
+                  >
+                    {text}
+                  </span>
                 </span>
                 <ChevronRight aria-hidden className="size-5 shrink-0 text-muted" />
               </NavLink>

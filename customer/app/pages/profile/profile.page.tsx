@@ -51,7 +51,7 @@ const clientAction = async ({ request }: Route.ClientActionArgs) => {
 
 const ProfilePage = ({ loaderData: user }: Route.ComponentProps) => (
   <div className="mx-auto min-h-[calc(100svh-3.5rem)] max-w-152 lg:min-h-0 lg:pt-28">
-    <Breadcrumb page="Ubah profil" parent={{ label: 'Akun', to: '/akun' }} />
+    <Breadcrumb page="Ubah profil" parents={[{ label: 'Akun', to: '/akun' }]} />
     <div className="px-4 pt-4 sm:px-6 lg:pt-2">
       <ProfileSection user={user} />
       <PasswordSection phoneNumber={user.phoneNumber} />

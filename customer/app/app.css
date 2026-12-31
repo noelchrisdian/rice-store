@@ -116,12 +116,29 @@
     @apply h-12;
   }
 
-  .input-group[data-invalid='true']:has(input:focus) {
+  .input-group[data-invalid='true']:has(input:focus, textarea:focus) {
     @apply border-danger ring-danger;
   }
 
   .input-group__input {
     @apply px-3.5 sm:text-base;
+  }
+
+  .input-group__input[data-slot='input-group-textarea'] {
+    @apply resize-none py-2.75 leading-normal;
+  }
+
+  .toggle-button {
+    @apply h-11 rounded-xl border border-field-border bg-surface px-4 font-sans text-base font-semibold transition-[background-color,scale] duration-150 ease-out-quint;
+
+    &[data-selected='true'] {
+      @apply border-accent bg-accent-soft text-accent-hover;
+    }
+
+    &:active,
+    &[data-pressed='true'] {
+      @apply transform-none motion-safe:scale-97;
+    }
   }
 
   .input-group__prefix,
@@ -312,6 +329,26 @@
 
 .product-reviews {
   animation: none;
+}
+
+.address-map .leaflet-container {
+  background: var(--surface-secondary);
+  font: 400 12px/20px var(--font-sans);
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+}
+
+.address-map .leaflet-control-attribution {
+  padding: 0 6px;
+  background: rgb(255 255 255 / 0.85);
+  color: var(--foreground);
+}
+
+.address-map .leaflet-control-attribution a {
+  color: inherit;
 }
 
 ::-ms-reveal {
