@@ -1,3 +1,4 @@
+import { NavLink } from 'react-router'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 
@@ -14,7 +15,7 @@ type PaymentSectionProps = {
 dayjs.extend(utc)
 
 const PaymentSection = ({ description, order }: PaymentSectionProps) => {
-  const { payment, shipping, totalPrice } = order
+  const { _id, payment, shipping, totalPrice } = order
   const { method, old, total } = description
 
   return (
@@ -59,6 +60,16 @@ const PaymentSection = ({ description, order }: PaymentSectionProps) => {
           </div>
         )}
       </dl>
+      {['settlement', 'capture'].includes(payment.status) && (
+        <div className="mt-3 flex justify-end">
+          <NavLink
+            className="relative font-semibold text-accent underline underline-offset-4 transition-[color,opacity,scale] duration-150 ease-out-quint after:absolute after:-inset-x-2 after:-inset-y-2.5 hover:text-accent-hover motion-safe:active:scale-97 [&.pending]:opacity-50"
+            to={`/pesanan/${_id}/invoice`}
+          >
+            Lihat invoice
+          </NavLink>
+        </div>
+      )}
     </section>
   )
 }

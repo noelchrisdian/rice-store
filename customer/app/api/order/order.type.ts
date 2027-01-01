@@ -24,6 +24,7 @@ type Order = {
     quantity: number
     name: string
     price: number
+    weightPerUnit: number
     reviewed: boolean
   }[]
   payment: {

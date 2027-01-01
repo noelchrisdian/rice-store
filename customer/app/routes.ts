@@ -10,6 +10,7 @@ export default [
       route('checkout', 'pages/checkout/checkout.page.tsx'),
       route('pesanan', 'pages/orders/orders.page.tsx'),
       route('pesanan/:id', 'pages/order/order.page.tsx'),
+      route('pesanan/:id/invoice', 'pages/invoice/invoice.page.tsx'),
       route('pesanan/konfirmasi', 'pages/payment_result/payment_result.page.tsx'),
       route('akun', 'pages/account/account.page.tsx'),
       route('akun/profil', 'pages/profile/profile.page.tsx'),

@@ -314,6 +314,10 @@ Full screen on phones, 480px wide on desktop (owner, 2026-12-30). The photo is o
 
 Full screen on phones, 480px wide on desktop, like the crop window. The five stars are 36px in areas of 48px: gray outlines when empty, filled green when chosen, with a word such as "Bagus" beside "Penilaian". Photos are 80px, with a dark round button of 28px at the corner to remove them, and a dashed frame to add one. The line above the button is 12px, smaller than other text (owner, 2027-01-02).
 
+### Invoice
+
+One white card with text and lines only, no photos (owner, 2027-01-02). On all screens it has the edge of a receipt: square corners, and half circles of 5px cut out of the top and the bottom, 16px apart. From 640px, the rice is in columns. The printed page is always the wide layout on white, without the edge, also from a phone. "Lunas" is the light green pill of "Selesai" with a check mark, and on paper only the green word.
+
 ### Address card
 
 One white card for each address (owner, 2026-12-30). The label is in 18px semibold, with "Utama" beside it as a light green pill on the main one. A gray pencil and trash icon of 20px are at the top right, as in the cart (owner, 2026-12-31). Below are the recipient, the phone number, the address and the notes, then "Jadikan utama" as a green word. When another address becomes the main one, or one is deleted, the cards slide to their new place in 200ms, the new main one above the others.
@@ -358,9 +362,10 @@ Quick choices for a field, such as "Rumah", are buttons of 44px below it. The ch
 - When a filter loads, the old orders stay at half strength, so that the page does not jump.
 - The line between the steps of an order grows from the left in 300ms, then the mark of the current step grows into place. After "Salin", the icon is a check mark for 1.2 seconds (owner, 2027-01-02).
 - In the review form, the chosen stars fill one after the other from the left, 30ms apart and 200ms each. After removing a photo, the next ones slide into its place in 200ms.
+- The invoice comes out from the top like paper from a printer, in 500ms with the curve of the drawer. Then "Lunas" is stamped on it in 200ms: it fades in and becomes smaller from scale 1.2. Nothing else on the page moves (owner, 2027-01-02).
 - "Pilih beras" and "Produk" scroll smoothly to the products. A new page starts at the top without this movement.
 - The form card fades in and grows from scale 0.98 in 250ms when the page opens. It plays again between the sign-in and sign-up pages, because their cards have a different size. Error messages fade in for 200ms. The icon of the eye button grows into place in 150ms.
-- Movement uses the curve `--ease-out-quint` of HeroUI. Animate only opacity, colors and scale. Drawers also slide, because they follow the finger, the pin lifts while the map is dragged, and the photo moves from a product card to the product page. After removing a rice from the cart, the rows below it slide up in 200ms (owner, 2026-12-29). After "Urungkan", the rice fades in and grows from scale 0.98 in 250ms, like the form card (owner, 2026-12-30).
+- Movement uses the curve `--ease-out-quint` of HeroUI. Animate only opacity, colors and scale. Drawers also slide, because they follow the finger, the pin lifts while the map is dragged, the invoice comes out like paper, and the photo moves from a product card to the product page. After removing a rice from the cart, the rows below it slide up in 200ms (owner, 2026-12-29). After "Urungkan", the rice fades in and grows from scale 0.98 in 250ms, like the form card (owner, 2026-12-30).
 - **From a card to its page:** the photo of the pressed card moves and grows into the photo of the product page in 300ms, with the curve of the drawer. It uses `<ViewTransition>` of React. Going back has no movement. The profile picture moves in the same way from `/akun` to the profile page (owner, 2026-12-30).
 - Everything that the buyer can press becomes slightly smaller: 0.97, large cards 0.98, single icons 0.9. Phones show no other reaction to a touch, except the rows of the account page and the checkout, which only change their color. This includes the photo and the name in the cart, and plus and minus.
 - While a page loads after a press in the navigation, the pressed item has the light green background.

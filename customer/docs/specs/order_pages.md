@@ -1,7 +1,7 @@
 # Order pages
 
 - **Date**: 2027-01-01
-- **Status**: phases 1 and 2 are built and approved (owner, 2027-01-02). The sketches for phase 3 come later
+- **Status**: all three phases are built and approved (owner, 2027-01-02)
 - **Built pages of phase 1**: [phone](../design/orders/phone.jpg), [desktop](../design/orders/desktop.jpg)
 - **URL**: `/pesanan` (list) and `/pesanan/<id>` (details), only for signed-in buyers
 - **Look**: [DESIGN.md](../DESIGN.md), and the [payment result](checkout_page.md)
@@ -16,7 +16,7 @@ Each phase has its own sketches, approval and commit (owner, 2027-01-01).
 
 1. **List and details.** This document.
 2. **Reviews.** The decisions are in [Phase 2](#phase-2-reviews).
-3. **Invoice.** The decisions are in [Phase 3](#phase-3-invoice).
+3. **Invoice.** See [Phase 3](#phase-3-invoice).
 
 ### Not in phase 1
 
@@ -313,11 +313,92 @@ A buyer tells others how the rice was, in less than a minute, without leaving th
 
 ## Phase 3: invoice
 
-Decided on 2027-01-01, not specified in detail yet. The sketches come later, in their own phase.
+- **Status**: built and approved (owner, 2027-01-02). The sketches were approved with one change, the edge of a receipt.
+- **Built page**: [phone and paper](../design/orders/invoice_phone.jpg), [desktop](../design/orders/invoice_desktop.jpg)
 
-- **URL:** `/pesanan/<id>/invoice`. The link "Lihat invoice" is in the payment card of the details, not in the list.
-- **When:** only after the payment, so for COD after the delivery.
-- **Shop:** name, the address of the footer and the WhatsApp number. Not the address, email and phone number of the old invoice.
-- **Buyer:** recipient, phone number and address of the order.
-- **Order:** number, dates, method, each rice with its price at the time of purchase, shipping fee, total, and "Lunas". No tax line.
-- **PDF:** "Cetak atau simpan PDF" uses the print window of the browser, not a stored PDF (owner, 2027-01-01). The order already keeps names and prices, and a stored file with a name and an address needs protected links. A stored PDF becomes useful if invoices are sent by email or are needed for tax.
+A buyer finds the proof of a paid order, and prints it or saves it as a PDF.
+
+### Not in phase 3
+
+- **A stored PDF or an invoice by email.** The order already keeps names and prices, and a stored file with a name and an address needs protected links. A stored PDF becomes useful if invoices are sent by email or are needed for tax.
+- **A tax line or a tax number.** This is a proof of payment, not a "faktur pajak".
+- **A link in the order list,** and a button to share the invoice.
+- **The invoice for the admin.** It belongs to the new admin app.
+- **Changes on the server.** `GET /customers/orders/:id` sends everything.
+
+### Decisions
+
+| Subject | Decision | Source |
+| --- | --- | --- |
+| URL | `/pesanan/<id>/invoice`, only for the buyer of the order | Owner, 2027-01-01 |
+| Link | "Lihat invoice" in the payment card of the details, not in the list | Owner, 2027-01-01 |
+| When | Only after the payment, so for COD after the delivery | Owner, 2027-01-01 |
+| Shop | Name, address of the footer, WhatsApp number | Owner, 2027-01-01 |
+| Buyer | Recipient, address and phone number of the order | Owner, 2027-01-01 |
+| Order | Number, dates, method, each rice with its price at the time of purchase, shipping fee, total, "Lunas" | Owner, 2027-01-01 |
+| PDF | The print window of the browser | Owner, 2027-01-01 |
+| Place of the link | At the right, 12px below the total, like "Beri ulasan" | Owner, 2027-01-02 |
+| Invoice number | The order number. There is no second number | Owner, 2027-01-02 |
+| Package weight | After the name of the rice, such as "Beras Mentik Wangi 5 kg", because a price always shows its weight | Owner, 2027-01-02 |
+| Dates | Without the time. The details show it | Owner, 2027-01-02 |
+| Edge on all screens | Like a receipt, subtle and perforated at the top and the bottom. The layout of the desktop stays wide, with columns | Owner, 2027-01-02 |
+| Paper | The same from each device: the layout of the desktop, without the edge of a receipt | Owner, 2027-01-02 |
+
+### When the invoice exists
+
+| Order | Invoice |
+| --- | --- |
+| Payment `settlement` or `capture` | Yes. The server sets `settlement` for COD when the admin marks the order as delivered |
+| Not paid yet, also COD before the delivery | No |
+| Cancelled, or the time is over | No |
+| Payment taken back by the bank (`deny` after the payment) | No, also if it existed before |
+
+Without an invoice, the link is not there, and its URL opens the details of the order. An unknown order or the order of another buyer shows the same 404 page as the details.
+
+### Wording
+
+| Place | Text |
+| --- | --- |
+| Link in the details | Lihat invoice |
+| Title of the page | Invoice |
+| Title of the tab, and name of the PDF | Invoice 21E30953 - Toko Beras AD |
+| Button | Simpan PDF (owner, 2027-01-02) |
+| Labels | Untuk, Dipesan, Dibayar, Metode pembayaran |
+| Columns from 640px and on paper | Beras, Jumlah, Harga, Subtotal |
+| Sums | Harga beras, Ongkos kirim, Total |
+| Mark | Lunas |
+
+### Look
+
+- **One white card,** as wide as the order list on desktop. It has the edge of a receipt: square corners, and half circles of 5px cut out of the top and the bottom, 16px apart. Its shadow is a little stronger than that of other cards, because the cuts are difficult to see in white on Rice White. From top to bottom: shop and invoice number, buyer and dates, rice, sums, "Lunas".
+- **Phones:** the bar at the top has the title "Invoice" and the back arrow. Each rice has two lines, as in the details. The button is below the card.
+- **Desktop:** the button is at the right of the title. Each rice is one row with columns. The breadcrumb is Beranda, Pesanan, the order number, Invoice.
+- **The WhatsApp number is a link** with the same message as in the details.
+- No photos of the rice, because they cost ink and the invoice does not need them.
+- **Motion:** the receipt comes out from the top like paper from a printer in 500ms, then "Lunas" is stamped on it in 200ms. It plays once when the page opens, and not again after the print window closes. The title, the button and the footer stay still, and the button works from the start. With reduced motion, the receipt only fades in.
+- While the invoice loads, the link "Lihat invoice" is at half strength.
+
+### Paper and PDF
+
+- Only the card is printed, without navigation, title, button, footer, shadow and green background behind "Lunas".
+- The paper always has the columns of the desktop, also when the buyer prints from a phone.
+- A rice is never split between two pages.
+- The paper is complete also when somebody prints while the receipt still moves.
+- The page has no margin of its own and the card has 15mm of space instead, so that Chrome does not add its lines with the date and the URL.
+- A PDF is always A4. An order with more than about 14 kinds of rice continues on a second page.
+
+**Known limits**
+
+- Browsers inside other apps, such as Instagram, often have no print window. There, the button does nothing. The buyer opens the page in Chrome or Safari.
+- After a manual refund, the invoice still says "Lunas", because the server does not know about the refund.
+
+### Code
+
+- New: `pages/invoice/invoice.page.tsx`, with the `clientLoader` of the details (`LoadOrder`), the payment check, and the page size for the printer.
+- Changed: the route, the title in the top bar, the footer on phones, the link in `payment.section.tsx`, `weightPerUnit` in the order type, and the receipt edge in `app.css`. Its variant `wide` means "from 640px, or on paper". The navigation, breadcrumb and footer have `print:hidden`.
+- No new package.
+
+### Checks
+
+- **By Claude, with mocked replies:** each row of the table "When the invoice exists", COD, 1 and 30 kinds of rice, a long name and address, a deleted rice, a changed price, keyboard, 320px to 1440px, and a real PDF from Chrome in A4, also from the phone width.
+- **By the owner on staging:** save the invoice of one paid order as a PDF on a phone.

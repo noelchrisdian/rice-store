@@ -11,6 +11,7 @@ type NavigationProps = {
 const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
   const { hash, pathname } = useLocation()
   const navigate = useNavigate()
+  const invoicePage = useMatch('/pesanan/:id/invoice')
   const paymentPage = useMatch('/pesanan/konfirmasi')
   const productPage = useMatch('/produk/:slug')
   const titledPage = [
@@ -18,6 +19,7 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
     useMatch('/checkout') && { title: 'Checkout', back: '/keranjang' },
     paymentPage && { title: 'Pembayaran', back: '/' },
     useMatch('/pesanan/:id') && { title: 'Detail pesanan', back: '/pesanan' },
+    invoicePage && { title: 'Invoice', back: `/pesanan/${invoicePage.params.id}` },
     useMatch('/akun/profil') && { title: 'Ubah profil', back: '/akun' },
     useMatch('/akun/alamat') && { title: 'Alamat pengiriman', back: '/akun' },
     useMatch('/akun/alamat/tambah') && { title: 'Tambah alamat', back: '/akun/alamat' },
@@ -65,7 +67,7 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
   return (
     <>
       {productPage || titledPage ? (
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-background px-1.5 text-accent-hover sm:px-3.5 lg:hidden">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-background px-1.5 text-accent-hover sm:px-3.5 lg:hidden print:hidden">
           <button
             aria-label="Kembali"
             className="grid size-11 cursor-pointer place-items-center rounded-full transition-[scale] duration-150 ease-out-quint motion-safe:active:scale-90"
@@ -110,7 +112,7 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
 
       <nav
         aria-label="Navigasi utama"
-        className="glass fixed top-7 left-1/2 z-20 hidden h-15 -translate-x-1/2 items-center pr-3 pl-7 whitespace-nowrap lg:flex"
+        className="glass fixed top-7 left-1/2 z-20 hidden h-15 -translate-x-1/2 items-center pr-3 pl-7 whitespace-nowrap lg:flex print:hidden"
       >
         <Link className="mr-5 font-heading text-xl font-semibold text-accent-hover" to="/">
           Toko Beras AD

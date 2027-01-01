@@ -7,7 +7,7 @@ type BreadcrumbProps = {
 }
 
 const Breadcrumb = ({ page, parents = [] }: BreadcrumbProps) => (
-  <nav aria-label="Jejak halaman" className="mb-4 hidden px-6 text-sm leading-6 lg:block">
+  <nav aria-label="Jejak halaman" className="mb-4 hidden px-6 text-sm leading-6 lg:block print:hidden">
     <ol className="flex items-center gap-2">
       {[{ label: 'Beranda', to: '/' }, ...parents].map(({ label, to }) => (
         <li className="flex items-center gap-2" key={to}>

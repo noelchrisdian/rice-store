@@ -7,12 +7,13 @@ const Footer = () => {
     useMatch('/keranjang'),
     useMatch('/checkout'),
     useMatch('/pesanan/:id'),
+    useMatch('/pesanan/:id/invoice'),
     useMatch('/akun/:page/*')
   ].some(Boolean)
 
   return (
     <footer
-      className={`[--focus:white] bg-foreground pt-9 text-separator lg:mt-18 lg:pt-14 lg:pb-8 ${actionPage ? 'mt-8 pb-[calc(2rem+env(safe-area-inset-bottom))]' : 'mt-14 pb-[calc(7rem+env(safe-area-inset-bottom))]'}`}
+      className={`[--focus:white] bg-foreground pt-9 text-separator lg:mt-18 lg:pt-14 lg:pb-8 print:hidden ${actionPage ? 'mt-8 pb-[calc(2rem+env(safe-area-inset-bottom))]' : 'mt-14 pb-[calc(7rem+env(safe-area-inset-bottom))]'}`}
     >
       <div className="mx-auto grid max-w-7xl gap-7 px-4 sm:grid-cols-[2fr_1fr_1fr] sm:px-6">
         <div>
