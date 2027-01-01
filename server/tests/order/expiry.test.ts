@@ -6,7 +6,7 @@ import { ErrorLogModel as ErrorLogs } from '../../src/shared/service/error_log.s
 import { events } from '../support/events.ts'
 import { ExpireOrdersHelper, StartOrderExpiryJob } from '../../src/api/order/order.helper.ts'
 import { InventoryModel as Inventories } from '../../src/api/inventory/inventory.model.ts'
-import { midtrans } from '../support/midtrans.ts'
+import { midtrans, MidtransFailure } from '../support/midtrans.ts'
 import { OrderModel as Orders } from '../../src/api/order/order.model.ts'
 
 const PAST = new Date('2020-01-01')
@@ -131,6 +131,65 @@ describe('the expiry of unpaid orders', () => {
         }
       ])
     )
+  })
+})
+
+describe('a notification that never arrived', () => {
+  const FUTURE = new Date('2100-01-01')
+
+  it('marks the order as paid before its time limit', async () => {
+    const { order, inventory } = await CreateReservedOrder({ payment: { expiryTime: FUTURE } })
+    midtrans.status.mockResolvedValue({
+      order_id: String(order._id),
+      transaction_id: 'transaction-1',
+      transaction_status: 'settlement'
+    })
+
+    await ExpireOrdersHelper()
+
+    expect(await Orders.findById(order._id).lean()).toMatchObject({
+      payment: {
+        status: 'settlement',
+        paidAt: expect.any(Date),
+        midtransTransactionID: 'transaction-1'
+      },
+      shipping: { status: 'processing' }
+    })
+    expect((await Inventories.findById(inventory._id))!.remaining).toBe(95)
+    expect(midtrans.cancelSnap).not.toHaveBeenCalled()
+    expect(events.map(({ data }) => data.type)).toEqual(['PAID'])
+  })
+
+  it.each<[string, (id: string) => void]>([
+    [
+      'the buyer has not chosen a payment yet',
+      () => midtrans.status.mockRejectedValue(MidtransFailure('404' as never, 'Not found'))
+    ],
+    [
+      'the payment is pending',
+      (order_id) =>
+        midtrans.status.mockResolvedValue({ order_id, transaction_status: 'pending' })
+    ]
+  ])('changes and logs nothing when %s', async (_name, answer) => {
+    const { order } = await CreateReservedOrder({ payment: { expiryTime: FUTURE } })
+    answer(String(order._id))
+    const print = vi.spyOn(console, 'error')
+
+    await ExpireOrdersHelper()
+
+    expect(midtrans.status).toHaveBeenCalledExactlyOnceWith(String(order._id))
+    expect(await Orders.findById(order._id).lean()).toEqual(order.toObject())
+    expect(midtrans.cancelSnap).not.toHaveBeenCalled()
+    expect(midtrans.cancel).not.toHaveBeenCalled()
+    expect(print).not.toHaveBeenCalled()
+  })
+
+  it('does not ask Midtrans about a COD order', async () => {
+    await CreateReservedOrder({ payment: { method: 'cod', expiryTime: undefined } })
+
+    await ExpireOrdersHelper()
+
+    expect(midtrans.status).not.toHaveBeenCalled()
   })
 })
 

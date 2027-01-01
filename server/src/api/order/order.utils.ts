@@ -287,22 +287,25 @@ const CancelSnapSession = async (token: string): Promise<boolean> => {
   throw UnclearPayment(`snap cancel ${response.status} ${messages.join(', ')}`)
 }
 
+const GetMidtransStatus = async (orderId: string): Promise<MidtransStatus | null> => {
+  try {
+    return await InitializeMidtransClient().transaction.status(orderId)
+  } catch (error) {
+    if (String((error as { httpStatusCode?: unknown }).httpStatusCode) === '404') return null
+    throw UnclearPayment(error)
+  }
+}
+
 const CloseMidtransPayment = async (
   orderId: string,
   token?: string | null
 ): Promise<MidtransStatus | null> => {
   const onProgress = token ? await CancelSnapSession(token) : false
 
-  const core = InitializeMidtransClient()
-  let status: MidtransStatus
-  try {
-    status = await core.transaction.status(orderId)
-  } catch (error) {
-    if (String((error as { httpStatusCode?: unknown }).httpStatusCode) === '404') {
-      if (onProgress) throw UnclearPayment('on progress but no transaction')
-      return null
-    }
-    throw UnclearPayment(error)
+  const status = await GetMidtransStatus(orderId)
+  if (!status) {
+    if (onProgress) throw UnclearPayment('on progress but no transaction')
+    return null
   }
 
   if (
@@ -315,7 +318,7 @@ const CloseMidtransPayment = async (
   if (['cancel', 'deny', 'expire', 'failure'].includes(status.transaction_status)) return null
 
   try {
-    await core.transaction.cancel(orderId)
+    await InitializeMidtransClient().transaction.cancel(orderId)
   } catch (error) {
     throw UnclearPayment(error)
   }
@@ -464,6 +467,7 @@ export {
   CreateMidtransSnap,
   CreateReservedStocks,
   GetCheckoutCart,
+  GetMidtransStatus,
   InitializeMidtransClient,
   OrderFilterOptions,
   RestoreReservedStocks

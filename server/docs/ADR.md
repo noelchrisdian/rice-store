@@ -50,6 +50,7 @@ This file holds the decisions, the audit findings (F, P, X and S numbers) and th
 - **Alternatives for expiry**: (A) A periodic server job expires pending orders after `payment.expiry_time` and restores stock. (B) Expire old orders when someone opens a list or creates an order. (C) Reserve stock only after payment.
 - **Alternatives for a payment on a cancelled order**: (1) Automatic refund. (2) Reopen the order if stock is available. (3) Flag it for an admin.
 - **Decision**: A with 3. The time limit stays at the current 24 hours (`payment.expiry_time`), because no different value was given. Also set `expiry` in the Snap request to match `expiry_time`, and call the Snap session cancel endpoint before the local cancellation.
+- **Added on 2027-01-01**: the job also asks Midtrans about unpaid online orders before their time limit. Midtrans repeats a failed notification only a few times, so a paid order could stay unpaid for up to 24 hours.
 - **Consequences**: A needs a process that always runs, and a check with Midtrans before it releases stock. C removes the abandoned-stock problem but permits payment for stock that is already sold.
 - **References**: [Cancel a Snap session](https://docs.midtrans.com/reference/cancel-a-snap-session), [Expire a Snap session](https://docs.midtrans.com/reference/expire-a-snap-session)
 

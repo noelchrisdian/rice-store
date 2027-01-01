@@ -22,6 +22,7 @@ import {
   CreateMidtransSnap,
   CreateReservedStocks,
   GetCheckoutCart,
+  GetMidtransStatus,
   InitializeMidtransClient,
   OrderFilterOptions
 } from './order.utils.ts'
@@ -269,14 +270,20 @@ const CancelOrderHelper = async (id: string, user: UserAuthentication): Promise<
 const ExpireOrdersHelper = async (): Promise<void> => {
   const orders = await Orders.find({
     'payment.status': 'pending',
-    'payment.expiryTime': { $lte: new Date() }
+    'payment.expiryTime': { $ne: null }
   })
-    .select('payment.midtransTransactionID')
+    .select('payment.expiryTime payment.midtransTransactionID')
     .lean()
 
   for (const order of orders) {
     try {
       const id = String(order._id)
+      if (dayjs().isBefore(order.payment?.expiryTime)) {
+        const status = await GetMidtransStatus(id)
+        if (status) await ApplyMidtransStatus(status)
+        continue
+      }
+
       const paid = await CloseMidtransPayment(id, order.payment?.midtransTransactionID)
       if (paid) {
         await ApplyMidtransStatus(paid)
