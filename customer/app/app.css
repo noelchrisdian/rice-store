@@ -418,6 +418,12 @@
   animation: grow 250ms 100ms var(--ease-out-quint) backwards;
 }
 
+.star-fill {
+  animation:
+    fill 200ms var(--ease-out-quint) backwards,
+    settle 200ms var(--ease-out-quint);
+}
+
 .step-line {
   transform-origin: left;
   animation: extend 300ms var(--ease-out-quint);
@@ -476,6 +482,19 @@
   }
 }
 
+@keyframes fill {
+  from {
+    color: var(--field-border);
+    fill: var(--color-accent-soft);
+  }
+}
+
+@keyframes settle {
+  from {
+    scale: 0.8;
+  }
+}
+
 @keyframes extend {
   from {
     scale: 0 1;
@@ -506,6 +525,7 @@
   }
 
   .added-icon,
+  .star-fill,
   .step-line,
   .step-mark,
   ::view-transition-group(.moving-photo),

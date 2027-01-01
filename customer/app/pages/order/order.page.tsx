@@ -11,6 +11,7 @@ import { DescribeOrder, LoadOrder } from '~/shared/utils/order.utils'
 import { ItemSection } from './item.section'
 import { OrderQuery } from '~/api/order/order.api'
 import { PaymentSection } from './payment.section'
+import { SendReview } from './review.utils'
 import { StatusSection } from './status.section'
 
 const meta: Route.MetaFunction = ({ params }) => [
@@ -19,8 +20,12 @@ const meta: Route.MetaFunction = ({ params }) => [
 
 const clientLoader = ({ params }: Route.ClientLoaderArgs) => LoadOrder(params.id)
 
-const clientAction = ({ request }: Route.ClientActionArgs) =>
-  request.method === 'DELETE' ? CancelOrderToCart(request) : BuyAgain(request)
+const clientAction = ({ params, request }: Route.ClientActionArgs) =>
+  request.method === 'DELETE'
+    ? CancelOrderToCart(request)
+    : request.method === 'PUT'
+      ? SendReview(params.id, request)
+      : BuyAgain(request)
 
 const OrderPage = ({ loaderData }: Route.ComponentProps) => {
   const fetcher = useFetcher()
@@ -61,6 +66,7 @@ const OrderPage = ({ loaderData }: Route.ComponentProps) => {
           />
           <ItemSection
             closed={['Selesai', 'Dibatalkan'].includes(status)}
+            delivered={status === 'Selesai'}
             products={products}
           />
           <section className="rounded-2xl bg-surface p-4 shadow-surface lg:p-6">

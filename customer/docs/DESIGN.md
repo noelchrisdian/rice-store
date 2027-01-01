@@ -284,6 +284,8 @@ The list has one white card for each order, and the complete card opens the deta
 
 In the details, the steps "Diproses", "Dikirim" and "Selesai" are circles of 28px in one row. A finished step is green with a white check mark, the current one is Soft Leaf with a green edge and a dot, the others are white with a gray edge (owner, 2027-01-02). The WhatsApp logo is Deep Leaf, so that buyers recognize it. All measures are in [order_pages.md](specs/order_pages.md).
 
+"Beri ulasan" in the details is a green underlined link at the right, 12px below the price, not a button, because too many buttons make the page restless. A reviewed rice has "Sudah diulas" there, in Stem Gray with a check mark (owner, 2027-01-02).
+
 Without orders, or when nothing matches the filters, there is only a flat illustration of 200 x 160px with a title, in the center of the screen (owner, 2027-01-01).
 
 ### Row with a link
@@ -307,6 +309,10 @@ If the question is about deleting, such as "Hapus alamat ini?", the button to co
 ### Crop window
 
 Full screen on phones, 480px wide on desktop (owner, 2026-12-30). The photo is on Night Leaf with a round frame, 24px from the edge of the area. Below it are a slider and one green button. The slider has a line of 6px, green up to a white circle of 24px with a green edge.
+
+### Review form
+
+Full screen on phones, 480px wide on desktop, like the crop window. The five stars are 36px in areas of 48px: gray outlines when empty, filled green when chosen, with a word such as "Bagus" beside "Penilaian". Photos are 80px, with a dark round button of 28px at the corner to remove them, and a dashed frame to add one. The line above the button is 12px, smaller than other text (owner, 2027-01-02).
 
 ### Address card
 
@@ -351,6 +357,7 @@ Quick choices for a field, such as "Rumah", are buttons of 44px below it. The ch
 - Products and reviews fade in for 200ms when their data arrives.
 - When a filter loads, the old orders stay at half strength, so that the page does not jump.
 - The line between the steps of an order grows from the left in 300ms, then the mark of the current step grows into place. After "Salin", the icon is a check mark for 1.2 seconds (owner, 2027-01-02).
+- In the review form, the chosen stars fill one after the other from the left, 30ms apart and 200ms each. After removing a photo, the next ones slide into its place in 200ms.
 - "Pilih beras" and "Produk" scroll smoothly to the products. A new page starts at the top without this movement.
 - The form card fades in and grows from scale 0.98 in 250ms when the page opens. It plays again between the sign-in and sign-up pages, because their cards have a different size. Error messages fade in for 200ms. The icon of the eye button grows into place in 150ms.
 - Movement uses the curve `--ease-out-quint` of HeroUI. Animate only opacity, colors and scale. Drawers also slide, because they follow the finger, the pin lifts while the map is dragged, and the photo moves from a product card to the product page. After removing a rice from the cart, the rows below it slide up in 200ms (owner, 2026-12-29). After "Urungkan", the rice fades in and grows from scale 0.98 in 250ms, like the form card (owner, 2026-12-30).

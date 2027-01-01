@@ -148,7 +148,7 @@ Known limit: if Cloudinary and MongoDB both fail directly after an upload, or th
 
 ## Phase 3: review images
 
-`Review.images` is a list of 0 to 3 images, with the same form as the product images. The rating and the comment stay required.
+`Review.images` is a list of 0 to 3 images, with the same form as the product images. The rating and the comment stay required. A comment has 5 to 1000 characters, and a line break counts as one (owner, 2027-01-02).
 
 `POST /customers/orders/:orderId/products/:productId/review` takes the files in the form field `images`. A request without images can still be JSON.
 

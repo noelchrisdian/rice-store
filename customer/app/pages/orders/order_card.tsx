@@ -1,5 +1,5 @@
-import { Chip } from '@heroui/react'
-import { NavLink } from 'react-router'
+import { buttonVariants, Chip } from '@heroui/react'
+import { Link, NavLink } from 'react-router'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 
@@ -21,9 +21,14 @@ const COLORS = {
 } as const
 
 const OrderCard = ({ order }: { order: Order }) => {
-  const { _id, createdAt, payment, products } = order
+  const { _id, createdAt, payment, products, shipping } = order
   const { arrival, status, total } = DescribeOrder(order)
   const unpaid = status === 'Belum dibayar'
+  const reviewable =
+    status === 'Selesai' &&
+    shipping.deliveredAt &&
+    dayjs().diff(shipping.deliveredAt, 'day') < 7 &&
+    products.some(({ product, reviewed }) => product && !reviewed)
   const date = dayjs(createdAt).utcOffset(7).locale('id').format('D MMMM YYYY')
   const deadline =
     unpaid &&
@@ -83,7 +88,21 @@ const OrderCard = ({ order }: { order: Order }) => {
                 url={payment.url}
               />
             )}
-            {['Selesai', 'Dibatalkan'].includes(status) &&
+            {reviewable && (
+              <Link
+                className={buttonVariants({
+                  className: 'border-field-border text-accent',
+                  fullWidth: true,
+                  variant: 'outline'
+                })}
+                to={`/pesanan/${_id}#beras`}
+              >
+                Beri ulasan
+                <span className="sr-only"> pesanan {date}</span>
+              </Link>
+            )}
+            {!reviewable &&
+              ['Selesai', 'Dibatalkan'].includes(status) &&
               products.some(({ product }) => product) && (
                 <BuyAgainButton
                   className="h-11!"

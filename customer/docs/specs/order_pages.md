@@ -1,7 +1,7 @@
 # Order pages
 
 - **Date**: 2027-01-01
-- **Status**: phase 1 is built and approved (owner, 2027-01-02). The sketches for phases 2 and 3 come later (owner, 2027-01-01)
+- **Status**: phases 1 and 2 are built and approved (owner, 2027-01-02). The sketches for phase 3 come later
 - **Built pages of phase 1**: [phone](../design/orders/phone.jpg), [desktop](../design/orders/desktop.jpg)
 - **URL**: `/pesanan` (list) and `/pesanan/<id>` (details), only for signed-in buyers
 - **Look**: [DESIGN.md](../DESIGN.md), and the [payment result](checkout_page.md)
@@ -213,13 +213,103 @@ The requests need no change:
 
 ## Phase 2: reviews
 
-Decided on 2027-01-01, not specified in detail yet. The sketches come later, in their own phase.
+- **Status**: built and approved (owner, 2027-01-02).
+- **Built form**: [phone](../design/orders/review_phone.jpg), [desktop](../design/orders/review_desktop.jpg)
 
-- **Where:** each rice of a delivered order has "Beri ulasan". In the list, the button opens the details.
-- **Form:** full screen on phones, a pop-up on desktop.
-- **Fields:** stars, required and empty at the start. Comment, required, at least 5 characters. Up to 3 photos, optional, which the app makes smaller before sending.
-- **Above "Kirim ulasan":** "Ulasan tampil dengan nama dan foto profil Anda, dan tidak bisa diubah setelah dikirim."
-- **Afterwards:** the rice shows "Sudah diulas". A deleted rice can't get a review.
+A buyer tells others how the rice was, in less than a minute, without leaving the order.
+
+### Not in phase 2
+
+- **Changing or deleting a review.** The server has no request for it.
+- **The own review in the order.** The order only knows that there is one. The review is on the product page while it is one of the newest 5.
+- **Changes on the server** for writing a review. All requests exist.
+
+### Decisions
+
+| Subject | Decision | By |
+| --- | --- | --- |
+| Where | Each rice of a delivered order has "Beri ulasan" in the details. In the list, the button opens the details | Owner, 2027-01-01 |
+| Form | Full screen on phones, a pop-up on desktop | Owner, 2027-01-01 |
+| Fields | Stars, required and empty at the start. Comment, required, 5 to 1000 characters, where a line break is one. Up to 3 photos, optional, which the app makes smaller | Owner, 2027-01-01 and 2027-01-02 (maximum) |
+| After sending | The rice shows "Sudah diulas". A deleted rice can't get a review | Owner, 2027-01-01 |
+| Start in the details | An underlined link at the right, below the price, not a button, because the page had too many buttons. The old client had it at the same place | Owner, 2027-01-02 |
+| Button in the list | "Beri ulasan" in the first 7 days after the delivery, then "Beli lagi" | Owner, 2027-01-02 |
+| Reviews on the product page | The newest 5 with any number of stars. This is so already | Owner, 2027-01-02 |
+| Reviews on the home page | No change: only those with 5 stars | Owner, 2027-01-02 |
+| Same rice in two orders | One review for each order, as the server does it | Follows the server |
+
+**Why 7 days:** a card has at most one button. Without a limit, a buyer who never writes reviews would never see "Beli lagi" in the list, and buying the same rice again is the goal of these pages. In the details, the link and "Beli lagi" stay without a limit.
+
+### Text
+
+| Part | Text |
+| --- | --- |
+| Link, button in the list, title of the form | Beri ulasan. For screen readers, the link has the name of the rice |
+| Stars | Penilaian. The word beside it: Buruk, Kurang, Cukup, Bagus, Sangat bagus |
+| Comment | Ulasan. Placeholder: Contoh: nasinya pulen dan wangi |
+| Photos | Foto (opsional, maksimal 3), Tambah. For screen readers: Hapus foto 1 |
+| Above the button | Ulasan tidak bisa diubah setelah dikirim. Without a period, and without the earlier words about the name and the profile picture (owner, 2027-01-02) |
+| Main button | Kirim ulasan |
+| Reviewed rice | Sudah diulas |
+| Sent | Ulasan terkirim, terima kasih |
+
+| Problem | Text |
+| --- | --- |
+| No stars | Pilih jumlah bintang |
+| Comment too short | Tulis ulasan minimal 5 karakter |
+| Comment too long | Ulasan maksimal 1000 karakter |
+| More than 3 photos chosen | Maksimal 3 foto. The first ones are added |
+| A file is not a photo | Foto ini tidak bisa dibuka, pilih foto lain |
+| Reviewed already, for example in another tab | Beras ini sudah diulas |
+| Rice deleted in the meantime | Beras ini sudah tidak dijual, jadi tidak bisa diulas |
+| Server fails | Ulasan belum terkirim, coba lagi |
+| No connection | Koneksi terputus, coba lagi |
+
+### Layout
+
+**Details.** "Beri ulasan" is a green, semibold, underlined link, 12px below the price of its rice and at the same right edge, at all widths. The area for the finger is 44px high. If the price does not fit beside the quantity, as at 320px, it also goes to the right edge, so that price and link stay together. "Sudah diulas" is at the same place in Stem Gray with a check mark and without a line, because green means that you can press it. The space between two rice is 20px. A line separates "Beli lagi", because it belongs to the complete order.
+
+**Form.** From top to bottom: photo of 56px with the name of the rice, stars, comment, photos, the line about changing, "Kirim ulasan". The words in brackets after "Foto" are 14px, and the line above the button is 12px (owner, 2027-01-02). A star is 36px in an area of 48px, so all five fit at 320px. The comment has 4 lines and then scrolls. Photos are 80px, with a round button to remove each one. With 3 photos, "Tambah" disappears.
+
+- **Phones:** full screen, with a cross at the left and the title in the center, like the crop window. The main button is at the end of the form, because the keyboard would push a fixed button over the fields.
+- **From 1024px:** a pop-up of 480px. On a low screen, the title stays and the form scrolls.
+
+### Behavior
+
+- **"Beri ulasan" in the list** opens the details at the card "Beras". It is there while at least one rice of the order can still get a review.
+- **Closing** with the cross, the back button, Escape or a press beside the pop-up keeps everything in the form until the buyer leaves the order. So there is no question before closing.
+- **Errors** appear after "Kirim ulasan", and the first wrong field gets the focus. An error disappears when its field is corrected.
+- **Photos** appear at once. While the review is sent, the app makes them smaller: the long side becomes at most 1600px, as JPEG. This also removes the place where the photo was taken, because reviews are public.
+- **While sending,** the button shows a spinner, and the form can't be changed or closed.
+- **After sending,** the form closes, the rice shows "Sudah diulas" and the message appears. The product page loads its reviews again.
+- **If the connection fails after the server saved the review,** sending again gives "Beras ini sudah diulas", and the rice shows it.
+- **Session ended:** sign-in page, then back to the order. What was typed is lost.
+- **Keyboard:** the stars are one group of radio buttons, so the arrow keys choose.
+
+### Motion
+
+- A star becomes slightly smaller when pressed (0.9). Then the new stars fill from the left, each in 200ms and 30ms after the one before, and grow from 0.8. Stars that were already chosen do not move, and fewer stars only change their color in 150ms. With a pointer, the stars up to it are Soft Leaf.
+- The word beside "Penilaian" fades in for 200ms.
+- A photo fades in for 200ms when it is ready. After removing one, the tiles behind it slide to the left in 200ms, like the rows of the cart.
+- Errors fade in for 200ms. The pop-up opens like all others.
+- With reduced motion, the stars only change their color and nothing slides.
+- After sending, the check mark of "Sudah diulas" grows into place in 250ms. Nothing else moves, because the message already says it.
+
+### Code
+
+- New: `pages/order/review_window.tsx` with the link and the form, `pages/order/review.utils.ts` with the action, which also makes the photos smaller, `CreateReview` in `review.api.ts`, and its schema with `.trim()` before `.min(5)`, as in the server.
+- `reviewed` in the order type. The server sends it already, in the list and in the details.
+- The form sends through the `clientAction` of the details. It uses `FormField`, `SubmitButton`, and the modal and close code of the crop window.
+- No new package.
+
+| Request | Use |
+| --- | --- |
+| `POST /customers/orders/:orderId/products/:productId/review` | Form data: `rating`, `comment`, and up to 3 files in `images` |
+
+### Checks
+
+- **By Claude, with mocked replies:** each text of the tables above, 0 to 3 photos, a tall photo and one of 12 megapixels, closing and opening again, two rice in one order, a deleted rice, day 7 and 8 in the list, keyboard, reduced motion, and 320px to 1440px.
+- **By the owner on staging:** one review with a photo from the camera of a phone, then the same review on the product page.
 
 ## Phase 3: invoice
 

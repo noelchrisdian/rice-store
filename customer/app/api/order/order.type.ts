@@ -24,6 +24,7 @@ type Order = {
     quantity: number
     name: string
     price: number
+    reviewed: boolean
   }[]
   payment: {
     method?: PaymentMethod | 'midtrans'

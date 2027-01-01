@@ -380,6 +380,29 @@ describe('rating and comment', () => {
     expect((await Reviews.findOne())?.comment).toBe('Enak!')
   })
 
+  it('accepts a comment of exactly 1000 characters, with a line break as one', async () => {
+    const { user, path } = await PrepareOrder()
+    const comment = `${'a'.repeat(499)}\r\n${'b'.repeat(500)}`
+
+    const { status } = await Request('POST', path, { user, body: { ...BODY, comment } })
+
+    expect(status).toBe(201)
+    expect((await Reviews.findOne())?.comment).toBe(comment.replace('\r\n', '\n'))
+  })
+
+  it('rejects a comment of 1001 characters', async () => {
+    const { user, order, path } = await PrepareOrder()
+
+    const { status, body } = await Request('POST', path, {
+      user,
+      body: { ...BODY, comment: 'a'.repeat(1001) }
+    })
+
+    expect(status).toBe(400)
+    expect(body.errors).toEqual(['Comment must be at most 1000 characters long'])
+    await ExpectNotReviewed(order._id)
+  })
+
   it.each(['', 'a', 'Enak', '     '])('rejects the short comment "%s"', async (comment) => {
     const { user, path } = await PrepareOrder()
 
