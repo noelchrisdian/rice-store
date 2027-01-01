@@ -66,7 +66,8 @@ Do not write that the price is lower than nearby. Show the price per kg, so that
 - Do not say that the rice has a stable glycemic index. The owner did not confirm it, and it is a health claim.
 - Do not invent buyer numbers, awards, certificates or press. Mark demo reviews as demo data in the seed data.
 - The social links of the old footer go to the home pages of Facebook, Instagram and X. The store has no known accounts. For now, the logos in the new footer also go to the home pages of Instagram, Facebook and WhatsApp (owner, 2026-12-27).
-- Unknown: phone or WhatsApp number, opening hours and delivery days. Do not invent them.
+- WhatsApp number of the store: +62 877-8983-3477, for the order details and the invoice (owner, 2027-01-01). The logo in the footer does not use it.
+- Opening hours: Monday to Saturday, 08.00 to 16.00 (owner, 2026-12-31).
 
 ## Product Principles
 

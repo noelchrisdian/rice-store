@@ -6,7 +6,7 @@ const Footer = () => {
     useMatch('/produk/:slug'),
     useMatch('/keranjang'),
     useMatch('/checkout'),
-    useMatch('/pesanan/konfirmasi'),
+    useMatch('/pesanan/:id'),
     useMatch('/akun/:page/*')
   ].some(Boolean)
 

@@ -109,7 +109,7 @@ const CreateOrderHelper = async (
       if (unfinished) {
         throw new ErrorResponse(
           400,
-          'Selesaikan pesanan COD Anda sebelumnya dulu, atau pilih cara bayar lain'
+          'Selesaikan pesanan COD Anda sebelumnya dulu, atau pilih metode pembayaran lain'
         )
       }
 

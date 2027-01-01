@@ -13,7 +13,7 @@ import { InventoryModel as Inventories } from '../../src/api/inventory/inventory
 import { midtrans } from '../support/midtrans.ts'
 import { OrderModel as Orders } from '../../src/api/order/order.model.ts'
 
-const UNFINISHED = 'Selesaikan pesanan COD Anda sebelumnya dulu, atau pilih cara bayar lain'
+const UNFINISHED = 'Selesaikan pesanan COD Anda sebelumnya dulu, atau pilih metode pembayaran lain'
 const ONLY_NOT_SHIPPED = 'Hanya pesanan COD yang belum dikirim yang dapat dibatalkan'
 const ONLY_UNFINISHED = 'ONLY UNFINISHED COD ORDERS CAN BE CANCELLED'
 const SHIPPING = {

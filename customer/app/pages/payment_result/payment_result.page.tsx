@@ -1,27 +1,18 @@
-import { Button, buttonVariants, Spinner, toast } from '@heroui/react'
+import { Button, buttonVariants } from '@heroui/react'
 import { Check, Clock, X } from 'lucide-react'
-import { data, Link, replace, useFetcher } from 'react-router'
+import { data, Link, useFetcher } from 'react-router'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import type { Route } from './+types/payment_result.page'
-import { ApiError } from '~/shared/utils/api.utils'
-import { CancelOrder, OrderQuery } from '~/api/order/order.api'
-import { CancelWindow } from './cancel_window'
-import { EstimateDelivery, FormatDeadline } from '~/shared/utils/delivery.utils'
+import { CancelOrderToCart } from '~/shared/utils/order_action.utils'
+import { CancelWindow } from '~/shared/components/cancel_window'
+import { DescribeOrder, LoadOrder } from '~/shared/utils/order.utils'
+import { EstimateDelivery } from '~/shared/utils/delivery.utils'
 import { FormatPrice } from '~/shared/utils/price.utils'
-import { queryClient } from '~/shared/utils/query.utils'
-
-const METHODS = {
-  qris: 'QRIS',
-  gopay: 'GoPay',
-  shopeepay: 'ShopeePay',
-  bca: 'Transfer bank BCA',
-  bri: 'Transfer bank BRI',
-  bni: 'Transfer bank BNI',
-  mandiri: 'Transfer bank Mandiri',
-  cod: 'Bayar di tempat (COD)'
-}
+import { OrderQuery } from '~/api/order/order.api'
+import { PayButton } from '~/shared/components/pay_button'
+import { PaymentDeadline } from '~/shared/components/payment_deadline'
 
 const meta: Route.MetaFunction = () => [{ title: 'Pembayaran - Toko Beras AD' }]
 
@@ -29,48 +20,15 @@ const clientLoader = async ({ request }: Route.ClientLoaderArgs) => {
   const id = new URL(request.url).searchParams.get('order_id')
   if (!id) throw data(null, { status: 404 })
 
-  return queryClient.query({ ...OrderQuery(id), staleTime: 0 }).catch((error) => {
-    throw error instanceof ApiError && [400, 403, 404].includes(error.status)
-      ? data(null, { status: 404 })
-      : error
-  })
+  return LoadOrder(id)
 }
 
-const clientAction = async ({ request }: Route.ClientActionArgs) => {
-  const id = String((await request.formData()).get('id'))
-
-  try {
-    const order = await CancelOrder(id)
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['cart'] }),
-      queryClient.invalidateQueries({ queryKey: ['products'] })
-    ])
-    if (order.payment.status !== 'cancel') return null
-    toast.success('Pesanan dibatalkan')
-    return replace('/keranjang')
-  } catch (error) {
-    if (!(error instanceof ApiError)) {
-      toast.danger('Koneksi terputus, coba lagi')
-      return data(null, { status: 400 })
-    }
-    if (error.status === 401) {
-      queryClient.clear()
-      return replace(
-        `/masuk?lanjut=${encodeURIComponent(`/pesanan/konfirmasi?order_id=${id}`)}`
-      )
-    }
-    toast.danger(
-      /[a-z]/.test(error.message) ? error.message : 'Pesanan belum dibatalkan, coba lagi'
-    )
-    return null
-  }
-}
+const clientAction = ({ request }: Route.ClientActionArgs) => CancelOrderToCart(request)
 
 const PaymentResultPage = ({ loaderData }: Route.ComponentProps) => {
   const fetcher = useFetcher<typeof clientAction>()
   const [asking, setAsking] = useState(false)
   const [now, setNow] = useState(Date.now)
-  const [paying, setPaying] = useState(false)
   const { data: order = loaderData } = useQuery({
     ...OrderQuery(loaderData._id),
     refetchInterval: ({ state }) =>
@@ -79,15 +37,13 @@ const PaymentResultPage = ({ loaderData }: Route.ComponentProps) => {
     refetchOnWindowFocus: 'always',
     retry: false
   })
-  const { _id, createdAt, payment, products, shipping, totalPrice } = order
+  const { _id, createdAt, payment, products, shipping } = order
+  const { expired, method, status, ...description } = DescribeOrder(order, now)
   const pending = fetcher.state !== 'idle'
-  const total = FormatPrice(totalPrice + shipping.fee)
-  const seconds = Math.ceil((Date.parse(payment.expiryTime ?? createdAt) - now) / 1000)
-  const unpaid = payment.status === 'pending'
-  const cod = unpaid && payment.method === 'cod'
-  const waiting = unpaid && !cod && seconds > 0
+  const total = FormatPrice(description.total)
+  const cod = description.cod && payment.status === 'pending'
+  const waiting = status === 'Belum dibayar'
   const accepted = cod || ['settlement', 'capture'].includes(payment.status)
-  const expired = payment.status === 'expire' || (unpaid && !cod && !waiting)
   const cancellable = waiting || (cod && shipping.status === 'processing')
   const title = waiting
     ? 'Menunggu pembayaran'
@@ -101,20 +57,8 @@ const PaymentResultPage = ({ loaderData }: Route.ComponentProps) => {
   const Icon = waiting ? Clock : accepted ? Check : X
 
   useEffect(() => {
-    if (!waiting) return
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [waiting])
-
-  useEffect(() => {
     if (!pending) setAsking(false)
   }, [pending])
-
-  useEffect(() => {
-    const Reset = () => setPaying(false)
-    window.addEventListener('pageshow', Reset)
-    return () => window.removeEventListener('pageshow', Reset)
-  }, [])
 
   return (
     <div className="mx-auto min-h-[calc(100svh-4.5rem)] max-w-152 px-4 pt-2 sm:px-6 lg:min-h-0 lg:pt-28">
@@ -137,17 +81,12 @@ const PaymentResultPage = ({ loaderData }: Route.ComponentProps) => {
         </div>
         <div className="fade-in" key={`content ${title}`}>
           {waiting && payment.expiryTime && (
-            <>
-              <p
-                aria-hidden
-                className="mt-4 font-heading text-[32px] leading-tight font-semibold text-warning tabular-nums"
-              >
-                {[seconds / 3600, (seconds / 60) % 60, seconds % 60]
-                  .map((part) => String(Math.floor(part)).padStart(2, '0'))
-                  .join(':')}
-              </p>
-              <p className="mt-1">Bayar sebelum {FormatDeadline(payment.expiryTime)}</p>
-            </>
+            <div className="mt-4">
+              <PaymentDeadline
+                expiryTime={payment.expiryTime}
+                onEnd={() => setNow(Date.now())}
+              />
+            </div>
           )}
           {cod && (
             <p className="mt-2">
@@ -189,8 +128,8 @@ const PaymentResultPage = ({ loaderData }: Route.ComponentProps) => {
               </div>
             )}
             <div className="flex justify-between gap-4">
-              <dt className="shrink-0 text-muted">Cara bayar</dt>
-              <dd className="text-right">{METHODS[payment.method]}</dd>
+              <dt className="shrink-0 text-muted">Metode pembayaran</dt>
+              <dd className="text-right">{method}</dd>
             </div>
           </dl>
 
@@ -205,7 +144,7 @@ const PaymentResultPage = ({ loaderData }: Route.ComponentProps) => {
                   width={48}
                 />
                 <div className="min-w-0">
-                  <p className="leading-snug font-semibold wrap-anywhere">{name ?? product?.name}</p>
+                  <p className="leading-snug font-semibold wrap-anywhere">{name}</p>
                   <p className="text-muted">{quantity} kemasan</p>
                 </div>
               </li>
@@ -213,19 +152,12 @@ const PaymentResultPage = ({ loaderData }: Route.ComponentProps) => {
           </ul>
 
           <div className="mt-6 grid gap-3">
-            {waiting && payment.url && (
-              <a
-                aria-busy={paying}
-                className={buttonVariants({ className: 'h-12', fullWidth: true })}
-                href={payment.url}
-                onClick={({ ctrlKey, metaKey }) => setPaying(!ctrlKey && !metaKey)}
-              >
-                <span className={paying ? 'opacity-0' : undefined}>Bayar sekarang</span>
-                {paying && <Spinner className="absolute" color="current" size="sm" />}
-              </a>
-            )}
+            {waiting && payment.url && <PayButton className="h-12" url={payment.url} />}
             {accepted && (
-              <Link className={buttonVariants({ className: 'h-12', fullWidth: true })} to="/pesanan">
+              <Link
+                className={buttonVariants({ className: 'h-12', fullWidth: true })}
+                to={`/pesanan/${_id}`}
+              >
                 Lihat pesanan
               </Link>
             )}

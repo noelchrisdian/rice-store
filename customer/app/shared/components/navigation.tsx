@@ -17,6 +17,7 @@ const Navigation = ({ signedIn, avatarURL, cartCount }: NavigationProps) => {
     useMatch('/keranjang') && { title: 'Keranjang', back: '/' },
     useMatch('/checkout') && { title: 'Checkout', back: '/keranjang' },
     paymentPage && { title: 'Pembayaran', back: '/' },
+    useMatch('/pesanan/:id') && { title: 'Detail pesanan', back: '/pesanan' },
     useMatch('/akun/profil') && { title: 'Ubah profil', back: '/akun' },
     useMatch('/akun/alamat') && { title: 'Alamat pengiriman', back: '/akun' },
     useMatch('/akun/alamat/tambah') && { title: 'Tambah alamat', back: '/akun/alamat' },

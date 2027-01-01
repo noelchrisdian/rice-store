@@ -11,7 +11,7 @@ A buyer chooses where the rice goes and how to pay, sees the complete price befo
 
 ### Not in this work
 
-- **Order list, order details and invoice.** "Lihat pesanan" shows the 404 page until they exist.
+- **Order list, order details and invoice.** See [order_pages.md](order_pages.md).
 - **Holidays.** The dates skip only Sundays. The list of holidays is later work, see [STATUS.md](../../../server/docs/STATUS.md).
 - **Changing the payment method of an order.** The buyer cancels and orders again.
 - **A button for the admin to cancel a COD order.** The server gets the function now, the button comes with the new admin app.
@@ -74,7 +74,7 @@ Phones have the top bar of the cart with "Checkout", no floating navigation, and
 | Below the address | "Diantar langsung oleh toko" (owner, 2027-01-01), "Perkiraan tiba 6–7 Januari", "Jika dibayar hari ini sebelum 16.00". For COD, "Jika dipesan hari ini sebelum 16.00" |
 | Same place, shop closed | "Toko sedang tutup, pesanan diproses Senin, 11 Januari" with a clock, then the delivery line with the dates |
 | Beras | Photo, name, "2 kemasan", price for the quantity |
-| Cara bayar | One choice. The chosen row is light green. "Transfer bank" opens the four banks in the same card. Closed, it says "BCA dipilih" |
+| Metode pembayaran | One choice. The chosen row is light green. "Transfer bank" opens the four banks in the same card. Closed, it says "BCA dipilih" |
 | Ringkasan pembayaran | "Harga beras", "Ongkos kirim" with the distance, "Total" |
 | Button | "Bayar", or "Pesan" for COD. On phones, the total is at the right in it |
 
@@ -99,11 +99,11 @@ Phones have the top bar of the cart with "Checkout", no floating navigation, and
 | --- | --- |
 | No address | "Belum ada alamat. Tambahkan alamat agar beras bisa kami antar." with "Tambah alamat". The button is gray: "Tambah alamat dulu" |
 | Main address outside the area | The nearest valid choice is not guessed. The card says "Alamat ini 11,5 km dari toko, kami mengantar sampai 10 km". The button is gray: "Ganti alamat dulu" |
-| No payment method | The button is gray: "Pilih cara bayar" |
+| No payment method | The button is gray: "Pilih metode pembayaran" |
 | Not enough stock | Red line at the rice. The button is gray: "Ubah jumlah di keranjang dulu" |
 | Price or fee changed after opening | No order. The page shows the new numbers, and above the button "Harga beras berubah, periksa total baru lalu coba lagi" |
 | Stock changed after opening | No order. The page loads the cart again and shows the state above |
-| An unfinished COD order exists | No order. "Selesaikan pesanan COD Anda sebelumnya dulu, atau pilih cara bayar lain" |
+| An unfinished COD order exists | No order. "Selesaikan pesanan COD Anda sebelumnya dulu, atau pilih metode pembayaran lain" |
 | Midtrans does not answer | The order is cancelled and the cart is back. "Pembayaran gagal diproses. Silakan coba lagi", the text of the server |
 | Other failure of the server | "Pesanan belum dibuat, coba lagi" |
 | No connection | "Koneksi terputus, coba lagi". If the server got the order anyway, the cart is empty, so a second press can't create it twice |
@@ -133,13 +133,13 @@ One card in one column of at most 560px. Phones have the top bar with "Pembayara
 
 - **Ordered rice:** all situations show the photo, name and quantity of each rice. The name is the one at the time of the order, also if the product is deleted later (owner, 2027-01-01).
 - **"Bayar sekarang"** opens the same page of Midtrans again, with the same method.
-- **"Batalkan pesanan"** asks first: "Batalkan pesanan ini?", "Beras kembali ke keranjang, jadi Anda bisa mengubah alamat atau cara bayar lalu memesan lagi." Then the cart opens with the message "Pesanan dibatalkan".
+- **"Batalkan pesanan"** asks first: "Batalkan pesanan ini?", "Beras kembali ke keranjang, jadi Anda bisa mengubah alamat atau metode pembayaran lalu memesan lagi." Then the cart opens with the message "Pesanan dibatalkan".
 - **Paid in the last moment:** if the buyer cancels an order that is already paid, the server refuses. The page then shows the paid order.
 - **New status:** while the order is not paid and the page is visible, it asks our server every 10 seconds, and immediately when the buyer returns to it. This is 90 of the 300 allowed requests in 15 minutes.
 - **The countdown** is an exception from the rule "no countdowns" in DESIGN.md. That rule is against pressure in advertising. This one is a real deadline. Screen readers get only the exact time, not each second.
 - **Messages:** if cancelling fails, the window closes and a message says why: the text of the server, "Pesanan belum dibatalkan, coba lagi" or "Koneksi terputus, coba lagi". If the time ran out just before, the page shows "Waktu pembayaran habis" instead of the cart.
 - **Opened again later:** after shipping, "Pesanan Anda sedang kami siapkan." is gone, and after the delivery also the estimated arrival.
-- **"Lihat pesanan"** goes to `/pesanan`.
+- **"Lihat pesanan"** opens the details of this order (owner, 2027-01-01).
 - At zero, the page shows "Waktu pembayaran habis" at once. The server closes the order within 5 minutes. The rice does not go back into the cart then.
 
 ## COD

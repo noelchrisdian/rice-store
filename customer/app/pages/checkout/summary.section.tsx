@@ -34,7 +34,7 @@ const SummarySection = ({
       : !delivery
         ? 'Ganti alamat dulu'
         : !method
-          ? 'Pilih cara bayar'
+          ? 'Pilih metode pembayaran'
           : undefined
 
   return (

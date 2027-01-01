@@ -22,6 +22,7 @@ const EstimateDelivery = (time: Date | string) => {
 
   return {
     today,
+    over: dayjs().isAfter(last.endOf('day')),
     processed: processed.format('dddd, D MMMM'),
     arrival: `${first.format(sameMonth ? 'D' : 'D MMMM')}${separator}${last.format('D MMMM')}`
   }

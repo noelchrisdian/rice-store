@@ -1,6 +1,6 @@
 import { Button, Modal } from '@heroui/react'
 
-import { SubmitButton } from '~/shared/components/submit_button'
+import { SubmitButton } from './submit_button'
 import { useBackToClose } from '~/shared/utils/close_watcher.utils'
 
 type CancelWindowProps = {
@@ -23,8 +23,8 @@ const CancelWindow = ({ onClose, onConfirm, open, pending }: CancelWindowProps) 
             </Modal.Heading>
           </Modal.Header>
           <Modal.Body className="mt-4 text-base text-pretty text-foreground">
-            Beras kembali ke keranjang, jadi Anda bisa mengubah alamat atau cara bayar lalu memesan
-            lagi.
+            Beras kembali ke keranjang, jadi Anda bisa mengubah alamat atau metode pembayaran lalu
+            memesan lagi.
           </Modal.Body>
           <Modal.Footer className="mt-6 grid grid-cols-2 gap-3">
             <Button

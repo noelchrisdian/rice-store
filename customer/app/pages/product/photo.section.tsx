@@ -3,7 +3,7 @@ import { Swiper, SwiperSlide } from 'swiper/react'
 import { useState, ViewTransition } from 'react'
 
 import type { Product } from '~/api/product/product.type'
-import { PhotoViewer } from './photo_viewer'
+import { PhotoViewer } from '~/shared/components/photo_viewer'
 import 'swiper/css'
 import 'swiper/css/pagination'
 

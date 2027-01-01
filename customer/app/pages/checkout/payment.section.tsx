@@ -50,7 +50,7 @@ const PaymentSection = ({ method, onChoose, pending }: PaymentSectionProps) => {
   return (
     <section className="overflow-clip rounded-2xl bg-surface shadow-surface">
       <h2 className="p-4 text-lg leading-snug font-semibold lg:px-6 lg:pt-6" id="payment-method">
-        Cara bayar
+        Metode pembayaran
       </h2>
       <RadioGroup
         aria-labelledby="payment-method"

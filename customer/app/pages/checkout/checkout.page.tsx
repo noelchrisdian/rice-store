@@ -37,6 +37,7 @@ const clientAction = async ({ request }: Route.ClientActionArgs) => {
     queryClient.removeQueries({ queryKey: ['checkout'] })
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['cart'] }),
+      queryClient.invalidateQueries({ queryKey: ['orders'] }),
       queryClient.invalidateQueries({ queryKey: ['products'] })
     ])
     return { message: undefined, order }

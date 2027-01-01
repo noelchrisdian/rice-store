@@ -5,7 +5,7 @@ import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 
 import type { ProductReview } from '~/api/review/review.type'
-import { PhotoViewer } from './photo_viewer'
+import { PhotoViewer } from '~/shared/components/photo_viewer'
 import { Stars } from '~/shared/components/stars'
 import 'dayjs/locale/id'
 

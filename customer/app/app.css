@@ -207,6 +207,24 @@
     @apply rounded-full;
   }
 
+  .chip--accent.chip--soft {
+    --chip-bg: #e4eedf;
+    --chip-fg: #2c5521;
+  }
+
+  .chip--danger.chip--soft {
+    --chip-fg: var(--danger);
+  }
+
+  .chip--default.chip--soft {
+    --chip-bg: var(--default);
+    --chip-fg: var(--foreground);
+  }
+
+  .chip--warning.chip--soft {
+    --chip-fg: var(--warning);
+  }
+
   .cart-item {
     @apply grid grid-cols-[6rem_minmax(0,1fr)_1.25rem] gap-x-4 py-5;
     grid-template-rows: auto auto auto 1fr;
@@ -400,6 +418,15 @@
   animation: grow 250ms 100ms var(--ease-out-quint) backwards;
 }
 
+.step-line {
+  transform-origin: left;
+  animation: extend 300ms var(--ease-out-quint);
+}
+
+.step-mark {
+  animation: grow 250ms 250ms var(--ease-out-quint) backwards;
+}
+
 .window.modal__container[data-entering='true'][data-placement] {
   animation: arrive 200ms var(--ease-out-quint);
 }
@@ -449,6 +476,12 @@
   }
 }
 
+@keyframes extend {
+  from {
+    scale: 0 1;
+  }
+}
+
 @keyframes confirm {
   0%,
   100% {
@@ -473,6 +506,8 @@
   }
 
   .added-icon,
+  .step-line,
+  .step-mark,
   ::view-transition-group(.moving-photo),
   ::view-transition-old(.moving-photo),
   ::view-transition-new(.moving-photo) {
