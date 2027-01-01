@@ -65,7 +65,8 @@ Last update: 2026-12-31. Branch: `client-customer-rebuild`.
 | Error log | ADR-014, [spec](specs/logging_feature.md) phase 1 | Done on 2026-12-24 |
 | Activity log of admins | ADR-015, spec phase 2 | Done on 2026-12-24 |
 | Delivery method (self delivery or courier), and the image cleanup for delivery proof | ADR-016, ADR-013 | Done on 2026-12-24 |
-| Shipping fee by distance, payment methods, COD, cancelling into the cart, and `CLIENT_URL` as the only client address | ADR-017, [spec](../../customer/docs/specs/checkout_page.md) | Server done on 2026-12-31. The checkout page and the result page are next |
+| Shipping fee by distance, payment methods, COD, cancelling into the cart, and `CLIENT_URL` as the only client address | ADR-017, [spec](../../customer/docs/specs/checkout_page.md) | Server done on 2026-12-31, checkout page and result page built on 2027-01-01. The test with Midtrans on staging is next |
+| The admin app sends `self-delivery` for every order, without a question. The server keeps `courier` as a backup | Owner, 2027-01-01, ADR-016 | Planned with the new admin app |
 | Button in the admin app to cancel a COD order | ADR-017 | Planned with the new admin app. The server has `POST /admin/orders/:id/cancel-order` |
 | Package sizes: one product with several sizes and one shared stock | Owner, 2026-12-27, [spec](specs/package_size_feature.md) | Planned. Start only after all pages of the customer app are rebuilt |
 | Reviews of a product in pages, with filters by stars and photos, for a page with all reviews in the customer app | Owner, 2026-12-28, [product page](../../customer/docs/specs/product_page.md#later-page-with-all-reviews) | Planned. Start only after all pages of the customer app are rebuilt |

@@ -2,15 +2,17 @@ import type { SubmitEvent } from 'react'
 import { ChevronRight, MapPinned } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ToggleButton } from '@heroui/react'
-import { useFetcher, useNavigate } from 'react-router'
+import { useFetcher, useLocation, useNavigate } from 'react-router'
 
 import type { Address } from '~/api/address/address.type'
 import type { AddressInput } from '~/api/address/address.schema'
+import type { CheckoutChoice } from '~/api/order/order.type'
 import type { clientAction } from './address_form.page'
 import type { User } from '~/api/user/user.type'
 import { AddressSchema } from '~/api/address/address.schema'
 import { FormAlert } from '~/shared/components/form_alert'
 import { FormField } from '~/shared/components/form_field'
+import { queryClient } from '~/shared/utils/query.utils'
 import { SubmitButton } from '~/shared/components/submit_button'
 
 type FormSectionProps = {
@@ -23,6 +25,7 @@ const MapWindow = lazy(async () => ({ default: (await import('./map_window')).Ma
 
 const FormSection = ({ address, user }: FormSectionProps) => {
   const fetcher = useFetcher<typeof clientAction>()
+  const { state } = useLocation()
   const navigate = useNavigate()
   const [values, setValues] = useState<Partial<AddressInput>>({
     label: address?.label ?? '',
@@ -57,9 +60,15 @@ const FormSection = ({ address, user }: FormSectionProps) => {
 
   useEffect(() => {
     if (!saved) return
+    if (state?.checkout) {
+      queryClient.setQueryData<CheckoutChoice>(['checkout'], (choice) => ({
+        ...choice,
+        address: saved
+      }))
+    }
     if (window.history.state?.idx > 0) navigate(-1)
     else navigate('/akun/alamat', { replace: true })
-  }, [navigate, saved])
+  }, [navigate, saved, state])
 
   const Change = (name: keyof AddressInput) => (value: string) =>
     setValues((current) => ({ ...current, [name]: value }))

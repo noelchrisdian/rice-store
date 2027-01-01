@@ -144,7 +144,7 @@ The names are those of the HeroUI 3 theme variables, so set them once in `app/ap
 
 ### Status
 
-- **Amber** (#8F5400): something waits for the buyer.
+- **Amber** (#8F5400): something waits for the buyer. Its light background is #FBF0DC.
 - **Red** (#B3261E): errors, cancelled orders, delete actions.
 
 ### Named Rules
@@ -252,7 +252,7 @@ Photo, name, then price and "Tambah". The complete card opens the product page, 
 
 ### Breadcrumb
 
-Only from 1024px, on pages below the home page: "Beranda", a chevron, then the current page in semibold. A page below "Akun" has "Akun" between them, and the address form also has "Alamat pengiriman". It is 14px and stands above the content (owner, 2026-12-28). It uses the links of React Router, because the links of the HeroUI component load the complete app again.
+Only from 1024px, on pages below the home page: "Beranda", a chevron, then the current page in semibold. A page below "Akun" has "Akun" between them, and the address form also has "Alamat pengiriman". The checkout has "Keranjang". It is 14px and stands above the content (owner, 2026-12-28). It uses the links of React Router, because the links of the HeroUI component load the complete app again.
 
 ### Order card
 
@@ -261,6 +261,22 @@ Only on the product page from 1024px: "Atur pesanan", the quantity to add with t
 ### Cart
 
 One white card with all rice and a line between them (owner, 2026-12-29). Each one has a photo of 96px, the name, the price for its quantity, the quantity field and a gray trash icon of 20px. From 1024px, it is one row, and "Ringkasan belanja" is a second card at the right, 360px wide, and 320px below 1280px. Phones have no summary card. A stock problem is a red line below the name or the quantity, and the main button is gray with the text "Periksa stok beras dulu". The empty cart shows the product cards of the home page, so that the buyer can add rice directly (owner, 2026-12-29). They are in a grid, not in a Swiper row: two in each row on phones, and three from 640px (owner, 2026-12-30).
+
+### Checkout
+
+White cards with 12px between them: address, rice, payment method and summary. From 1024px, the summary with the button is a second card at the right, as in the cart. On phones, the button stays at the bottom with the total in it (owner, 2026-12-31).
+
+A choice is a row with a round mark of 22px, and the chosen row is Soft Leaf. The payment methods are full rows of at least 56px with a gray icon, not the logo of the company. "Transfer bank" opens the banks below it, and names the chosen bank when it is closed. In the address list, a press on the row chooses the address, and pencil, trash icon and "Jadikan utama" are their own buttons.
+
+While something is missing, the button is gray and says what to do, such as "Pilih cara bayar". When nothing is missing, it changes from gray to green in 200ms.
+
+A row is light gray under the mouse and Soft Leaf immediately when pressed. It does not shrink. The banks fade in and the arrow turns, both in 200ms. While the order is sent, the address and the payment method are inactive (owner, 2027-01-01).
+
+### Payment result
+
+One white card of at most 560px with an icon in a circle of 56px: a clock in the warning color while the order waits for the payment, a white check mark on green when it is paid or confirmed, and a red cross when it is closed. The title is 26px, the countdown 32px in the warning color. "Batalkan pesanan" is red text without an edge. The total is 22px semibold while the order waits for the payment, and the estimated arrival 18px semibold after it. The address starts at the left, below its label. The ordered rice is below the details, with a photo of 48px, the name and the quantity. "Bayar sekarang" shows a spinner until the payment page opens (owner, 2027-01-01).
+
+When the status changes, the complete content fades in for 200ms. The check mark also grows into place in 250ms. The red cross only fades in, and the countdown has no animation.
 
 ### Row with a link
 
@@ -311,7 +327,7 @@ A floating pill of white glass, in the manner of Apple interfaces (owner, 2026-1
 
 ### Footer
 
-Night Leaf (#17231A) with white text, in three columns: shop name with the full address and "Lihat di peta", then the links, then the logos in one row, without visible names. Screen readers get the name from the `alt` text. On phones it is one column, with space at the bottom for the floating pill. The product page, the cart and the pages below `/akun` have no pill there, so the space is 32px. On a short page, the footer is at the bottom of the screen.
+Night Leaf (#17231A) with white text, in three columns: shop name with the full address, the opening hours and "Lihat di peta", then the links, then the logos in one row, without visible names. Screen readers get the name from the `alt` text. On phones it is one column, with space at the bottom for the floating pill. The product page, the cart, the checkout, the payment result and the pages below `/akun` have no pill there, so the space is 32px. On a short page, the footer is at the bottom of the screen.
 
 ### Inputs
 
@@ -322,14 +338,14 @@ Quick choices for a field, such as "Rumah", are buttons of 44px below it. The ch
 ## Motion
 
 - Color changes take 150ms. Dialogs and menus take 200ms and leave faster than they arrive.
-- The only highlighted moment is "Tambah": a check mark takes the place of the word for 1.2 seconds, and the number at the cart grows into place in 250ms at the same time. After a failure, the word comes back without a check mark.
+- The highlighted moments are "Tambah" and a successful order, where the check mark grows into place on the payment result (owner, 2027-01-01). After "Tambah", a check mark takes the place of the word for 1.2 seconds, and the number at the cart grows into place in 250ms at the same time. After a failure, the word comes back without a check mark.
 - Items of the navigation become slightly smaller when pressed (scale 0.97). With a pointer on them, they get a light green background. The name of a product becomes green when the pointer is on its card.
 - Products and reviews fade in for 200ms when their data arrives.
 - "Pilih beras" and "Produk" scroll smoothly to the products. A new page starts at the top without this movement.
 - The form card fades in and grows from scale 0.98 in 250ms when the page opens. It plays again between the sign-in and sign-up pages, because their cards have a different size. Error messages fade in for 200ms. The icon of the eye button grows into place in 150ms.
 - Movement uses the curve `--ease-out-quint` of HeroUI. Animate only opacity, colors and scale. Drawers also slide, because they follow the finger, the pin lifts while the map is dragged, and the photo moves from a product card to the product page. After removing a rice from the cart, the rows below it slide up in 200ms (owner, 2026-12-29). After "Urungkan", the rice fades in and grows from scale 0.98 in 250ms, like the form card (owner, 2026-12-30).
 - **From a card to its page:** the photo of the pressed card moves and grows into the photo of the product page in 300ms, with the curve of the drawer. It uses `<ViewTransition>` of React. Going back has no movement. The profile picture moves in the same way from `/akun` to the profile page (owner, 2026-12-30).
-- Everything that the buyer can press becomes slightly smaller: 0.97, large cards 0.98, single icons 0.9. Phones show no other reaction to a touch, except the rows of the account page, which only change their color. This includes the photo and the name in the cart, and plus and minus.
+- Everything that the buyer can press becomes slightly smaller: 0.97, large cards 0.98, single icons 0.9. Phones show no other reaction to a touch, except the rows of the account page and the checkout, which only change their color. This includes the photo and the name in the cart, and plus and minus.
 - While a page loads after a press in the navigation, the pressed item has the light green background.
 - The pop-up and the photo viewer open in the same way: they fade in and grow from scale 0.98 in 200ms.
 - The scrollbar is a slim rounded bar in Field Edge on the page background. It becomes Rice Leaf Green when the pointer is on it. Firefox shows the same colors in its own shape.
@@ -347,7 +363,7 @@ Quick choices for a field, such as "Rumah", are buttons of 44px below it. The ch
 
 ### Don't:
 
-- **Don't** add promotion bars, countdowns, discount badges or popups on arrival.
+- **Don't** add promotion bars, countdowns, discount badges or popups on arrival. The only countdown is the real payment deadline on the payment result (owner, 2026-12-31).
 - **Don't** repeat the row of three cards with icons. The owner wants it once, for "Kenapa Harus Toko Beras AD?".
 - **Don't** put small labels above titles, such as the old "KUALITAS PREMIUM".
 - **Don't** use glass outside the navigation, and don't use gradients or colored blur as decoration.

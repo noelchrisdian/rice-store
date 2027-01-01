@@ -125,7 +125,7 @@ const ProductDetails = ({ others, product, reviews }: Route.ComponentProps['load
                 { Icon: Sprout, text: '100% organik, ditanam tanpa pestisida.' },
                 {
                   Icon: Truck,
-                  text: 'Area antar sampai 10 km dari toko kami di Magelang. Ongkos kirim dibayar tunai saat beras tiba.'
+                  text: 'Area antar sampai 10 km dari toko kami di Magelang. Ongkos kirim dihitung dari jarak ke alamat Anda.'
                 }
               ].map(({ Icon, text }) => (
                 <li className="flex gap-3" key={text}>

@@ -8,7 +8,7 @@ import type { Route } from './+types/addresses.page'
 import { AddressesQuery, DeleteAddress, SetDefaultAddress } from '~/api/address/address.api'
 import { ApiError } from '~/shared/utils/api.utils'
 import { Breadcrumb } from '~/shared/components/breadcrumb'
-import { DeleteWindow } from './delete_window'
+import { DeleteWindow } from '~/shared/components/delete_window'
 import { queryClient } from '~/shared/utils/query.utils'
 
 const meta: Route.MetaFunction = () => [{ title: 'Alamat pengiriman - Toko Beras AD' }]
@@ -25,7 +25,7 @@ const clientAction = async ({ request }: Route.ClientActionArgs) => {
     const { status, message } = error instanceof ApiError ? error : { status: 500, message: '' }
     if (status === 401) {
       queryClient.clear()
-      return replace('/masuk?lanjut=/akun/alamat')
+      return replace(`/masuk?lanjut=${window.location.pathname}`)
     }
     if (message !== 'ADDRESS NOT FOUND') {
       toast.danger(

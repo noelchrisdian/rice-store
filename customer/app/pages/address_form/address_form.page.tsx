@@ -27,13 +27,18 @@ const clientLoader = async ({ params: { id } }: Route.ClientLoaderArgs) => {
 
 const clientAction = async ({ params: { id }, request }: Route.ClientActionArgs) => {
   const Reject = (errors: Partial<Record<string, string[]>> | undefined, message?: string) =>
-    data({ errors, message, saved: false }, { status: 400 })
+    data({ errors, message, saved: undefined }, { status: 400 })
 
   const form = AddressSchema.safeParse(await request.json())
   if (!form.success) return Reject(z.flattenError(form.error).fieldErrors)
 
+  let saved: string
+
   try {
-    await (id === 'tambah' ? CreateAddress(form.data) : UpdateAddress(id, form.data))
+    const { data } = await (id === 'tambah'
+      ? CreateAddress(form.data)
+      : UpdateAddress(id, form.data))
+    saved = data._id
   } catch (error) {
     const { status, message } = error instanceof ApiError ? error : { status: 500, message: '' }
     if (status === 401) {
@@ -58,7 +63,7 @@ const clientAction = async ({ params: { id }, request }: Route.ClientActionArgs)
 
   await queryClient.invalidateQueries({ queryKey: ['addresses'] })
   toast.success('Alamat disimpan')
-  return data({ errors: undefined, message: undefined, saved: true })
+  return data({ errors: undefined, message: undefined, saved })
 }
 
 const AddressFormPage = ({ loaderData: { address, user } }: Route.ComponentProps) => {

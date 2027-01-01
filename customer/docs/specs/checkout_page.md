@@ -24,10 +24,11 @@ A buyer chooses where the rice goes and how to pay, sees the complete price befo
 | Shipping fee | Rp2.000 per km, rounded up to full km, at least Rp5.000, for the complete order. The distance is a straight line from the shop. The buyer pays it together with the rice. This replaces [ADR-008](../../../server/docs/ADR.md) |
 | Income of the admin | Only the rice, without the fee. The admin can't change the fee of an order |
 | Address | The main address is preselected. "Ganti" opens a list, where the buyer can choose, add, change, delete, and set the main address. A choice counts only for this order |
-| Rice | Only to read. "Ubah" opens the cart |
+| Rice | Only to read, without a link to the cart. To change it, the buyer goes back to the cart (owner, 2027-01-01) |
 | Payment methods | QRIS, GoPay, ShopeePay, "Transfer bank" with BCA, BRI, BNI or Mandiri behind it, and COD. The buyer chooses on our page. None is preselected |
 | Payment page | The own page of Midtrans, which opens directly with the chosen method |
 | COD | Included. The rules are in [COD](#cod) |
+| Delivery | The shop delivers every order itself, so the buyer has no choice and only reads who delivers (owner, 2027-01-01) |
 | Cancelling | The rice goes back into the cart |
 | Deadline | 24 hours, as a countdown and as an exact time |
 | Opening hours | Monday to Saturday, 08.00–16.00. They are in the footer, not as a line on the checkout |
@@ -70,10 +71,10 @@ Phones have the top bar of the cart with "Checkout", no floating navigation, and
 | Part | Content |
 | --- | --- |
 | Alamat pengiriman | Label, "Utama", recipient, phone number, address, notes, "Ganti" |
-| Below the address | "Perkiraan tiba 6–7 Januari", "Jika dibayar hari ini sebelum 16.00" |
-| Same place, shop closed | "Toko sedang tutup, pesanan diproses Senin, 11 Januari", then the dates |
-| Beras | Photo, name, "2 kemasan", price for the quantity, "Ubah" |
-| Cara bayar | One choice. The chosen row is light green. "Transfer bank" opens the four banks in the same card |
+| Below the address | "Diantar langsung oleh toko" (owner, 2027-01-01), "Perkiraan tiba 6–7 Januari", "Jika dibayar hari ini sebelum 16.00". For COD, "Jika dipesan hari ini sebelum 16.00" |
+| Same place, shop closed | "Toko sedang tutup, pesanan diproses Senin, 11 Januari" with a clock, then the delivery line with the dates |
+| Beras | Photo, name, "2 kemasan", price for the quantity |
+| Cara bayar | One choice. The chosen row is light green. "Transfer bank" opens the four banks in the same card. Closed, it says "BCA dipilih" |
 | Ringkasan pembayaran | "Harga beras", "Ongkos kirim" with the distance, "Total" |
 | Button | "Bayar", or "Pesan" for COD. On phones, the total is at the right in it |
 
@@ -90,7 +91,7 @@ Phones have the top bar of the cart with "Checkout", no floating navigation, and
 
 - An address outside the area is gray with its distance. The buyer can change or delete it, but not choose it or make it the main one here.
 - With 10 addresses, "Tambah alamat" is gray, as on the address page.
-- The payment method that the buyer chose stays chosen after the address form.
+- The payment method and the address that the buyer chose stay chosen after the address form and the cart. They are forgotten after the order, after signing out, and when the page is loaded again.
 
 ### States
 
@@ -99,11 +100,13 @@ Phones have the top bar of the cart with "Checkout", no floating navigation, and
 | No address | "Belum ada alamat. Tambahkan alamat agar beras bisa kami antar." with "Tambah alamat". The button is gray: "Tambah alamat dulu" |
 | Main address outside the area | The nearest valid choice is not guessed. The card says "Alamat ini 11,5 km dari toko, kami mengantar sampai 10 km". The button is gray: "Ganti alamat dulu" |
 | No payment method | The button is gray: "Pilih cara bayar" |
-| Not enough stock | Red line at the rice. The button is gray: "Periksa stok beras dulu" |
+| Not enough stock | Red line at the rice. The button is gray: "Ubah jumlah di keranjang dulu" |
 | Price or fee changed after opening | No order. The page shows the new numbers, and above the button "Harga beras berubah, periksa total baru lalu coba lagi" |
 | Stock changed after opening | No order. The page loads the cart again and shows the state above |
 | An unfinished COD order exists | No order. "Selesaikan pesanan COD Anda sebelumnya dulu, atau pilih cara bayar lain" |
 | Midtrans does not answer | The order is cancelled and the cart is back. "Pembayaran gagal diproses. Silakan coba lagi", the text of the server |
+| Other failure of the server | "Pesanan belum dibuat, coba lagi" |
+| No connection | "Koneksi terputus, coba lagi". If the server got the order anyway, the cart is empty, so a second press can't create it twice |
 | Empty cart | The buyer goes to the cart |
 | Session ended | Sign in, then back here |
 
@@ -113,7 +116,7 @@ Phones have the top bar of the cart with "Checkout", no floating navigation, and
 2. The result page takes the place of the checkout in the browser history.
 3. **COD:** the buyer stays there. **Other methods:** the page of Midtrans opens. Back from Midtrans gives the result page.
 
-A fast second press sends nothing.
+A fast second press sends nothing. A message disappears when the buyer chooses another address or payment method.
 
 ## Payment result
 
@@ -125,14 +128,18 @@ One card in one column of at most 560px. Phones have the top bar with "Pembayara
 | Paid | Pembayaran berhasil | Estimated arrival, address, total, method, "Lihat pesanan", "Belanja lagi" |
 | COD | Pesanan diterima | "Siapkan Rp268.000 tunai saat beras tiba.", estimated arrival, address, "Lihat pesanan", "Belanja lagi", "Batalkan pesanan" until it is shipped |
 | Time is over | Waktu pembayaran habis | "Pesanan ini sudah dibatalkan. Anda bisa memesan beras lagi.", "Belanja lagi" |
-| Cancelled | Pesanan dibatalkan | "Belanja lagi" |
+| Cancelled | Pesanan dibatalkan | "Anda bisa memesan beras lagi.", "Belanja lagi" |
 | Unknown order, or the order of another buyer | | The 404 page |
 
+- **Ordered rice:** all situations show the photo, name and quantity of each rice. The name is the one at the time of the order, also if the product is deleted later (owner, 2027-01-01).
 - **"Bayar sekarang"** opens the same page of Midtrans again, with the same method.
 - **"Batalkan pesanan"** asks first: "Batalkan pesanan ini?", "Beras kembali ke keranjang, jadi Anda bisa mengubah alamat atau cara bayar lalu memesan lagi." Then the cart opens with the message "Pesanan dibatalkan".
 - **Paid in the last moment:** if the buyer cancels an order that is already paid, the server refuses. The page then shows the paid order.
 - **New status:** while the order is not paid and the page is visible, it asks our server every 10 seconds, and immediately when the buyer returns to it. This is 90 of the 300 allowed requests in 15 minutes.
 - **The countdown** is an exception from the rule "no countdowns" in DESIGN.md. That rule is against pressure in advertising. This one is a real deadline. Screen readers get only the exact time, not each second.
+- **Messages:** if cancelling fails, the window closes and a message says why: the text of the server, "Pesanan belum dibatalkan, coba lagi" or "Koneksi terputus, coba lagi". If the time ran out just before, the page shows "Waktu pembayaran habis" instead of the cart.
+- **Opened again later:** after shipping, "Pesanan Anda sedang kami siapkan." is gone, and after the delivery also the estimated arrival.
+- **"Lihat pesanan"** goes to `/pesanan`.
 - At zero, the page shows "Waktu pembayaran habis" at once. The server closes the order within 5 minutes. The rice does not go back into the cart then.
 
 ## COD
@@ -171,10 +178,10 @@ Tests first (TDD), through the HTTP requests, as in the other tests of the serve
 
 ## Steps
 
-Each step has its own check and commit.
+Each step has its own check. Steps 2 and 3 are one commit, because the owner tests the complete order on staging (owner, 2027-01-01).
 
 1. **Server.** All server changes above, and the update of ADR-008.
-2. **Checkout page.** Online payments end on a 404 page until step 3.
+2. **Checkout page.**
 3. **Result page**, and the texts on the other pages.
 
 ## Checks

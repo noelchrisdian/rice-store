@@ -7,6 +7,8 @@ export default [
     route('produk/:slug', 'pages/product/product.page.tsx'),
     layout('shared/layouts/buyer.layout.tsx', [
       route('keranjang', 'pages/cart/cart.page.tsx'),
+      route('checkout', 'pages/checkout/checkout.page.tsx'),
+      route('pesanan/konfirmasi', 'pages/payment_result/payment_result.page.tsx'),
       route('akun', 'pages/account/account.page.tsx'),
       route('akun/profil', 'pages/profile/profile.page.tsx'),
       route('akun/alamat', 'pages/addresses/addresses.page.tsx'),

@@ -1,26 +1,16 @@
 import { Button, Modal } from '@heroui/react'
 
-import type { Address } from '~/api/address/address.type'
 import { SubmitButton } from '~/shared/components/submit_button'
 import { useBackToClose } from '~/shared/utils/close_watcher.utils'
 
-type DeleteWindowProps = {
-  address: Address
-  nextDefault: string | undefined
+type CancelWindowProps = {
   onClose: () => void
   onConfirm: () => void
   open: boolean
   pending: boolean
 }
 
-const DeleteWindow = ({
-  address,
-  nextDefault,
-  onClose,
-  onConfirm,
-  open,
-  pending
-}: DeleteWindowProps) => {
+const CancelWindow = ({ onClose, onConfirm, open, pending }: CancelWindowProps) => {
   useBackToClose(open, onClose)
 
   return (
@@ -29,15 +19,12 @@ const DeleteWindow = ({
         <Modal.Dialog className="max-w-110 rounded-3xl p-5 lg:p-6">
           <Modal.Header>
             <Modal.Heading className="text-lg leading-snug font-semibold">
-              Hapus alamat ini?
+              Batalkan pesanan ini?
             </Modal.Heading>
           </Modal.Header>
-          <Modal.Body className="mt-4 text-base text-foreground wrap-anywhere">
-            <p className="font-heading font-semibold">{address.label}</p>
-            <p className="text-pretty">{address.fullAddress}</p>
-            {nextDefault && (
-              <p className="mt-3">Setelah itu, {nextDefault} menjadi alamat utama.</p>
-            )}
+          <Modal.Body className="mt-4 text-base text-pretty text-foreground">
+            Beras kembali ke keranjang, jadi Anda bisa mengubah alamat atau cara bayar lalu memesan
+            lagi.
           </Modal.Body>
           <Modal.Footer className="mt-6 grid grid-cols-2 gap-3">
             <Button
@@ -47,11 +34,11 @@ const DeleteWindow = ({
               onPress={onClose}
               variant="outline"
             >
-              Batal
+              Kembali
             </Button>
             <SubmitButton
               isPending={pending}
-              label="Hapus"
+              label="Batalkan"
               onPress={onConfirm}
               type="button"
               variant="danger"
@@ -63,4 +50,4 @@ const DeleteWindow = ({
   )
 }
 
-export { DeleteWindow }
+export { CancelWindow }

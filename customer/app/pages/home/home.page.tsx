@@ -88,8 +88,8 @@ const HomePage = ({ loaderData }: Route.ComponentProps) => (
             Kami mengantar pesanan Anda sampai ke rumah
           </h2>
           <p className="mt-2 text-[17px] lg:mt-3.5 lg:text-[19px]">
-            Area antar sampai 10 km dari toko kami di Magelang. Ongkos kirim dibayar tunai saat
-            beras tiba.
+            Area antar sampai 10 km dari toko kami di Magelang. Ongkos kirim dihitung dari
+            jarak ke alamat Anda.
           </p>
         </div>
         <img

@@ -56,7 +56,7 @@ Written with the copywriting skill. The delivery line is the approved text of th
 | Button | Tambah ke keranjang |
 | Card title | Tentang beras ini |
 | Claim | 100% organik, ditanam tanpa pestisida. |
-| Delivery | Area antar sampai 10 km dari toko kami di Magelang. Ongkos kirim dibayar tunai saat beras tiba. |
+| Delivery | Area antar sampai 10 km dari toko kami di Magelang. Ongkos kirim dihitung dari jarak ke alamat Anda. |
 | Review title | Ulasan |
 | Review total | 4,7 dari 5 bintang, 3 ulasan |
 | Below the reviews, with more than 5 | Menampilkan 5 ulasan terbaru |

@@ -6,6 +6,7 @@ import { LocateFixed, Minus, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { AddressMap } from './address_map'
+import { FormatDistance } from '~/shared/utils/delivery.utils'
 import { useBackToClose } from '~/shared/utils/close_watcher.utils'
 
 type Position = { latitude: number; longitude: number }
@@ -159,24 +160,14 @@ const MapWindow = ({ onClose, onUse, open, position }: MapWindowProps) => {
                 <p>Lokasi Anda tidak ditemukan, geser peta ke alamat Anda</p>
               ) : outside ? (
                 <p className="text-danger">
-                  Lokasi ini{' '}
-                  {(Math.ceil(distance * 10) / 10).toLocaleString('id-ID', {
-                    minimumFractionDigits: 1
-                  })}{' '}
-                  km dari toko, kami mengantar sampai 10 km
+                  Lokasi ini {FormatDistance(distance)} dari toko, kami mengantar sampai 10 km
                 </p>
               ) : imprecise ? (
                 <p>Perbesar peta sampai jalan di alamat Anda terlihat</p>
               ) : (
                 <>
                   <p>Geser peta sampai pin berada di alamat Anda</p>
-                  <p className="text-muted">
-                    {distance.toLocaleString('id-ID', {
-                      maximumFractionDigits: 1,
-                      minimumFractionDigits: 1
-                    })}{' '}
-                    km dari toko
-                  </p>
+                  <p className="text-muted">{FormatDistance(distance)} dari toko</p>
                 </>
               )}
             </div>

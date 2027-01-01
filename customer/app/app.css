@@ -38,6 +38,7 @@
   --color-field-border-invalid: var(--danger);
   --warning: #8f5400;
   --warning-foreground: #ffffff;
+  --warning-soft: #fbf0dc;
   --danger: #b3261e;
   --danger-foreground: #ffffff;
   --focus: var(--accent);
@@ -192,6 +193,18 @@
 
   .slider[data-orientation='horizontal'] .slider__thumb {
     @apply size-6 rounded-full border-2 border-accent bg-surface after:hidden;
+  }
+
+  .radio__control {
+    @apply size-5.5 rounded-full border-2;
+  }
+
+  .radio[data-selected] .radio__control {
+    @apply border-accent!;
+  }
+
+  .radio__indicator:empty::before {
+    @apply rounded-full;
   }
 
   .cart-item {
@@ -404,6 +417,17 @@
   animation:
     grow 200ms var(--ease-out-quint),
     confirm 1.2s;
+}
+
+.order-button {
+  animation: ready 200ms ease-out;
+}
+
+@keyframes ready {
+  from {
+    background-color: var(--default);
+    color: var(--muted);
+  }
 }
 
 @keyframes appear {

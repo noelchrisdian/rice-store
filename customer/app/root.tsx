@@ -9,8 +9,10 @@ import {
   Scripts,
   ScrollRestoration
 } from 'react-router'
+import { QueryClientProvider } from '@tanstack/react-query'
 
 import type { Route } from './+types/root'
+import { queryClient } from './shared/utils/query.utils'
 import './app.css'
 
 const links: Route.LinksFunction = () => [
@@ -66,10 +68,10 @@ const App = () => {
   const desktop = useMediaQuery('(width >= 64rem)')
 
   return (
-    <>
+    <QueryClientProvider client={queryClient}>
       <Outlet />
       <Toast.Provider placement={desktop ? 'top' : 'bottom'} />
-    </>
+    </QueryClientProvider>
   )
 }
 

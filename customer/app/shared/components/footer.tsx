@@ -5,6 +5,8 @@ const Footer = () => {
   const actionPage = [
     useMatch('/produk/:slug'),
     useMatch('/keranjang'),
+    useMatch('/checkout'),
+    useMatch('/pesanan/konfirmasi'),
     useMatch('/akun/:page/*')
   ].some(Boolean)
 
@@ -22,6 +24,7 @@ const Footer = () => {
             <br />
             Magelang 56172, Jawa Tengah
           </address>
+          <p className="mt-2.5">Buka Senin–Sabtu, 08.00–16.00</p>
           <a
             className="inline-flex min-h-11 items-center gap-2.5 underline underline-offset-4 transition-colors duration-150 hover:text-white"
             href="https://www.google.com/maps/search/?api=1&query=-7.505165,110.207374"

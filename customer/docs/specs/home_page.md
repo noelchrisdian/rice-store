@@ -31,7 +31,7 @@ All texts are approved by the owner (2026-12-27).
 | | Card 2 | **Harga Terjangkau**: Harga per kg tertulis di setiap produk, jadi mudah dibandingkan. |
 | | Card 3 | **Hasil Panen Terbaik**: Nasinya harum dan pulen. |
 | 4 | Delivery title | Kami mengantar pesanan Anda sampai ke rumah |
-| | Delivery text | Area antar sampai 10 km dari toko kami di Magelang. Ongkos kirim dibayar tunai saat beras tiba. |
+| | Delivery text | Area antar sampai 10 km dari toko kami di Magelang. Ongkos kirim dihitung dari jarak ke alamat Anda. |
 | 5 | Review title | Apa Kata Pelanggan? |
 | 6 | Footer address | Jalan Mrica 3 T26, Lembah Hijau, Magelang 56172, Jawa Tengah |
 | | Footer links | Lihat di peta, FAQ, Syarat dan ketentuan, Kebijakan privasi |

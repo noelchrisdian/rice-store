@@ -8,6 +8,8 @@ type Address = {
   longitude: number
   notes?: string
   default: boolean
+  distance: number
+  fee: number
 }
 
 export type { Address }
