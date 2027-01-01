@@ -94,7 +94,7 @@ const FindOrder = async (req: UserRequest, res: Response, next: NextFunction) =>
 ## Security
 
 - **Accepted** (S-02): the browser address of the client is `CLIENT_ORIGIN` in `core/config.ts`, from the setting `CLIENT_URL`. It must be the exact address without a slash at the end, otherwise nobody can sign in or order. CORS, the socket, `VerifyOrigin` and the Midtrans links use it. `VerifyOrigin` rejects writes from other websites. Mount new routers after it in `app.ts`.
-- **Accepted** (S-10): the webhook checks `signature_key` before it calls Midtrans. It is mounted before `VerifyOrigin`.
+- **Accepted** (S-10): the webhook checks `signature_key` before it calls Midtrans. It is mounted before `VerifyOrigin`. Midtrans signs with the Signature Secret Key (`MIDTRANS_SIGNATURE_KEY`), not with the Server Key. Since 2026-10-28 these two can be different. Without the setting, the Server Key is used, which is correct only for an old account with unchanged keys.
 
 - **Accepted** (S-16): a new password, phone number or email needs the current password. A wrong or missing one gives `403 'CURRENT PASSWORD INCORRECT'`. It is not a 401, because the clients read 401 as "signed out". `PasswordLimiter` counts only these 403 replies, for each account, so do not use another 403 behind it.
 
@@ -203,6 +203,7 @@ try {
 - **Accepted** (ADR-004): a job expires unpaid orders after `payment.expiryTime` and restores their stock, cancellation also cancels the Snap session, and a payment on a cancelled order is flagged for an admin in `payment.latePaymentAt`. Use `CloseMidtransPayment`, `ApplyMidtransStatus` and `CancelOrderLocally` in `order.utils.ts`; do not change a payment status in another way.
 - **Accepted** (ADR-009): a `deny` does not close an unpaid order. A `deny` of the successful transaction is a reversal: it sets `payment.reversedAt`, and restores the stock only if the order is not shipped. Add to `payment.history`; do not change or remove its entries.
 - **Accepted** (P-06): prices are whole numbers. Midtrans rejects decimals.
+- **Rule**: names in the Midtrans request have at most 30 characters (limit of BCA) and product names at most 50. A product link is not sent, because its limit of 50 characters is too short. Phone numbers must start with `+62`, otherwise BNI rejects the payment.
 - Do not start the server with the `DB_URL` in `.env` for a test. It is a hosted database, and the expiry job changes orders at start-up. Set a local `DB_URL` in the command.
 - `payment.midtransTransactionID` holds the Snap token while the order is pending, and the Midtrans transaction ID after a final webhook. `payment.url` is the link to the payment page, which the client opens to pay later.
 

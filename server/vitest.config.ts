@@ -17,6 +17,7 @@ export default defineConfig({
       CLIENT_URL: 'http://client.test',
       MIDTRANS_SERVER_KEY: 'test-server-key',
       MIDTRANS_CLIENT_KEY: 'test-client-key',
+      MIDTRANS_SIGNATURE_KEY: 'test-signature-key',
       CLOUDINARY_CLOUD_NAME: 'test-cloud',
       CLOUDINARY_API_KEY: 'test-api-key',
       CLOUDINARY_API_SECRET: 'test-api-secret',

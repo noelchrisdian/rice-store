@@ -216,7 +216,7 @@ const CreateOrderHelper = async (
 const MidtransWebhookHelper = async (data: Record<string, unknown> = {}): Promise<void> => {
   const { order_id, status_code, gross_amount, signature_key } = data
   const expected = createHash('sha512')
-    .update(`${order_id}${status_code}${gross_amount}${MIDTRANS_CONFIG.SERVER_KEY}`)
+    .update(`${order_id}${status_code}${gross_amount}${MIDTRANS_CONFIG.SIGNATURE_KEY}`)
     .digest()
   const received = Buffer.from(String(signature_key), 'hex')
   if (received.length !== expected.length || !timingSafeEqual(received, expected))

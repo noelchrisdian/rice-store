@@ -84,15 +84,24 @@ describe('the payment request to Midtrans', () => {
     await CreateInventory(product)
     await CreateCart(user, [{ product, quantity: 1 }])
 
-    expect((await Checkout(user, { paymentMethod })).status).toBe(201)
+    const { status, body } = await Checkout(user, { paymentMethod })
 
-    expect(midtrans.create.mock.calls[0]![0].enabled_payments).toEqual([code])
+    expect(status).toBe(201)
+    const result = `http://client.test/pesanan/konfirmasi?order_id=${body.data.orderID}`
+    const [parameter] = midtrans.create.mock.calls[0]!
+    expect(parameter.enabled_payments).toEqual([code])
+    expect(parameter.gopay).toEqual(
+      paymentMethod === 'gopay' ? { enable_callback: true, callback_url: result } : undefined
+    )
+    expect(parameter.shopeepay).toEqual(
+      paymentMethod === 'shopeepay' ? { callback_url: result } : undefined
+    )
     expect((await Orders.findOne().lean())!.payment!.method).toBe(paymentMethod)
   })
 
-  it('links to the pages of the client', async () => {
+  it('links to the payment result page of the client', async () => {
     const user = await CreateUser()
-    const product = await CreateProduct({ name: 'Beras Pandan' })
+    const product = await CreateProduct()
     await CreateInventory(product)
     await CreateCart(user, [{ product, quantity: 1 }])
 
@@ -100,10 +109,24 @@ describe('the payment request to Midtrans', () => {
 
     const result = `http://client.test/pesanan/konfirmasi?order_id=${body.data.orderID}`
     const [parameter] = midtrans.create.mock.calls[0]!
-    expect(parameter.item_details[0].url).toBe('http://client.test/produk/beras-pandan')
     expect(parameter.callbacks.finish).toBe(result)
-    expect(parameter.gopay.callback_url).toBe(result)
-    expect(parameter.shopeepay.callback_url).toBe(result)
+  })
+
+  it('stays within the limits of Midtrans: names of 30 characters, no product link', async () => {
+    const user = await CreateUser({ name: 'A'.repeat(31) })
+    const product = await CreateProduct()
+    await CreateInventory(product)
+    await CreateCart(user, [{ product, quantity: 1 }])
+    const address = await CreateAddress(user, { recipientName: 'B'.repeat(31) })
+
+    const body = { address: String(address._id), paymentMethod: 'bca', total: product.price + 5_000 }
+    expect((await Request('POST', '/customers/orders', { user, body })).status).toBe(201)
+
+    const [{ customer_details, item_details }] = midtrans.create.mock.calls[0]!
+    expect(customer_details.first_name).toBe('A'.repeat(30))
+    expect(customer_details.billing_address.first_name).toBe('A'.repeat(30))
+    expect(customer_details.shipping_address.first_name).toBe('B'.repeat(30))
+    expect(item_details[0]).not.toHaveProperty('url')
   })
 
   it('closes the payment page after 24 hours, with a start time in WIB', async () => {

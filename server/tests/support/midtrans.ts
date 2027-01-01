@@ -67,7 +67,12 @@ const ResetMidtrans = () => {
   })
 }
 
-const WebhookBody = (orderID: string, transactionID: string, grossAmount: number) => {
+const WebhookBody = (
+  orderID: string,
+  transactionID: string,
+  grossAmount: number,
+  key = process.env.MIDTRANS_SIGNATURE_KEY
+) => {
   const status_code = '200'
   const gross_amount = `${grossAmount}.00`
   return {
@@ -76,7 +81,7 @@ const WebhookBody = (orderID: string, transactionID: string, grossAmount: number
     status_code,
     gross_amount,
     signature_key: createHash('sha512')
-      .update(`${orderID}${status_code}${gross_amount}${process.env.MIDTRANS_SERVER_KEY}`)
+      .update(`${orderID}${status_code}${gross_amount}${key}`)
       .digest('hex')
   }
 }

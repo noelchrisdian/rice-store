@@ -14,6 +14,15 @@ type Body = Record<string, unknown>
 describe('the signature of POST /midtrans-notification', () => {
   it.each<[string, (body: Body) => unknown]>([
     ['another amount', (body) => ({ ...body, gross_amount: '1.00' })],
+    [
+      'a signature with the server key',
+      ({ order_id }) =>
+        WebhookBody(String(order_id), 'transaction-1', 1, process.env.MIDTRANS_SERVER_KEY)
+    ],
+    [
+      'a signature with an empty key',
+      ({ order_id }) => WebhookBody(String(order_id), 'transaction-1', 1, '')
+    ],
     ['a shortened signature', (body) => ({ ...body, signature_key: 'ab' })],
     ['no signature', ({ signature_key: _, ...body }) => body],
     ['an empty signature', (body) => ({ ...body, signature_key: '' })],

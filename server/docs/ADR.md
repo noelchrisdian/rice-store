@@ -180,7 +180,7 @@ This file holds the decisions, the audit findings (F, P, X and S numbers) and th
 - **Fee**: Rp2.000 per km, rounded up to full km, at least Rp5.000, for the complete order. The distance is a straight line from the store. It is first rounded to 0,1 km, because the buyer sees one decimal: 3,04 km is shown as 3,0 km and costs Rp6.000. `CalculateShippingFee` is the only place with this rule.
 - **Where the fee is**: in `shipping.fee` and in the Midtrans amount, but not in `totalPrice`. So the income of the dashboard has only the rice. The admin cannot change the fee. The fee in the shipping request is ignored until the admin app is rebuilt.
 - **Changed prices**: the client sends the total that the buyer saw. If it differs from the total of the server, the reply is a 409 and nothing is saved.
-- **Payment method**: the buyer chooses it in the shop, and Midtrans gets only this one in `enabled_payments`. To change it, the buyer cancels and orders again.
+- **Payment method**: the buyer chooses it in the shop, and Midtrans gets only this one in `enabled_payments`. The return link for GoPay or ShopeePay is sent only with that method, because Midtrans rejects the request otherwise. To change it, the buyer cancels and orders again.
 - **COD**:
   - `payment.method` is `cod`. The shipping status is `processing` immediately, and the payment status stays `pending` until the delivery. There is no expiry time, so the expiry job does not find the order.
   - Only self delivery. When it is marked as delivered, the payment status is `settlement` and `paidAt` is that moment.

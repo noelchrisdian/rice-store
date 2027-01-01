@@ -51,7 +51,6 @@ type OrderPopulatedProduct = {
   _id: Types.ObjectId
   name: string
   price: number
-  slug: string
   weightPerUnit: number
 }
 

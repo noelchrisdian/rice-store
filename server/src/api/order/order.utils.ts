@@ -98,7 +98,7 @@ const GetCheckoutCart = async (
   const cart = await Carts.findOne({ user: user.id })
     .populate<{ products: OrderPopulatedItem[] }>({
       path: 'products.product',
-      select: 'name price slug weightPerUnit'
+      select: 'name price weightPerUnit'
     })
     .session(session)
   if (!cart || cart.products.length === 0) throw new ErrorResponse(400, 'Keranjang Anda kosong')
@@ -205,17 +205,17 @@ const CreateMidtransSnap = async (
       gross_amount: order.totalPrice + order.fee
     },
     customer_details: {
-      first_name: user.name,
+      first_name: user.name.slice(0, 30),
       email: user.email,
       phone: user.phoneNumber,
       billing_address: {
-        first_name: user.name,
+        first_name: user.name.slice(0, 30),
         email: user.email,
         phone: user.phoneNumber,
         address: order.address.fullAddress
       },
       shipping_address: {
-        first_name: order.address.recipientName,
+        first_name: order.address.recipientName.slice(0, 30),
         email: user.email,
         phone: order.address.phoneNumber,
         address: order.address.fullAddress
@@ -227,8 +227,7 @@ const CreateMidtransSnap = async (
         name: product.name.slice(0, 50),
         quantity,
         price: product.price,
-        merchant_name: 'Toko Beras AD',
-        url: `${CLIENT_ORIGIN}/produk/${product.slug}`
+        merchant_name: 'Toko Beras AD'
       })),
       { id: 'shipping', name: 'Ongkos kirim', quantity: 1, price: order.fee }
     ],
@@ -237,13 +236,12 @@ const CreateMidtransSnap = async (
     callbacks: {
       finish: clientURL
     },
-    gopay: {
-      enable_callback: true,
-      callback_url: clientURL
-    },
-    shopeepay: {
-      callback_url: clientURL
-    }
+    ...(order.paymentMethod === 'gopay' && {
+      gopay: { enable_callback: true, callback_url: clientURL }
+    }),
+    ...(order.paymentMethod === 'shopeepay' && {
+      shopeepay: { callback_url: clientURL }
+    })
   }
 
   try {
@@ -314,7 +312,7 @@ const CloseMidtransPayment = async (
     return status
   }
   if (status.transaction_status === 'capture') throw UnclearPayment('capture is under challenge')
-  if (['cancel', 'deny', 'expire'].includes(status.transaction_status)) return null
+  if (['cancel', 'deny', 'expire', 'failure'].includes(status.transaction_status)) return null
 
   try {
     await core.transaction.cancel(orderId)

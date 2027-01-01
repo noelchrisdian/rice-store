@@ -155,6 +155,10 @@ describe('what Midtrans has for a cancelled order', () => {
     [
       'the transaction is expired',
       () => midtrans.status.mockResolvedValue({ transaction_status: 'expire' })
+    ],
+    [
+      'the transaction failed',
+      () => midtrans.status.mockResolvedValue({ transaction_status: 'failure' })
     ]
   ])('allows the cancellation: %s', async (_name, answer) => {
     const { user, order, inventory } = await CreateReservedOrder()

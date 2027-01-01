@@ -96,6 +96,8 @@ Test users with a plain-text password cannot sign in. Create them again.
 
 - S-06: a custom domain, for example `store.com` and `api.store.com`. Then change `CLIENT_URL` and `VITE_API_URL`.
 - `CLIENT_URL` on staging and on production: the exact address of the client, without a slash at the end. Since ADR-017 it is also the only address that may send changes.
+- `MIDTRANS_SIGNATURE_KEY` on staging and on production: the Signature Secret Key from the Midtrans dashboard, Settings > Access Keys. A new Server Key needs write access to Snap Checkout and Core API, and "Cancel transaction".
+- Midtrans: set the payment notification URL to `https://<server>/midtrans-notification`, and the finish URL in Snap Preference to `https://<client>/pesanan/konfirmasi`.
 - Midtrans: check that QRIS, GoPay, ShopeePay, BCA, BRI, BNI and Mandiri are active, and that each one opens directly.
 - Tests for the client: planned for later (owner, 2026-12-20).
 
