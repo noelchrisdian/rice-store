@@ -96,7 +96,7 @@ describe('POST /customers/orders', () => {
 
     await Products.updateOne(
       { _id: product._id },
-      { name: 'Beras Baru', price: 80_000, weightPerUnit: 10 }
+      { name: 'Beras Baru', sizes: [{ weightPerUnit: 10, price: 80_000 }] }
     )
 
     const path = `/customers/orders/${created.body.data.orderID}/invoice`
@@ -279,9 +279,7 @@ describe('simultaneous checkouts', () => {
     const users = [await CreateUser(), await CreateUser()]
     for (const user of users) await CreateCart(user, [{ product, quantity: 1 }])
 
-    const replies = await Promise.all(
-      users.map((user) => Checkout(user))
-    )
+    const replies = await Promise.all(users.map((user) => Checkout(user)))
 
     expect(replies.map(({ status }) => status).sort()).toEqual([201, 400])
     expect(replies.find(({ status }) => status === 400)!.body.message).toBe(
@@ -297,9 +295,7 @@ describe('simultaneous checkouts', () => {
     const users = await Promise.all(Array.from({ length: 4 }, () => CreateUser()))
     for (const user of users) await CreateCart(user, [{ product, quantity: 1 }])
 
-    const replies = await Promise.all(
-      users.map((user) => Checkout(user))
-    )
+    const replies = await Promise.all(users.map((user) => Checkout(user)))
 
     expect(replies.map(({ status }) => status)).toEqual([201, 201, 201, 201])
     expect((await Inventories.findById(inventory._id))!.remaining).toBe(5)
@@ -311,10 +307,7 @@ describe('simultaneous checkouts', () => {
     const inventory = await CreateInventory(product)
     await CreateCart(user, [{ product, quantity: 1 }])
 
-    const replies = await Promise.all([
-      Checkout(user),
-      Checkout(user)
-    ])
+    const replies = await Promise.all([Checkout(user), Checkout(user)])
 
     expect(replies.map(({ status }) => status).sort()).toEqual([201, 400])
     expect(replies.find(({ status }) => status === 400)!.body.message).toBe(EMPTY_CART)
@@ -333,7 +326,7 @@ describe('simultaneous checkouts', () => {
     vi.spyOn(Orders, 'create').mockImplementationOnce((async (...values: unknown[]) => {
       await Request('POST', '/customers/cart', {
         user,
-        body: { products: [{ product: String(added._id), quantity: 1 }] }
+        body: { products: [{ product: String(added._id), weightPerUnit: 5, quantity: 1 }] }
       })
       return await create(...values)
     }) as never)

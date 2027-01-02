@@ -140,7 +140,7 @@ A new admin route that changes shop data must also write an entry.
 
 | Item | Recorded fields |
 | --- | --- |
-| Product | `name`, `price`, `description`, `unit`, `weightPerUnit`, `images` (the number of images) |
+| Product | `name`, `sizes` (the complete list, ADR-018), `description`, `unit`, `images` (the number of images) |
 | Inventory | `quantity`, `remaining`, `receivedAt` |
 | Order | `status`, `deliveryMethod`, `courier`, `fee`, `trackingNumber`, `shippedAt`, `deliveredAt` |
 | Review | `deleted` |

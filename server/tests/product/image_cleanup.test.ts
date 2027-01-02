@@ -10,7 +10,7 @@ import { ImagesForm, Request } from '../support/request.ts'
 import { images } from '../support/cloudinary.ts'
 import { ProductModel as Products } from '../../src/api/product/product.model.ts'
 
-const FIELDS = { name: 'Beras Merah', price: '70000', weightPerUnit: '10' }
+const FIELDS = { name: 'Beras Merah', sizes: '[{"weightPerUnit":10,"price":70000}]' }
 const IMAGES = ['a', 'b'].map((id) => ({ imageURL: `http://images.test/${id}`, imagePublicID: id }))
 
 const FailFor = (...ids: string[]) =>

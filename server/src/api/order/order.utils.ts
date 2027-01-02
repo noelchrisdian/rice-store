@@ -98,19 +98,27 @@ const GetCheckoutCart = async (
   const cart = await Carts.findOne({ user: user.id })
     .populate<{ products: OrderPopulatedItem[] }>({
       path: 'products.product',
-      select: 'name price weightPerUnit'
+      select: 'name sizes'
     })
     .session(session)
   if (!cart || cart.products.length === 0) throw new ErrorResponse(400, 'Keranjang Anda kosong')
 
   const products = cart.products.map((item) => {
-    if (!item.product) {
+    const size = item.product?.sizes.find(
+      ({ weightPerUnit }) => weightPerUnit === item.weightPerUnit
+    )
+    if (!item.product || !size) {
       throw new ErrorResponse(
         400,
         'Ada produk di keranjang yang sudah tidak tersedia. Muat ulang keranjang, lalu coba lagi'
       )
     }
-    return { product: item.product, quantity: item.quantity }
+    return {
+      product: item.product,
+      weightPerUnit: size.weightPerUnit,
+      price: size.price,
+      quantity: item.quantity
+    }
   })
 
   return { _id: cart._id, products }
@@ -136,14 +144,16 @@ const CreateReservedStocks = async (
   }
 
   const reservedStocks = []
-  for (const product of cart.products) {
-    const id = String(product.product._id)
+  const products = new Map(cart.products.map(({ product }) => [String(product._id), product]))
+  for (const [id, product] of products) {
     const productInventories = inventoriesMap[id] || []
-    let requiredKg = product.quantity * product.product.weightPerUnit
+    let requiredKg = cart.products
+      .filter((item) => String(item.product._id) === id)
+      .reduce((acc, item) => acc + item.quantity * item.weightPerUnit, 0)
     const totalStock = productInventories.reduce((acc, inventory) => acc + inventory.remaining, 0)
 
     if (requiredKg > totalStock)
-      throw new ErrorResponse(400, `Stok tidak mencukupi untuk ${product.product.name}`)
+      throw new ErrorResponse(400, `Stok tidak mencukupi untuk ${product.name}`)
 
     for (const inventory of productInventories) {
       if (requiredKg <= 0) break
@@ -161,7 +171,7 @@ const CreateReservedStocks = async (
       )
 
       if (!updated) {
-        throw new ErrorResponse(400, `Stok tidak mencukupi untuk ${product.product.name}`)
+        throw new ErrorResponse(400, `Stok tidak mencukupi untuk ${product.name}`)
       }
 
       requiredKg -= take
@@ -222,13 +232,16 @@ const CreateMidtransSnap = async (
       }
     },
     item_details: [
-      ...order.items.map(({ product, quantity }) => ({
-        id: product._id,
-        name: product.name.slice(0, 50),
-        quantity,
-        price: product.price,
-        merchant_name: 'Toko Beras AD'
-      })),
+      ...order.items.map(({ product, weightPerUnit, price, quantity }) => {
+        const size = ` ${weightPerUnit} kg`
+        return {
+          id: `${product._id}-${weightPerUnit}`,
+          name: product.name.slice(0, 50 - size.length) + size,
+          quantity,
+          price,
+          merchant_name: 'Toko Beras AD'
+        }
+      }),
       { id: 'shipping', name: 'Ongkos kirim', quantity: 1, price: order.fee }
     ],
     expiry: { start_time: startTime, unit: 'minutes', duration },
@@ -418,16 +431,16 @@ const RestoreReservedStocks = async (order: Order, session: ClientSession): Prom
 }
 
 const RestoreCart = async (order: Order, session: ClientSession): Promise<void> => {
-  for (const item of order.products) {
+  for (const { product, weightPerUnit, quantity } of order.products) {
     const { matchedCount } = await Carts.updateOne(
-      { user: order.user, 'products.product': item.product },
-      { $inc: { 'products.$.quantity': item.quantity } },
+      { user: order.user, products: { $elemMatch: { product, weightPerUnit } } },
+      { $inc: { 'products.$.quantity': quantity } },
       { session }
     )
     if (matchedCount === 0) {
       await Carts.updateOne(
         { user: order.user },
-        { $push: { products: { product: item.product, quantity: item.quantity } } },
+        { $push: { products: { product, weightPerUnit, quantity } } },
         { session, upsert: true }
       )
     }

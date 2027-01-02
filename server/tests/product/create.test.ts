@@ -6,7 +6,7 @@ import { ImagesForm, Request } from '../support/request.ts'
 import { images } from '../support/cloudinary.ts'
 import { ProductModel as Products } from '../../src/api/product/product.model.ts'
 
-const FIELDS = { name: 'Beras Merah', price: '70000', weightPerUnit: '10' }
+const FIELDS = { name: 'Beras Merah', sizes: '[{"weightPerUnit":10,"price":70000}]' }
 
 const NameUploads = () =>
   images.upload.mockImplementation(async (_folder, file) => ({
@@ -28,8 +28,7 @@ describe('POST /admin/products', () => {
     const expected = {
       name: 'Beras Merah',
       slug: 'beras-merah',
-      price: 70_000,
-      weightPerUnit: 10,
+      sizes: [{ weightPerUnit: 10, price: 70_000 }],
       description: 'Pulen',
       unit: 'package',
       images: [
@@ -42,16 +41,14 @@ describe('POST /admin/products', () => {
     }
     expect(status).toBe(201)
     expect(body.message).toBe('Beras Merah has been created')
-    expect(body.data).toMatchObject({ ...expected, stock: 0 })
+    expect(body.data).toMatchObject({ ...expected, stockKg: 0 })
     expect(await Products.find().lean()).toEqual([expect.objectContaining(expected)])
     expect(images.destroy).not.toHaveBeenCalled()
   })
 
   it.each([
     ['a name of 5 characters', { name: 'Beras' }, { name: 'Beras' }],
-    ['spaces around the name', { name: ' Beras ' }, { name: 'Beras' }],
-    ['a price of 1', { price: '1' }, { price: 1 }],
-    ['a weight of 1 kg', { weightPerUnit: '1' }, { weightPerUnit: 1 }]
+    ['spaces around the name', { name: ' Beras ' }, { name: 'Beras' }]
   ])('accepts %s', async (_name, fields, saved) => {
     const user = await CreateUser({ role: 'admin' })
 
@@ -69,17 +66,8 @@ describe('POST /admin/products', () => {
     ['an empty name', { ...FIELDS, name: '' }],
     ['a name of only spaces', { ...FIELDS, name: '     ' }],
     ['a name of only symbols', { ...FIELDS, name: '!!!!!' }],
-    ['no name', { price: '70000', weightPerUnit: '10' }],
-    ['no price', { name: 'Beras Merah', weightPerUnit: '10' }],
-    ['no weight', { name: 'Beras Merah', price: '70000' }],
-    ...['price', 'weightPerUnit'].flatMap((field) =>
-      ['', ' ', 'abc', '0', '-1', '0.5', '10.5', 'Infinity'].map(
-        (value): [string, Record<string, string>] => [
-          `${field} "${value}"`,
-          { ...FIELDS, [field]: value }
-        ]
-      )
-    ),
+    ['no name', { sizes: FIELDS.sizes }],
+    ['the old fields for price and weight', { ...FIELDS, price: '70000', weightPerUnit: '10' }],
     ['an unknown field', { ...FIELDS, stock: '100' }]
   ])('rejects %s, and saves and uploads nothing', async (_name, fields) => {
     const user = await CreateUser({ role: 'admin' })

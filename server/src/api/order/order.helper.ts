@@ -68,9 +68,7 @@ const GetOrdersHelper = async (
 
 const FindOrderHelper = async (id: string, user: UserAuthentication): Promise<OrderDetail> => {
   const order = await Orders.findById(id)
-    .populate<
-      Pick<OrderPopulatedDetail, 'products'>
-    >('products.product', 'name slug images weightPerUnit')
+    .populate<Pick<OrderPopulatedDetail, 'products'>>('products.product', 'name slug images')
     .populate<Pick<OrderPopulatedDetail, 'user'>>('user', 'name phoneNumber email')
     .lean()
   if (!order) throw new ErrorResponse(404, 'ORDER NOT FOUND')
@@ -116,8 +114,8 @@ const CreateOrderHelper = async (
       const items = cart.products.map((item) => ({
         product: item.product._id,
         name: item.product.name,
-        price: item.product.price,
-        weightPerUnit: item.product.weightPerUnit,
+        price: item.price,
+        weightPerUnit: item.weightPerUnit,
         quantity: item.quantity
       }))
       const totalPrice = items.reduce((acc, item) => acc + item.price * item.quantity, 0)

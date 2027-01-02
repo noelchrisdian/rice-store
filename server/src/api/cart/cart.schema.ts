@@ -5,9 +5,11 @@ import { ObjectIdSchema } from '../../shared/types/id_schema.type.ts'
 
 const Quantity = NumberInputSchema.pipe(z.number().int('Quantity must be a whole number'))
 
+const Weight = NumberInputSchema.pipe(z.number().int().positive('Weight must be positive number'))
+
 const Products = (quantity: z.ZodType<number>) =>
   z
-    .array(z.object({ product: ObjectIdSchema, quantity }).strict())
+    .array(z.object({ product: ObjectIdSchema, weightPerUnit: Weight, quantity }).strict())
     .min(1, 'At least one product is required')
 
 const CartSchema = z

@@ -17,7 +17,7 @@ type OrderPopulatedDetail = {
   user: (OrderMidtransUser & { _id: Types.ObjectId }) | null
   products: {
     _id: Types.ObjectId
-    product: (Pick<Product, 'name' | 'slug' | 'weightPerUnit'> & {
+    product: (Pick<Product, 'name' | 'slug'> & {
       _id: Types.ObjectId
       images: Image[]
     }) | null
@@ -47,21 +47,20 @@ type OrderPaginationResponse = {
   meta: Page
 }
 
-type OrderPopulatedProduct = {
-  _id: Types.ObjectId
-  name: string
-  price: number
-  weightPerUnit: number
-}
-
 type OrderPopulatedItem = {
-  product: OrderPopulatedProduct | null
+  product: (Pick<Product, 'name' | 'sizes'> & { _id: Types.ObjectId }) | null
+  weightPerUnit: number
   quantity: number
 }
 
 type OrderPopulatedCart = {
   _id: Types.ObjectId
-  products: { product: OrderPopulatedProduct; quantity: number }[]
+  products: {
+    product: { _id: Types.ObjectId; name: string }
+    weightPerUnit: number
+    price: number
+    quantity: number
+  }[]
 }
 
 type OrderSnapInput = {

@@ -30,7 +30,7 @@ describe('PATCH /customers/cart', () => {
 
     const { status, body } = await Request('PATCH', PATH, {
       user,
-      body: { products: [{ product: product._id, quantity: 1 }] }
+      body: { products: [{ product: product._id, weightPerUnit: 5, quantity: 1 }] }
     })
 
     expect(status).toBe(404)
@@ -43,12 +43,12 @@ describe('PATCH /customers/cart', () => {
 
     const { status, body } = await Request('PATCH', PATH, {
       user,
-      body: { products: [{ product: first._id, quantity: 5 }] }
+      body: { products: [{ product: first._id, weightPerUnit: 5, quantity: 5 }] }
     })
 
     const lines = [
-      { product: String(first._id), quantity: 5 },
-      { product: String(second._id), quantity: 2 }
+      { product: String(first._id), weightPerUnit: 5, quantity: 5 },
+      { product: String(second._id), weightPerUnit: 5, quantity: 2 }
     ]
     expect(status).toBe(200)
     expect(body.message).toBe('Items quantity has updated')
@@ -63,8 +63,8 @@ describe('PATCH /customers/cart', () => {
       user,
       body: {
         products: [
-          { product: first._id, quantity: 0 },
-          { product: second._id, quantity: 1 }
+          { product: first._id, weightPerUnit: 5, quantity: 0 },
+          { product: second._id, weightPerUnit: 5, quantity: 1 }
         ]
       }
     })
@@ -72,7 +72,9 @@ describe('PATCH /customers/cart', () => {
     expect(status).toBe(200)
     expect(body.message).toBe('Item quantity has updated')
     expect(body.data.products).toHaveLength(1)
-    expect(await SavedLines(user)).toEqual([{ product: String(second._id), quantity: 1 }])
+    expect(await SavedLines(user)).toEqual([
+      { product: String(second._id), weightPerUnit: 5, quantity: 1 }
+    ])
   })
 
   it('removes the last line, also when the product has no stock', async () => {
@@ -82,7 +84,7 @@ describe('PATCH /customers/cart', () => {
 
     const { status, body } = await Request('PATCH', PATH, {
       user,
-      body: { products: [{ product: product._id, quantity: 0 }] }
+      body: { products: [{ product: product._id, weightPerUnit: 5, quantity: 0 }] }
     })
 
     expect(status).toBe(200)
@@ -97,17 +99,21 @@ describe('PATCH /customers/cart', () => {
 
     const removed = await Request('PATCH', PATH, {
       user,
-      body: { products: [{ product: first._id, quantity: 0 }] }
+      body: { products: [{ product: first._id, weightPerUnit: 5, quantity: 0 }] }
     })
     const missing = await Request('PATCH', PATH, {
       user: other,
-      body: { products: [{ product: second._id, quantity: 0 }] }
+      body: { products: [{ product: second._id, weightPerUnit: 5, quantity: 0 }] }
     })
 
     expect(removed.status).toBe(200)
     expect(missing.status).toBe(404)
-    expect(await SavedLines(user)).toEqual([{ product: String(second._id), quantity: 2 }])
-    expect(await SavedLines(other)).toEqual([{ product: String(first._id), quantity: 4 }])
+    expect(await SavedLines(user)).toEqual([
+      { product: String(second._id), weightPerUnit: 5, quantity: 2 }
+    ])
+    expect(await SavedLines(other)).toEqual([
+      { product: String(first._id), weightPerUnit: 5, quantity: 4 }
+    ])
   })
 })
 
@@ -120,7 +126,7 @@ describe('rejected cart updates', () => {
 
     const { status, body } = await Request('PATCH', PATH, {
       user,
-      body: { products: [{ product: product._id, quantity }] }
+      body: { products: [{ product: product._id, weightPerUnit: 5, quantity }] }
     })
 
     expect(status).toBe(404)
@@ -136,8 +142,8 @@ describe('rejected cart updates', () => {
       user,
       body: {
         products: [
-          { product: first._id, quantity: 0 },
-          { product: second._id, quantity: 6 }
+          { product: first._id, weightPerUnit: 5, quantity: 0 },
+          { product: second._id, weightPerUnit: 5, quantity: 6 }
         ]
       }
     })
@@ -157,9 +163,9 @@ describe('rejected cart updates', () => {
       user,
       body: {
         products: [
-          { product: first._id, quantity: 0 },
-          { product: second._id, quantity: 3 },
-          { product: product._id, quantity: 1 }
+          { product: first._id, weightPerUnit: 5, quantity: 0 },
+          { product: second._id, weightPerUnit: 5, quantity: 3 },
+          { product: product._id, weightPerUnit: 5, quantity: 1 }
         ]
       }
     })
@@ -175,15 +181,15 @@ describe('simultaneous cart updates', () => {
 
     const replies = await Promise.all(
       [
-        { product: first._id, quantity: 4 },
-        { product: second._id, quantity: 5 }
+        { product: first._id, weightPerUnit: 5, quantity: 4 },
+        { product: second._id, weightPerUnit: 5, quantity: 5 }
       ].map((line) => Request('PATCH', PATH, { user, body: { products: [line] } }))
     )
 
     expect(replies.map(({ status }) => status)).toEqual([200, 200])
     expect(await SavedLines(user)).toEqual([
-      { product: String(first._id), quantity: 4 },
-      { product: String(second._id), quantity: 5 }
+      { product: String(first._id), weightPerUnit: 5, quantity: 4 },
+      { product: String(second._id), weightPerUnit: 5, quantity: 5 }
     ])
   })
 
@@ -199,7 +205,7 @@ describe('simultaneous cart updates', () => {
 
     const { status, body } = await Request('PATCH', PATH, {
       user,
-      body: { products: [{ product: first._id, quantity: 3 }] }
+      body: { products: [{ product: first._id, weightPerUnit: 5, quantity: 3 }] }
     })
 
     expect(status).toBe(404)

@@ -8,14 +8,15 @@ import { Request } from '../support/request.ts'
 
 const NOW = new Date('2026-03-10T05:00:00.000Z')
 
-const ROUTES: [string, (product: { _id: unknown; slug: string }) => string, (data: any) => any][] = [
-  ['GET /admin/products', () => '/admin/products', (data) => data[0]],
-  ['GET /admin/products/:id', ({ _id }) => `/admin/products/${_id}`, (data) => data],
-  ['GET /products', () => '/products', (data) => data[0]],
-  ['GET /products/:slug', ({ slug }) => `/products/${slug}`, (data) => data]
-]
+const ROUTES: [string, (product: { _id: unknown; slug: string }) => string, (data: any) => any][] =
+  [
+    ['GET /admin/products', () => '/admin/products', (data) => data[0]],
+    ['GET /admin/products/:id', ({ _id }) => `/admin/products/${_id}`, (data) => data],
+    ['GET /products', () => '/products', (data) => data[0]],
+    ['GET /products/:slug', ({ slug }) => `/products/${slug}`, (data) => data]
+  ]
 
-describe('stock in packages', () => {
+describe('stock in kilograms and packages', () => {
   it.each(ROUTES)('%s adds the remaining kilograms of valid batches', async (_name, path, read) => {
     vi.useFakeTimers({ toFake: ['Date'], now: NOW })
     const user = await CreateUser({ role: 'admin' })
@@ -31,7 +32,7 @@ describe('stock in packages', () => {
     const { status, body } = await Request('GET', path(product), { user })
 
     expect(status).toBe(200)
-    expect(read(body.data).stock).toBe(3)
+    expect(read(body.data)).toMatchObject({ stockKg: 15, sizes: [{ stock: 3 }] })
   })
 
   it.each(ROUTES)('%s shows 0 for a product without batches', async (_name, path, read) => {
@@ -40,7 +41,11 @@ describe('stock in packages', () => {
 
     const { body } = await Request('GET', path(product), { user })
 
-    expect(read(body.data)).toMatchObject({ name: product.name, stock: 0 })
+    expect(read(body.data)).toMatchObject({
+      name: product.name,
+      stockKg: 0,
+      sizes: [{ stock: 0 }]
+    })
   })
 
   it.each([
@@ -55,7 +60,7 @@ describe('stock in packages', () => {
 
     const { body } = await Request('GET', `/products/${product.slug}`)
 
-    expect(body.data.stock).toBe(stock)
+    expect(body.data.sizes[0].stock).toBe(stock)
   })
 
   it('does not count the batches of another product', async () => {
@@ -65,7 +70,7 @@ describe('stock in packages', () => {
 
     const { body } = await Request('GET', `/products/${product.slug}`)
 
-    expect(body.data.stock).toBe(2)
+    expect(body.data.stockKg).toBe(10)
   })
 })
 
@@ -84,8 +89,13 @@ describe('GET /admin/products', () => {
     expect(body.data).toHaveLength(2)
     expect(body.data).toEqual(
       expect.arrayContaining(
-        products.map(({ _id, name, price, weightPerUnit }) =>
-          expect.objectContaining({ _id: String(_id), name, price, weightPerUnit, unit: 'package' })
+        products.map(({ _id, name, sizes }) =>
+          expect.objectContaining({
+            _id: String(_id),
+            name,
+            sizes: [{ weightPerUnit: sizes[0]!.weightPerUnit, price: sizes[0]!.price, stock: 0 }],
+            unit: 'package'
+          })
         )
       )
     )
@@ -162,8 +172,7 @@ describe('the public product routes', () => {
       name: 'Beras Merah',
       slug: 'beras-merah',
       description: 'Pulen',
-      price: 50_000,
-      weightPerUnit: 5,
+      sizes: [{ weightPerUnit: 5, price: 50_000 }],
       images: [{ imageURL: 'http://images.test/product.png' }]
     })
     for (const field of ['unit', 'createdAt', 'updatedAt', '__v']) {
@@ -190,7 +199,7 @@ describe('the product slug in the public paths', () => {
 })
 
 describe('the product ID in the path', () => {
-  const fields = { name: 'Beras Merah', price: 50_000, weightPerUnit: 5 }
+  const fields = { name: 'Beras Merah', sizes: '[{"weightPerUnit":5,"price":50000}]' }
   const requests: [string, string, object | undefined][] = [
     ['GET', '/admin/products', undefined],
     ['PUT', '/admin/products', fields],

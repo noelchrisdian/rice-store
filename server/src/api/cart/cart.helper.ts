@@ -10,8 +10,18 @@ import { ErrorResponse } from '../../shared/error/error_response.ts'
 import { InventoryModel as Inventories } from '../inventory/inventory.model.ts'
 import { ProductModel as Products } from '../product/product.model.ts'
 
-const CheckStock = async (items: CartRequest['products']): Promise<void> => {
-  const productIds = items.map((item) => item.product)
+const CopyLines = (cart: Cart): CartRequest['products'] =>
+  cart.products.map(({ product, weightPerUnit, quantity }) => ({
+    product: String(product),
+    weightPerUnit,
+    quantity
+  }))
+
+const CheckStock = async (
+  raised: CartRequest['products'],
+  lines: CartRequest['products']
+): Promise<void> => {
+  const productIds = raised.map((item) => item.product)
   const [inventories, products] = await Promise.all([
     Inventories.find({
       product: { $in: productIds },
@@ -21,25 +31,26 @@ const CheckStock = async (items: CartRequest['products']): Promise<void> => {
       .select('product remaining')
       .lean(),
     Products.find({ _id: { $in: productIds } })
-      .select('weightPerUnit')
+      .select('sizes')
       .lean()
   ])
 
-  const stockMap = new Map<string, number>()
-  for (const item of inventories) {
-    const key = String(item.product)
-    stockMap.set(key, (stockMap.get(key) ?? 0) + item.remaining)
-  }
-  const weightMap = new Map(products.map((product) => [String(product._id), product.weightPerUnit]))
+  for (const item of raised) {
+    const product = products.find(({ _id }) => String(_id) === item.product)
+    if (!product) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
-  for (const item of items) {
-    const weightPerUnit = weightMap.get(item.product)
-    if (weightPerUnit === undefined) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
+    const weights = product.sizes.map((size) => size.weightPerUnit)
+    if (!weights.includes(item.weightPerUnit)) throw new ErrorResponse(404, 'SIZE NOT FOUND')
 
-    const totalRemaining = stockMap.get(item.product)
+    const totalRemaining = inventories
+      .filter((inventory) => String(inventory.product) === item.product)
+      .reduce((total, inventory) => total + inventory.remaining, 0)
     if (!totalRemaining) throw new ErrorResponse(404, 'STOCK NOT FOUND')
-    if (item.quantity * weightPerUnit > totalRemaining)
-      throw new ErrorResponse(400, 'INSUFFICIENT STOCK')
+
+    const requiredKg = lines
+      .filter((line) => line.product === item.product && weights.includes(line.weightPerUnit))
+      .reduce((total, line) => total + line.quantity * line.weightPerUnit, 0)
+    if (requiredKg > totalRemaining) throw new ErrorResponse(400, 'INSUFFICIENT STOCK')
   }
 }
 
@@ -48,7 +59,7 @@ const GetCartHelper = async (user: UserAuthentication): Promise<CartResponse> =>
     .select('-__v')
     .populate<{ products: PopulatedCartItem[] }>({
       path: 'products.product',
-      select: 'name slug price images inventories weightPerUnit',
+      select: 'name slug sizes images inventories',
       populate: {
         path: 'inventories',
         select: 'remaining expiredAt'
@@ -63,41 +74,43 @@ const GetCartHelper = async (user: UserAuthentication): Promise<CartResponse> =>
     }
   }
 
-  const deleted = cart.products.filter((item) => !item.product)
-  if (deleted.length > 0) {
+  const lines = cart.products.flatMap(({ _id, product, weightPerUnit, quantity, addedAt }) => {
+    const size = product?.sizes.find((size) => size.weightPerUnit === weightPerUnit)
+    return product && size
+      ? [{ _id, product, weightPerUnit, price: size.price, quantity, addedAt }]
+      : []
+  })
+  if (lines.length < cart.products.length) {
+    const removed = cart.products.filter(({ _id }) => !lines.some((line) => line._id.equals(_id)))
     await Carts.updateOne(
       { _id: cart._id },
-      { $pull: { products: { _id: { $in: deleted.map((item) => item._id) } } } }
+      { $pull: { products: { _id: { $in: removed.map(({ _id }) => _id) } } } }
     )
   }
-  const lines = cart.products.filter((item) => item.product)
 
-  const total = lines.reduce((acc, item) => acc + item.product!.price * item.quantity, 0)
+  const total = lines.reduce((acc, line) => acc + line.price * line.quantity, 0)
 
   return {
     _id: String(cart._id),
     user: user.id,
-    products: lines.map((item) => {
-      const product = item.product!
-      return {
-        _id: String(item._id),
-        quantity: item.quantity,
-        addedAt: item.addedAt.toISOString(),
-        product: {
-          _id: String(product._id),
-          name: product.name,
-          slug: product.slug,
-          price: product.price,
-          weightPerUnit: product.weightPerUnit,
-          images: product.images,
-          stock: product.stock,
-          inventories: product.inventories.map((inventory) => ({
-            _id: String(inventory._id),
-            remaining: inventory.remaining
-          }))
-        }
+    products: lines.map(({ _id, product, weightPerUnit, price, quantity, addedAt }) => ({
+      _id: String(_id),
+      weightPerUnit,
+      price,
+      quantity,
+      addedAt: addedAt.toISOString(),
+      product: {
+        _id: String(product._id),
+        name: product.name,
+        slug: product.slug,
+        images: product.images,
+        stockKg: product.stockKg,
+        inventories: product.inventories.map((inventory) => ({
+          _id: String(inventory._id),
+          remaining: inventory.remaining
+        }))
       }
-    }),
+    })),
     createdAt: cart.createdAt.toISOString(),
     updatedAt: cart.updatedAt.toISOString(),
     total
@@ -105,37 +118,38 @@ const GetCartHelper = async (user: UserAuthentication): Promise<CartResponse> =>
 }
 
 const AddItemHelper = async (data: CartRequest, user: UserAuthentication): Promise<Cart> => {
-  const added = new Map<string, number>()
-  for (const item of data.products) {
-    added.set(item.product, (added.get(item.product) ?? 0) + item.quantity)
-  }
-
   const cart = await Carts.findOneAndUpdate(
     { user: user.id },
     { $setOnInsert: { products: [] } },
     { upsert: true, new: true }
   )
 
-  const final = [...added].map(([product, quantity]) => {
-    const exist = cart.products.find((line) => String(line.product) === product)
-    return { product, quantity: quantity + (exist?.quantity ?? 0) }
-  })
-  await CheckStock(final)
+  const lines = CopyLines(cart)
+  for (const item of data.products) {
+    const line = lines.find(
+      ({ product, weightPerUnit }) =>
+        product === item.product && weightPerUnit === item.weightPerUnit
+    )
+    if (line) line.quantity += item.quantity
+    else lines.push({ ...item })
+  }
+  await CheckStock(data.products, lines)
 
-  for (const [product, quantity] of added) {
+  for (const { product, weightPerUnit, quantity } of data.products) {
+    const match = { $elemMatch: { product, weightPerUnit } }
     const { matchedCount } = await Carts.updateOne(
-      { _id: cart._id, 'products.product': product },
+      { _id: cart._id, products: match },
       { $inc: { 'products.$.quantity': quantity } }
     )
     if (matchedCount > 0) continue
 
     const pushed = await Carts.updateOne(
-      { _id: cart._id, 'products.product': { $ne: product } },
-      { $push: { products: { product, quantity } } }
+      { _id: cart._id, products: { $not: match } },
+      { $push: { products: { product, weightPerUnit, quantity } } }
     )
     if (pushed.matchedCount === 0) {
       await Carts.updateOne(
-        { _id: cart._id, 'products.product': product },
+        { _id: cart._id, products: match },
         { $inc: { 'products.$.quantity': quantity } }
       )
     }
@@ -151,22 +165,27 @@ const UpdateCartHelper = async (data: CartRequest, user: UserAuthentication): Pr
   const cart = await Carts.findOne({ user: user.id })
   if (!cart) throw new ErrorResponse(404, 'CART NOT FOUND')
 
-  const wanted = new Map(data.products.map((item) => [item.product, item.quantity]))
-  for (const product of wanted.keys()) {
-    if (!cart.products.some((item) => String(item.product) === product))
-      throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
+  const lines = CopyLines(cart)
+  const changed = new Set<(typeof lines)[number]>()
+  const raised = []
+  for (const item of data.products) {
+    const line = lines.find(
+      ({ product, weightPerUnit }) =>
+        product === item.product && weightPerUnit === item.weightPerUnit
+    )
+    if (!line) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
+
+    if (item.quantity > line.quantity) raised.push(item)
+    line.quantity = item.quantity
+    changed.add(line)
   }
+  if (raised.length > 0) await CheckStock(raised, lines)
 
-  const checked = [...wanted]
-    .filter(([, quantity]) => quantity !== 0)
-    .map(([product, quantity]) => ({ product, quantity }))
-  if (checked.length > 0) await CheckStock(checked)
-
-  for (const [product, quantity] of wanted) {
+  for (const { product, weightPerUnit, quantity } of changed) {
     const { matchedCount } = await Carts.updateOne(
-      { _id: cart._id, 'products.product': product },
+      { _id: cart._id, products: { $elemMatch: { product, weightPerUnit } } },
       quantity === 0
-        ? { $pull: { products: { product } } }
+        ? { $pull: { products: { product, weightPerUnit } } }
         : { $set: { 'products.$.quantity': quantity } }
     )
     if (matchedCount === 0) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')

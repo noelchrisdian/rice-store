@@ -44,13 +44,18 @@ const Checkout = async (
 ) => {
   const address = await CreateAddress(user)
   const cart = await Carts.findOne({ user: user._id })
-    .populate<{ products: { product: { price: number } | null; quantity: number }[] }>(
-      'products.product',
-      'price'
-    )
+    .populate<{
+      products: {
+        product: { sizes: { weightPerUnit: number; price: number }[] } | null
+        weightPerUnit: number
+        quantity: number
+      }[]
+    }>('products.product', 'sizes')
     .lean()
   const total = (cart?.products ?? []).reduce(
-    (sum, { product, quantity }) => sum + (product?.price ?? 0) * quantity,
+    (sum, { product, weightPerUnit, quantity }) =>
+      sum +
+      (product?.sizes.find((size) => size.weightPerUnit === weightPerUnit)?.price ?? 0) * quantity,
     5_000
   )
   return await Request('POST', '/customers/orders', {

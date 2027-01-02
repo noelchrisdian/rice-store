@@ -131,7 +131,7 @@ const FindOrder = async (req: UserRequest, res: Response, next: NextFunction) =>
 ## Database
 
 - **Rule**: schemas use `{ timestamps: true }`. Declare compound indexes after the schema, for the actual filter and sort fields.
-- **Varies**: use `.lean()` for reads that return the document without changes. Do not use it when you need virtuals (`Product.stock`) or `.save()`.
+- **Varies**: use `.lean()` for reads that return the document without changes. Do not use it when you need virtuals (`Product.stockKg`) or `.save()`.
 - **Rule**: list endpoints run `find` and `countDocuments` in `Promise.all` and return `{ <items>, meta }`, where `meta` is the `Page` type. `skip` is `(page - 1) * limit`.
 
 ### Transactions
@@ -153,7 +153,7 @@ try {
 - Session syntax: `.session(session)` on queries, `{ session }` in the options of writes, and an array as the first argument of `Model.create`.
 - **Rule**: await `endSession()`.
 - **Rule** (ADR-010): when a transaction counts or selects documents that a simultaneous request can add or remove, first write to one document that all these requests share, so that they conflict and retry. Addresses update `updatedAt` on the user. See `CreateAddressHelper`.
-- **Rule** (S-04): change cart lines with `updateOne` and the product ID. Do not load a cart and `save()` it; a simultaneous checkout corrupts it.
+- **Rule** (S-04): change cart lines with `updateOne`, and find the line with `$elemMatch` on the product ID and `weightPerUnit`. Do not load a cart and `save()` it; a simultaneous checkout corrupts it.
 - **Accepted** (F-13): call external services outside the transaction, and emit after the commit, outside the `try` that aborts it.
 - **Rule** (S-12): use `session.withTransaction(…)`, which retries temporary write conflicts. The callback can run more than once, so load the documents inside it and do not change outer variables.
 - **Rule** (S-14): add `.catch((error) => LogError(error, { source: 'IMAGE DELETION', reference: <image ID> }))` to each `cloudinary.uploader.destroy` call, so that a failed cleanup does not hide the first error. This applies to avatars. Product, review and delivery proof images use `DeleteImages`.
@@ -164,23 +164,26 @@ try {
 
 ### Stock
 
-- `Inventory.quantity` and `remaining` are kilograms. Cart and order `quantity` are packages. Convert with `quantity * product.weightPerUnit`.
+- `Inventory.quantity` and `remaining` are kilograms. Cart and order `quantity` are packages. Convert with `quantity * weightPerUnit` of the same line.
+- **Rule** (ADR-018): all sizes of a product share its stock. Add the kilograms of all lines of one product before you compare them with the stock or take them from the batches. See `CheckStock` and `CreateReservedStocks`.
 - **Accepted** (S-03): batch quantities are whole kilograms.
 - `reservedStocks` on an order records the kilograms taken from each batch. `RestoreReservedStocks` uses it to return them.
 - **Rule**: take stock from the oldest `receivedAt` first, with a guarded atomic update: `{ _id, remaining: { $gte: take } }` and `$inc`. See `CreateReservedStocks`.
 - `Inventory.status` is set by a `pre('save')` hook. `findOneAndUpdate` and `updateOne` do not run it. Set `status` in the update, or call `.save()` after it. The `.save()` after `findOneAndUpdate` in `UpdateInventoryHelper` looks redundant, but it is what updates `status`.
 - **Accepted** (ADR-006): `expiredAt` decides if stock can be sold. Stock queries must include `expiredAt: { $gt: new Date() }`. `status` is information only.
-- `Product.stock` needs `.populate('inventories', 'remaining expiredAt')`. Without `expiredAt` it is 0.
+- `Product.stockKg` (kilograms) and `sizes[].stock` (packages, if only that size is bought) need `.populate('inventories', 'remaining expiredAt')`. Without `expiredAt` they are 0.
 - **Accepted** (ADR-007): `AddItem` must reject a quantity above the stock. Check the quantity already in the cart plus the added quantity. Use `CheckStock` in `cart.helper.ts`.
 - The cart checks are an early warning. The reservation in `CreateOrder` is the final check.
 
 ### Products
 
+- **Accepted** (ADR-018): price and weight are in `sizes`, from the lightest to the heaviest. The weight identifies a size, so a product cannot have the same weight two times. A size has no ID.
 - **Accepted** (ADR-012): the slug comes from the name. Set it in the helper with `CreateProductSlug`, not in a `save` hook, because `findOneAndUpdate` skips hooks. Only the public product routes use the slug; all other routes use the ID.
 - **Accepted** (ADR-013): for lists of images use `ReceiveImages` in the router, and `UploadImages` and `DeleteImages` from `shared/service/image.service.ts` in the helper. The transaction that removes an image also adds its ID to `ImageCleanups`; call `DeleteImages` after the commit. It never throws, and a job retries what fails. `ImageCleanupModel` is in the same service file, because it has one field and exists only for the image cleanup; module models stay in `<module>.model.ts`.
 
 ### Reviews
 
+- **Accepted** (ADR-018): a customer reviews a product once for each order, not each size. `CreateReviewHelper` sets `reviewed` on all lines of that product.
 - **Rule** (owner, 2026-12-19): a hidden review (`deleted: true`) does not count in any rating or star count. The admin list still shows it, so `meta.total` includes it.
 - **Accepted** (ADR-013): `CreateReviewHelper` runs `CheckReviewAllowed` before the upload and again in the transaction. Keep both: the first prevents uploads for a rejected review, the second stops a simultaneous review.
 

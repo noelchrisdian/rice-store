@@ -22,16 +22,18 @@ describe('POST /customers/cart', () => {
 
     const { status, body } = await Request('POST', PATH, {
       user,
-      body: { products: [{ product: product._id, quantity: 2 }] }
+      body: { products: [{ product: product._id, weightPerUnit: 5, quantity: 2 }] }
     })
 
     expect(status).toBe(200)
     expect(body.message).toBe('Item added to cart')
     expect(body.data).toMatchObject({
       user: String(user._id),
-      products: [{ product: String(product._id), quantity: 2 }]
+      products: [{ product: String(product._id), weightPerUnit: 5, quantity: 2 }]
     })
-    expect(await SavedLines(user)).toEqual([{ product: String(product._id), quantity: 2 }])
+    expect(await SavedLines(user)).toEqual([
+      { product: String(product._id), weightPerUnit: 5, quantity: 2 }
+    ])
   })
 
   it('adds to the line of a product in the cart and makes a line for a new product', async () => {
@@ -50,16 +52,16 @@ describe('POST /customers/cart', () => {
       user,
       body: {
         products: [
-          { product: present._id, quantity: 3 },
-          { product: added._id, quantity: 4 }
+          { product: present._id, weightPerUnit: 5, quantity: 3 },
+          { product: added._id, weightPerUnit: 5, quantity: 4 }
         ]
       }
     })
 
     const lines = [
-      { product: String(untouched._id), quantity: 1 },
-      { product: String(present._id), quantity: 5 },
-      { product: String(added._id), quantity: 4 }
+      { product: String(untouched._id), weightPerUnit: 5, quantity: 1 },
+      { product: String(present._id), weightPerUnit: 5, quantity: 5 },
+      { product: String(added._id), weightPerUnit: 5, quantity: 4 }
     ]
     expect(status).toBe(200)
     expect(body.message).toBe('Items added to cart')
@@ -75,14 +77,16 @@ describe('POST /customers/cart', () => {
       user,
       body: {
         products: [
-          { product: product._id, quantity: 2 },
-          { product: product._id, quantity: 3 }
+          { product: product._id, weightPerUnit: 5, quantity: 2 },
+          { product: product._id, weightPerUnit: 5, quantity: 3 }
         ]
       }
     })
 
     expect(status).toBe(200)
-    expect(await SavedLines(user)).toEqual([{ product: String(product._id), quantity: 5 }])
+    expect(await SavedLines(user)).toEqual([
+      { product: String(product._id), weightPerUnit: 5, quantity: 5 }
+    ])
   })
 
   it('changes only the cart of the signed-in user', async () => {
@@ -92,12 +96,16 @@ describe('POST /customers/cart', () => {
 
     const { status } = await Request('POST', PATH, {
       user,
-      body: { products: [{ product: product._id, quantity: 2 }] }
+      body: { products: [{ product: product._id, weightPerUnit: 5, quantity: 2 }] }
     })
 
     expect(status).toBe(200)
-    expect(await SavedLines(user)).toEqual([{ product: String(product._id), quantity: 2 }])
-    expect(await SavedLines(other)).toEqual([{ product: String(product._id), quantity: 9 }])
+    expect(await SavedLines(user)).toEqual([
+      { product: String(product._id), weightPerUnit: 5, quantity: 2 }
+    ])
+    expect(await SavedLines(other)).toEqual([
+      { product: String(product._id), weightPerUnit: 5, quantity: 9 }
+    ])
   })
 })
 
@@ -109,11 +117,13 @@ describe('stock check when adding to the cart', () => {
 
     const { status } = await Request('POST', PATH, {
       user,
-      body: { products: [{ product: product._id, quantity: 2 }] }
+      body: { products: [{ product: product._id, weightPerUnit: 5, quantity: 2 }] }
     })
 
     expect(status).toBe(200)
-    expect(await SavedLines(user)).toEqual([{ product: String(product._id), quantity: 5 }])
+    expect(await SavedLines(user)).toEqual([
+      { product: String(product._id), weightPerUnit: 5, quantity: 5 }
+    ])
   })
 
   it.each([
@@ -128,7 +138,13 @@ describe('stock check when adding to the cart', () => {
 
     const { status, body } = await Request('POST', PATH, {
       user,
-      body: { products: quantities.map((quantity) => ({ product: product._id, quantity })) }
+      body: {
+        products: quantities.map((quantity) => ({
+          product: product._id,
+          weightPerUnit: 5,
+          quantity
+        }))
+      }
     })
 
     expect(status).toBe(400)
@@ -144,17 +160,19 @@ describe('stock check when adding to the cart', () => {
 
     const enough = await Request('POST', PATH, {
       user,
-      body: { products: [{ product: product._id, quantity: 3 }] }
+      body: { products: [{ product: product._id, weightPerUnit: 5, quantity: 3 }] }
     })
     const above = await Request('POST', PATH, {
       user,
-      body: { products: [{ product: product._id, quantity: 1 }] }
+      body: { products: [{ product: product._id, weightPerUnit: 5, quantity: 1 }] }
     })
 
     expect(enough.status).toBe(200)
     expect(above.status).toBe(400)
     expect(above.body.message).toBe('INSUFFICIENT STOCK')
-    expect(await SavedLines(user)).toEqual([{ product: String(product._id), quantity: 3 }])
+    expect(await SavedLines(user)).toEqual([
+      { product: String(product._id), weightPerUnit: 5, quantity: 3 }
+    ])
   })
 
   it('does not count a batch from its expiry time', async () => {
@@ -164,7 +182,10 @@ describe('stock check when adding to the cart', () => {
     const product = await CreateProduct({ weightPerUnit: 5 })
     await CreateInventory(product, { quantity: 100, expiredAt })
     await CreateInventory(product, { quantity: 10 })
-    const options = { user, body: { products: [{ product: product._id, quantity: 3 }] } }
+    const options = {
+      user,
+      body: { products: [{ product: product._id, weightPerUnit: 5, quantity: 3 }] }
+    }
 
     const before = await Request('POST', PATH, options)
     await Carts.deleteMany()
@@ -188,7 +209,7 @@ describe('stock check when adding to the cart', () => {
 
     const { status, body } = await Request('POST', PATH, {
       user,
-      body: { products: [{ product: product._id, quantity: 1 }] }
+      body: { products: [{ product: product._id, weightPerUnit: 5, quantity: 1 }] }
     })
 
     expect(status).toBe(404)
@@ -210,16 +231,18 @@ describe('adding several products when one is rejected', () => {
       user,
       body: {
         products: [
-          { product: present._id, quantity: 1 },
-          { product: added._id, quantity: 1 },
-          { product: await RejectedID(), quantity: 2 }
+          { product: present._id, weightPerUnit: 5, quantity: 1 },
+          { product: added._id, weightPerUnit: 5, quantity: 1 },
+          { product: await RejectedID(), weightPerUnit: 5, quantity: 2 }
         ]
       }
     })
 
     expect(status).toBe(code)
     expect(body).toEqual({ data: null, code, message })
-    expect(await SavedLines(user)).toEqual([{ product: String(present._id), quantity: 1 }])
+    expect(await SavedLines(user)).toEqual([
+      { product: String(present._id), weightPerUnit: 5, quantity: 1 }
+    ])
   })
 })
 
@@ -236,14 +259,16 @@ describe('simultaneous additions', () => {
       Array.from({ length: 10 }, () =>
         Request('POST', PATH, {
           user,
-          body: { products: [{ product: product._id, quantity: 2 }] }
+          body: { products: [{ product: product._id, weightPerUnit: 5, quantity: 2 }] }
         })
       )
     )
 
     expect(replies.map(({ status }) => status)).toEqual(Array(10).fill(200))
     expect(await Carts.countDocuments()).toBe(1)
-    expect(await SavedLines(user)).toEqual([{ product: String(product._id), quantity: 20 }])
+    expect(await SavedLines(user)).toEqual([
+      { product: String(product._id), weightPerUnit: 5, quantity: 20 }
+    ])
   })
 
   it('does not let the database hold two carts for one user', async () => {
@@ -263,7 +288,7 @@ describe('simultaneous additions', () => {
       products.map((product, index) =>
         Request('POST', PATH, {
           user,
-          body: { products: [{ product: product._id, quantity: index + 1 }] }
+          body: { products: [{ product: product._id, weightPerUnit: 5, quantity: index + 1 }] }
         })
       )
     )
@@ -274,7 +299,11 @@ describe('simultaneous additions', () => {
     expect(lines).toHaveLength(8)
     expect(lines).toEqual(
       expect.arrayContaining(
-        products.map((product, index) => ({ product: String(product._id), quantity: index + 1 }))
+        products.map((product, index) => ({
+          product: String(product._id),
+          weightPerUnit: 5,
+          quantity: index + 1
+        }))
       )
     )
   })

@@ -15,11 +15,10 @@ type CartPopulatedInventory = {
 
 type CartPopulatedProduct = {
   _id: Types.ObjectId
-  stock: number
+  stockKg: number
   name: string
   slug: string
-  price: number
-  weightPerUnit: number
+  sizes: { weightPerUnit: number; price: number }[]
   images: Image[]
   inventories: CartPopulatedInventory[]
 }
@@ -27,17 +26,16 @@ type CartPopulatedProduct = {
 type PopulatedCartItem = {
   _id: Types.ObjectId
   product: CartPopulatedProduct | null
+  weightPerUnit: number
   quantity: number
   addedAt: Date
 }
 
 type CartProductResponse = {
   _id: string
-  stock: number
+  stockKg: number
   name: string
   slug: string
-  price: number
-  weightPerUnit: number
   images: Image[]
   inventories: {
     _id: string
@@ -48,6 +46,8 @@ type CartProductResponse = {
 type CartItemResponse = {
   _id: string
   product: CartProductResponse
+  weightPerUnit: number
+  price: number
   quantity: number
   addedAt: string
 }

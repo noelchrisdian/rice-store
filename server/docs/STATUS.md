@@ -2,7 +2,7 @@
 
 Project progress only. Decisions, findings and open questions are in [ADR.md](ADR.md).
 
-Last update: 2026-12-31. Branch: `client-customer-rebuild`.
+Last update: 2027-01-02. Branch: `client-customer-rebuild`.
 
 ## Progress
 
@@ -68,7 +68,7 @@ Last update: 2026-12-31. Branch: `client-customer-rebuild`.
 | Shipping fee by distance, payment methods, COD, cancelling into the cart, and `CLIENT_URL` as the only client address | ADR-017, [spec](../../customer/docs/specs/checkout_page.md) | Server done on 2026-12-31, checkout page and result page built on 2027-01-01. The test with Midtrans on staging is next |
 | The admin app sends `self-delivery` for every order, without a question. The server keeps `courier` as a backup | Owner, 2027-01-01, ADR-016 | Planned with the new admin app |
 | Button in the admin app to cancel a COD order | ADR-017 | Planned with the new admin app. The server has `POST /admin/orders/:id/cancel-order` |
-| Package sizes: one product with several sizes and one shared stock | Owner, 2026-12-27, [spec](specs/package_size_feature.md) | Planned. Start only after all pages of the customer app are rebuilt |
+| Package sizes: one product with several sizes and one shared stock | ADR-018, [spec](specs/package_size_feature.md) | Server done on 2027-01-02. Customer app is next |
 | Reviews of a product in pages, with filters by stars and photos, for a page with all reviews in the customer app | Owner, 2026-12-28, [product page](../../customer/docs/specs/product_page.md#later-page-with-all-reviews) | Planned. Start only after all pages of the customer app are rebuilt |
 | Holidays: a list of closed days (national holidays and "cuti bersama"), so that the estimated delivery dates skip them | Owner, 2026-12-31 | Planned. Start only after the customer app and the admin app are rebuilt. Until then, the dates skip only the weekly closing day. For 2027, take the dates from the official SKB, because news sites give different dates |
 | Rebuild the client with a new architecture | Owner, 2026-12-23 | Planned. Do not deploy the server before it: checkout, sign-up and profile edit of the current client get a 400 |
@@ -83,12 +83,12 @@ This list is for the production database. Staging uses its own database, `rice-s
 2. Find users with more than one cart and delete the extra carts, or clear the test data. The unique index on `cart.user` cannot build while a user has two carts.
 3. Remove the old profile address from the test users, or clear them: `db.users.updateMany({}, { $unset: { address: '' } })`. Replies that read the raw user document would still contain it.
 4. Check that no batch has decimal kilograms. The new check applies only to new and edited batches.
-5. Run `convert_products.ts` once (ADR-012, ADR-013, [spec](specs/product_review_feature.md#existing-data)). The unique index on the product slug cannot build without it. Run it directly before step 6: when the index exists, the old server can add only one more product. The script is only on the computer of the owner, not in git.
+5. Run `convert_products.ts` once (ADR-012, ADR-013, ADR-018, [spec](specs/product_review_feature.md#existing-data)). The unique index on the product slug cannot build without it. Run it directly before step 6: when the index exists, the old server can add only one more product. The script is only on the computer of the owner, not in git.
 6. Deploy the server together with the new client. The current client cannot check out, sign up or edit a profile with this server. The old client sends the text `undefined` as the new password when a user saves a profile without a password.
 7. Check in Railway that the restart setting of the service is on. After a crash the server stops, and only this setting starts it again (ADR-014).
 8. Start the server. The expiry job runs immediately and then every 5 minutes. It closes all unpaid orders that are older than 24 hours and returns their stock.
 
-When the new site works well, remove the old product field: `db.products.updateMany({}, { $unset: { image: '' } })`.
+When the new site works well, remove the old product fields: `db.products.updateMany({}, { $unset: { image: '', price: '', weightPerUnit: '' } })`.
 
 Test users with a plain-text password cannot sign in. Create them again.
 
@@ -171,6 +171,12 @@ Not covered: database connection errors, the welcome reply of `GET /`, and some 
 
 - Shipping fee, payment methods and COD: `pnpm typecheck` passes, and `pnpm test` passes with 1037 tests. A test fails when one of these is broken: the comparison of the total, the limit of one COD order, the fee in the Midtrans amount, the cart after a cancellation that Midtrans reports first, the empty cart after the expiry, the refusal of a shipped COD order, the payment at the delivery, the admin cancellation only for COD, the unpaid list without COD.
 - Not checked: the seven payment methods in the real Midtrans sandbox.
+
+### Tests on 2027-01-02
+
+- Package sizes: `pnpm typecheck` passes, and `pnpm test` passes with 1088 tests. A test fails when one of these is broken: the stock check over all sizes of a rice, the free way to lower a quantity, the removal of lines with a removed size, the guard against two equal lines, the sum of kilograms in the reservation, the item ID and name for Midtrans, the size of restored lines, the review of all lines, the order of the sizes, the check for equal weights, the expiry of stock.
+- `convert_products.ts` ran only against an in-memory database: conversion, a second run, equal slugs, an empty slug, and a product without a price.
+- Not checked: the real Midtrans sandbox with the new item names and IDs.
 
 ### Not verified
 

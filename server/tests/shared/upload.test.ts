@@ -4,7 +4,7 @@ import { CreateUser } from '../support/data.ts'
 import { Form, ImagesForm, Request } from '../support/request.ts'
 import { images } from '../support/cloudinary.ts'
 
-const FIELDS = { name: 'Beras Upload', price: '50000', weightPerUnit: '5' }
+const FIELDS = { name: 'Beras Upload', sizes: '[{"weightPerUnit":5,"price":50000}]' }
 const MB = 1024 * 1024
 
 describe('image uploads', () => {

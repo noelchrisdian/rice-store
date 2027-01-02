@@ -8,7 +8,7 @@ import { ErrorLogModel as ErrorLogs } from '../../src/shared/service/error_log.s
 import { Form, ImagesForm, Request } from '../support/request.ts'
 import { images } from '../support/cloudinary.ts'
 
-const PRODUCT = { name: 'Beras Merah', price: '70000', weightPerUnit: '10' }
+const PRODUCT = { name: 'Beras Merah', sizes: '[{"weightPerUnit":10,"price":70000}]' }
 const INVENTORY = { quantity: 500, receivedAt: '2026-01-01' }
 const SHIPPING = {
   deliveryMethod: 'courier',

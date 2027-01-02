@@ -1,5 +1,24 @@
 import { model, Schema } from 'mongoose'
 
+const SizeSchemaModel = new Schema(
+  {
+    weightPerUnit: {
+      type: Number,
+      required: true
+    },
+    price: {
+      type: Number,
+      required: true
+    }
+  },
+  { _id: false, id: false, toJSON: { virtuals: true } }
+)
+
+SizeSchemaModel.virtual('stock').get(function () {
+  const { stockKg } = this.$parent() as unknown as { stockKg: number }
+  return Math.floor(stockKg / this.weightPerUnit)
+})
+
 const ProductSchemaModel = new Schema(
   {
     name: {
@@ -11,10 +30,7 @@ const ProductSchemaModel = new Schema(
       required: true,
       unique: true
     },
-    price: {
-      type: Number,
-      required: true
-    },
+    sizes: [SizeSchemaModel],
     images: [
       {
         _id: false,
@@ -34,11 +50,6 @@ const ProductSchemaModel = new Schema(
     unit: {
       type: String,
       default: 'package'
-    },
-    weightPerUnit: {
-      type: Number,
-      required: true,
-      default: 5
     },
     inventories: [
       {
@@ -60,14 +71,13 @@ type StockInventory = {
   expiredAt: Date
 }
 
-ProductSchemaModel.virtual('stock').get(function () {
+ProductSchemaModel.virtual('stockKg').get(function () {
   const inventories = (this.inventories ?? []) as unknown as StockInventory[]
   const now = new Date()
-  const totalKg = inventories
+
+  return inventories
     .filter((inventory) => inventory.expiredAt > now)
     .reduce((acc, inventory) => acc + inventory.remaining, 0)
-
-  return Math.floor(totalKg / this.weightPerUnit)
 })
 
 const ProductModel = model('Product', ProductSchemaModel)

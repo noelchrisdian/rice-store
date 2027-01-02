@@ -15,7 +15,7 @@ import { InventoryModel as Inventories } from '../inventory/inventory.model.ts'
 import { ProductModel as Products } from './product.model.ts'
 import { ReviewModel as Reviews } from '../review/review.model.ts'
 
-const PRODUCT_FIELDS = ['name', 'price', 'description', 'unit', 'weightPerUnit']
+const PRODUCT_FIELDS = ['name', 'sizes', 'description', 'unit']
 
 const GetProductsHelper = async (): Promise<ProductDocument[]> => {
   return await Products.find().populate('inventories', 'remaining expiredAt')
@@ -52,11 +52,10 @@ const CreateProductHelper = async (
           {
             name: data.name,
             slug,
-            price: data.price,
+            sizes: data.sizes,
             images,
             description: data.description,
             unit: 'package',
-            weightPerUnit: data.weightPerUnit,
             inventories: []
           }
         ],
@@ -70,7 +69,7 @@ const CreateProductHelper = async (
           action: 'created',
           item: { id: product._id, name: product.name },
           changes: [
-            ...CompareValues({}, product, PRODUCT_FIELDS),
+            ...CompareValues({}, product.toObject(), PRODUCT_FIELDS),
             { field: 'images', to: images.length }
           ]
         },
@@ -128,7 +127,7 @@ const UpdateProductHelper = async (
       )
       if (!updated) throw new ErrorResponse(404, 'PRODUCT NOT FOUND')
 
-      const changes = CompareValues(current, updated, PRODUCT_FIELDS)
+      const changes = CompareValues(current.toObject(), updated.toObject(), PRODUCT_FIELDS)
       if (uploaded.length > 0 || removed.length > 0) {
         changes.push({ field: 'images', from: current.images.length, to: images.length })
       } else if (
@@ -194,7 +193,7 @@ const DeleteProductHelper = async (
           action: 'deleted',
           item: { id: deleted._id, name: deleted.name },
           changes: [
-            ...CompareValues(deleted, {}, PRODUCT_FIELDS),
+            ...CompareValues(deleted.toObject(), {}, PRODUCT_FIELDS),
             { field: 'images', from: deleted.images.length },
             {
               field: 'stock',

@@ -20,7 +20,7 @@ describe('the payment request to Midtrans', () => {
   it('has the order ID, an amount equal to the lines with the shipping fee, and the customer', async () => {
     const user = await CreateUser({ name: 'Budi', email: 'budi@example.com' })
     const first = await CreateProduct({ name: 'A'.repeat(51), price: 50_000 })
-    const second = await CreateProduct({ name: 'B'.repeat(50), price: 72_500 })
+    const second = await CreateProduct({ name: 'B'.repeat(50), price: 72_500, weightPerUnit: 10 })
     await CreateInventory(first)
     await CreateInventory(second)
     await CreateCart(user, [
@@ -53,8 +53,8 @@ describe('the payment request to Midtrans', () => {
         price
       }))
     ).toEqual([
-      { id: String(first._id), name: 'A'.repeat(50), quantity: 2, price: 50_000 },
-      { id: String(second._id), name: 'B'.repeat(50), quantity: 3, price: 72_500 },
+      { id: `${first._id}-5`, name: `${'A'.repeat(45)} 5 kg`, quantity: 2, price: 50_000 },
+      { id: `${second._id}-10`, name: `${'B'.repeat(44)} 10 kg`, quantity: 3, price: 72_500 },
       { id: 'shipping', name: 'Ongkos kirim', quantity: 1, price: 5_000 }
     ])
     const account = { first_name: 'Budi', email: 'budi@example.com', phone: user.phoneNumber }
@@ -119,7 +119,11 @@ describe('the payment request to Midtrans', () => {
     await CreateCart(user, [{ product, quantity: 1 }])
     const address = await CreateAddress(user, { recipientName: 'B'.repeat(31) })
 
-    const body = { address: String(address._id), paymentMethod: 'bca', total: product.price + 5_000 }
+    const body = {
+      address: String(address._id),
+      paymentMethod: 'bca',
+      total: product.sizes[0]!.price + 5_000
+    }
     expect((await Request('POST', '/customers/orders', { user, body })).status).toBe(201)
 
     const [{ customer_details, item_details }] = midtrans.create.mock.calls[0]!
@@ -246,8 +250,8 @@ describe('a failed payment request', () => {
     let cartStatus = 0
     midtrans.create.mockImplementation(async () => {
       const products = [
-        { product: String(added._id), quantity: 4 },
-        { product: String(ordered._id), quantity: 1 }
+        { product: String(added._id), weightPerUnit: 5, quantity: 4 },
+        { product: String(ordered._id), weightPerUnit: 5, quantity: 1 }
       ]
       cartStatus = (await Request('POST', '/customers/cart', { user, body: { products } })).status
       throw new Error('timeout')

@@ -8,7 +8,11 @@ import { InventoryModel as Inventories } from '../../src/api/inventory/inventory
 import { OrderModel as Orders } from '../../src/api/order/order.model.ts'
 import { ProductModel as Products } from '../../src/api/product/product.model.ts'
 
-const PRODUCT = { name: 'Beras Merah', price: '70000', weightPerUnit: '10', description: 'Pulen' }
+const PRODUCT = {
+  name: 'Beras Merah',
+  sizes: '[{"weightPerUnit":10,"price":70000}]',
+  description: 'Pulen'
+}
 const SHIPPING = {
   deliveryMethod: 'courier',
   courier: 'JNE',
@@ -54,10 +58,9 @@ describe('the activity log of a product', () => {
         item: { id: expect.anything(), name: 'Beras Merah' },
         changes: [
           { field: 'name', to: 'Beras Merah' },
-          { field: 'price', to: 70_000 },
+          { field: 'sizes', to: [{ weightPerUnit: 10, price: 70_000 }] },
           { field: 'description', to: 'Pulen' },
           { field: 'unit', to: 'package' },
-          { field: 'weightPerUnit', to: 10 },
           { field: 'images', to: 2 }
         ]
       }
@@ -79,10 +82,37 @@ describe('the activity log of a product', () => {
         action: 'updated',
         item: { id: product._id, name: 'Beras Putih' },
         changes: [
-          { field: 'price', from: 50_000, to: 70_000 },
+          {
+            field: 'sizes',
+            from: [{ weightPerUnit: 10, price: 50_000 }],
+            to: [{ weightPerUnit: 10, price: 70_000 }]
+          },
           { field: 'description', to: 'Pulen' }
         ]
       }
+    ])
+  })
+
+  it('shows the complete old and new list when a size is added', async () => {
+    const user = await Admin()
+    const product = await CreateProduct({
+      name: PRODUCT.name,
+      price: 70_000,
+      weightPerUnit: 10,
+      description: 'Pulen'
+    })
+    const sizes = [
+      { weightPerUnit: 5, price: 35_000 },
+      { weightPerUnit: 10, price: 70_000 }
+    ]
+
+    await Request('PUT', `/admin/products/${product._id}`, {
+      user,
+      body: ImagesForm({ ...PRODUCT, sizes: JSON.stringify(sizes) }, [])
+    })
+
+    expect((await Entries()).map(({ changes }) => changes)).toEqual([
+      [{ field: 'sizes', from: [{ weightPerUnit: 10, price: 70_000 }], to: sizes }]
     ])
   })
 
@@ -131,9 +161,8 @@ describe('the activity log of a product', () => {
         item: { id: product._id, name: 'Beras Putih' },
         changes: [
           { field: 'name', from: 'Beras Putih' },
-          { field: 'price', from: 50_000 },
+          { field: 'sizes', from: [{ weightPerUnit: 5, price: 50_000 }] },
           { field: 'unit', from: 'package' },
-          { field: 'weightPerUnit', from: 5 },
           { field: 'images', from: 2 },
           { field: 'stock', from: 70 },
           { field: 'reviews', from: 2 }
@@ -388,7 +417,7 @@ describe('no entry', () => {
       await Request('POST', '/admin/products', { user, body: ImagesForm(PRODUCT) }),
       await Request('PUT', `/admin/products/${product._id}`, {
         user,
-        body: ImagesForm({ ...PRODUCT, price: '0' }, [])
+        body: ImagesForm({ ...PRODUCT, sizes: '[]' }, [])
       }),
       await Request('PATCH', `/admin/orders/${order._id}/edit-shipping`, { user, body: SHIPPING })
     ]

@@ -12,6 +12,11 @@ import { ReviewModel as Reviews } from '../../src/api/review/review.model.ts'
 import { UserModel as Users } from '../../src/api/users/user.model.ts'
 
 type Fields = Record<string, any>
+type TestProduct = {
+  _id: Types.ObjectId
+  name: string
+  sizes: { weightPerUnit: number; price: number }[]
+}
 
 const PASSWORD = 'correct-password'
 
@@ -45,14 +50,14 @@ const CreateAddress = async (user: { _id: Types.ObjectId }, fields: Fields = {})
 
 const CreateProduct = async (fields: Fields = {}) => {
   count++
+  const { price = 50_000, weightPerUnit = 5, ...rest } = fields
   const name = fields.name ?? `Beras ${count}`
   return await Products.create({
     name,
     slug: CreateProductSlug(name),
-    price: 50_000,
+    sizes: [{ weightPerUnit, price }],
     images: [{ imageURL: 'http://images.test/product.png', imagePublicID: `product-${count}` }],
-    weightPerUnit: 5,
-    ...fields
+    ...rest
   })
 }
 
@@ -72,16 +77,20 @@ const CreateInventory = async (product: { _id: Types.ObjectId }, fields: Fields 
 
 const CreateCart = async (
   user: { _id: Types.ObjectId },
-  lines: { product: { _id: Types.ObjectId }; quantity: number }[]
+  lines: { product: TestProduct; weightPerUnit?: number; quantity: number }[]
 ) =>
   await Carts.create({
     user: user._id,
-    products: lines.map(({ product, quantity }) => ({ product: product._id, quantity }))
+    products: lines.map(({ product, weightPerUnit, quantity }) => ({
+      product: product._id,
+      weightPerUnit: weightPerUnit ?? product.sizes[0]!.weightPerUnit,
+      quantity
+    }))
   })
 
 const CreateOrder = async (
   user: { _id: Types.ObjectId },
-  product: { _id: Types.ObjectId; name: string; price: number; weightPerUnit: number },
+  product: TestProduct,
   fields: Fields = {}
 ) => {
   const { payment, shipping, ...rest } = fields
@@ -93,12 +102,12 @@ const CreateOrder = async (
       {
         product: product._id,
         name: product.name,
-        price: product.price,
-        weightPerUnit: product.weightPerUnit,
+        price: product.sizes[0]!.price,
+        weightPerUnit: product.sizes[0]!.weightPerUnit,
         quantity: 1
       }
     ],
-    totalPrice: product.price,
+    totalPrice: product.sizes[0]!.price,
     payment: {
       status: 'pending',
       expiryTime: dayjs().add(24, 'hour').toDate(),

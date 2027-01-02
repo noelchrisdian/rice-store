@@ -10,7 +10,7 @@ const CreateFilledCart = async () => {
   const user = await CreateUser()
   const product = await CreateProduct()
   await CreateInventory(product)
-  await CreateCart(user, [{ product, quantity: 2 }])
+  await CreateCart(user, [{ product, weightPerUnit: 5, quantity: 2 }])
   return { user, product }
 }
 
@@ -32,7 +32,9 @@ const ExpectRejected = async (
     message: 'INVALID DATA TYPE',
     errors: [expect.any(String)]
   })
-  expect(await SavedLines(user)).toEqual([{ product: String(product._id), quantity: 2 }])
+  expect(await SavedLines(user)).toEqual([
+    { product: String(product._id), weightPerUnit: 5, quantity: 2 }
+  ])
 }
 
 describe.each(['POST', 'PATCH'])('%s /customers/cart input', (method) => {
@@ -49,7 +51,9 @@ describe.each(['POST', 'PATCH'])('%s /customers/cart input', (method) => {
     ['a list', [2]],
     ['missing', undefined]
   ])('rejects a quantity that is %s', async (_name, quantity) => {
-    await ExpectRejected(method, (product) => ({ products: [{ product, quantity }] }))
+    await ExpectRejected(method, (product) => ({
+      products: [{ product, weightPerUnit: 5, quantity }]
+    }))
   })
 
   it.each([
@@ -57,7 +61,20 @@ describe.each(['POST', 'PATCH'])('%s /customers/cart input', (method) => {
     ['a query operator', { $ne: null }],
     ['missing', undefined]
   ])('rejects a product ID that is %s', async (_name, product) => {
-    await ExpectRejected(method, () => ({ products: [{ product, quantity: 1 }] }))
+    await ExpectRejected(method, () => ({ products: [{ product, weightPerUnit: 5, quantity: 1 }] }))
+  })
+
+  it.each([
+    ['a decimal', 2.5],
+    ['0', 0],
+    ['negative', -5],
+    ['text', 'abc'],
+    ['null', null],
+    ['missing', undefined]
+  ])('rejects a package weight that is %s', async (_name, weightPerUnit) => {
+    await ExpectRejected(method, (product) => ({
+      products: [{ product, weightPerUnit, quantity: 1 }]
+    }))
   })
 
   it.each([
@@ -70,17 +87,24 @@ describe.each(['POST', 'PATCH'])('%s /customers/cart input', (method) => {
   })
 
   it('rejects unknown fields next to the product list', async () => {
-    await ExpectRejected(method, (product) => ({ products: [{ product, quantity: 1 }], total: 1 }))
+    await ExpectRejected(method, (product) => ({
+      products: [{ product, weightPerUnit: 5, quantity: 1 }],
+      total: 1
+    }))
   })
 
   it('rejects unknown fields in a product line', async () => {
-    await ExpectRejected(method, (product) => ({ products: [{ product, quantity: 1, price: 1 }] }))
+    await ExpectRejected(method, (product) => ({
+      products: [{ product, weightPerUnit: 5, quantity: 1, price: 1 }]
+    }))
   })
 })
 
 describe('quantity values that depend on the endpoint', () => {
   it.each([0, '0'])('rejects quantity %j in POST', async (quantity) => {
-    await ExpectRejected('POST', (product) => ({ products: [{ product, quantity }] }))
+    await ExpectRejected('POST', (product) => ({
+      products: [{ product, weightPerUnit: 5, quantity }]
+    }))
   })
 
   it.each([
@@ -91,10 +115,12 @@ describe('quantity values that depend on the endpoint', () => {
 
     const { status } = await Request(method, PATH, {
       user,
-      body: { products: [{ product: product._id, quantity: '3' }] }
+      body: { products: [{ product: product._id, weightPerUnit: 5, quantity: '3' }] }
     })
 
     expect(status).toBe(200)
-    expect(await SavedLines(user)).toEqual([{ product: String(product._id), quantity: saved }])
+    expect(await SavedLines(user)).toEqual([
+      { product: String(product._id), weightPerUnit: 5, quantity: saved }
+    ])
   })
 })

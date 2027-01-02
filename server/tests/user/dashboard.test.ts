@@ -121,7 +121,7 @@ describe('recent records', () => {
       6, 5, 4, 3, 2
     ])
     expect(body.data[0]).toMatchObject({
-      products: [{ product: String(product._id), quantity: 1 }],
+      products: [{ product: String(product._id), weightPerUnit: 5, quantity: 1 }],
       payment: { status: 'settlement' },
       shipping: { status: 'processing' }
     })
@@ -153,11 +153,11 @@ describe('recent records', () => {
 
     expect(status).toBe(200)
     expect(
-      body.data.map(({ name, stock }: { name: string; stock: number }) => [name, stock])
+      body.data.map(({ name, stockKg }: { name: string; stockKg: number }) => [name, stockKg])
     ).toEqual([
-      ['Beras hari 4', 8],
-      ['Beras hari 3', 6],
-      ['Beras hari 2', 4]
+      ['Beras hari 4', 40],
+      ['Beras hari 3', 30],
+      ['Beras hari 2', 20]
     ])
   })
 

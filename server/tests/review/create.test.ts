@@ -63,6 +63,33 @@ describe('POST /customers/orders/:orderId/products/:productId/review', () => {
     expect((await Orders.findById(otherOrder._id))?.products[0]?.reviewed).toBe(false)
   })
 
+  it('marks all sizes of the rice as reviewed, and refuses a second review', async () => {
+    const user = await CreateUser()
+    const product = await CreateProduct()
+    const other = await CreateProduct()
+    const order = await CreateOrder(user, product, {
+      shipping: { status: 'delivered' },
+      products: [
+        { product: product._id, weightPerUnit: 5, quantity: 1 },
+        { product: other._id, weightPerUnit: 5, quantity: 1 },
+        { product: product._id, weightPerUnit: 10, quantity: 1 }
+      ]
+    })
+    const path = `/customers/orders/${order._id}/products/${product._id}/review`
+
+    const first = await Request('POST', path, { user, body: BODY })
+    const second = await Request('POST', path, { user, body: BODY })
+
+    expect([first.status, second.status]).toEqual([201, 400])
+    expect(second.body.message).toBe('PRODUCT REVIEWED')
+    expect((await Orders.findById(order._id))?.products.map((line) => line.reviewed)).toEqual([
+      true,
+      false,
+      true
+    ])
+    expect(await Reviews.countDocuments()).toBe(1)
+  })
+
   it('refuses the order of another customer', async () => {
     const { order, path } = await PrepareOrder()
 

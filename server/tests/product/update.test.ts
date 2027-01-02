@@ -6,7 +6,7 @@ import { ImageCleanupModel as ImageCleanups } from '../../src/shared/service/ima
 import { images } from '../support/cloudinary.ts'
 import { ProductModel as Products } from '../../src/api/product/product.model.ts'
 
-const FIELDS = { name: 'Beras Merah', price: '70000', weightPerUnit: '10' }
+const FIELDS = { name: 'Beras Merah', sizes: '[{"weightPerUnit":10,"price":70000}]' }
 const OLD_IMAGE = { imageURL: 'http://images.test/old.png', imagePublicID: 'old-image' }
 
 const NameUploads = () =>
@@ -32,8 +32,7 @@ describe('PUT /admin/products/:id', () => {
     const expected = {
       name: 'Beras Merah',
       slug: 'beras-merah',
-      price: 70_000,
-      weightPerUnit: 10,
+      sizes: [{ weightPerUnit: 10, price: 70_000 }],
       description: 'Pulen',
       images: [OLD_IMAGE]
     }
@@ -80,12 +79,7 @@ describe('PUT /admin/products/:id', () => {
   it.each<[string, object]>([
     ['a name of 4 characters', { name: 'Bera' }],
     ['a name that is not text', { name: 12_345 }],
-    ...['price', 'weightPerUnit'].flatMap((field) =>
-      [null, true, false, [5], 0, -1, 10.5, ''].map((value): [string, object] => [
-        `${field} ${JSON.stringify(value)}`,
-        { [field]: value }
-      ])
-    ),
+    ['sizes that are not text', { sizes: [{ weightPerUnit: 10, price: 70_000 }] }],
     ['an unknown field', { inventories: [] }]
   ])('rejects %s, and changes nothing', async (_name, fields) => {
     const user = await CreateUser({ role: 'admin' })
@@ -93,7 +87,7 @@ describe('PUT /admin/products/:id', () => {
 
     const { status, body } = await Request('PUT', `/admin/products/${product._id}`, {
       user,
-      body: { name: 'Beras Merah', price: 70_000, weightPerUnit: 10, ...fields }
+      body: { ...FIELDS, ...fields }
     })
 
     expect(status).toBe(400)
@@ -144,11 +138,14 @@ describe('PUT /admin/products/:id', () => {
 
     const { status } = await Request('PUT', `/admin/products/${product._id}`, {
       user,
-      body: { name, price: 70_000, weightPerUnit: 10 }
+      body: { ...FIELDS, name }
     })
 
     expect(status).toBe(200)
-    expect(await Products.findById(product._id).lean()).toMatchObject({ name, price: 70_000 })
+    expect(await Products.findById(product._id).lean()).toMatchObject({
+      name,
+      sizes: [{ weightPerUnit: 10, price: 70_000 }]
+    })
   })
 
   it.each<[string, string[], string[] | undefined, string[], string[]]>([

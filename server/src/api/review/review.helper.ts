@@ -67,8 +67,8 @@ const CreateReviewHelper = async (
 
       const updatedOrder = await Orders.findOneAndUpdate(
         { _id: orderId, 'products.product': productId },
-        { $set: { 'products.$.reviewed': true } },
-        { new: true, session }
+        { $set: { 'products.$[line].reviewed': true } },
+        { new: true, session, arrayFilters: [{ 'line.product': productId }] }
       )
       if (!updatedOrder) throw new ErrorResponse(400, 'FAILED TO UPDATE ORDER REVIEWED STATUS')
 

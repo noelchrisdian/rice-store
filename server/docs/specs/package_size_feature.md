@@ -1,8 +1,9 @@
 # Package sizes
 
 - **Date**: 2026-12-27
-- **Status**: planned. The owner decided on 2026-12-27 to build it only after all pages of the customer app are rebuilt. The rules that are not in "Agreed with the owner" still need approval before the work starts. No code is written
-- **Major decision**: becomes ADR-017 in [ADR.md](../ADR.md) after the approval. This file holds the details.
+- **Status**: approved by the owner on 2027-01-02. Phase 1, the server, is built and tested on 2027-01-02. Phase 2, the customer app, is next
+- **Sketches**: [phone](../../../customer/docs/design/product/sizes_phone.jpg), [desktop](../../../customer/docs/design/product/sizes_desktop.jpg)
+- **Major decision**: ADR-018 in [ADR.md](../ADR.md). This file holds the details.
 
 ## Goal
 
@@ -13,6 +14,16 @@ A customer chooses the size of the package, such as 3, 5 or 10 kg, for one rice.
 - One product has several sizes. A size is not a separate product.
 - All sizes of a product share one stock in kilograms.
 - The weight in which the rice arrives, usually 25 kg, has no effect on the server.
+
+### Agreed with the owner (2027-01-02)
+
+- This feature comes before the new admin app, so that its product pages are built for several sizes from the start. The old admin pages get no change.
+- No product card has a button, also not for a rice with one size. The buyer chooses the size on the product page.
+- A product card shows only the photo, the name and the starting price. It has no sizes, no rating and no number sold.
+- On the product page, no size is selected at first. A rice with only one size is already selected.
+- The price per kg is the same for all sizes now, so it is shown only for one size at a time. Each size still has its own price, so that a discount is possible later.
+- The weight is always visible after the name, such as "Beras Rojo Lele 5 kg", as on the invoice.
+- The rules for the cart page, "Beli lagi" and the review links in [Customer app](#customer-app).
 
 ### Not in this feature
 
@@ -68,7 +79,7 @@ A product in all public and admin replies:
 - `stockKg` replaces `stock`. The new name prevents that a client reads kilograms as packages.
 - Only stock that is not expired counts (ADR-006).
 
-A cart line has `weightPerUnit`, `price`, `quantity` and `stock` next to `product`. Here, `stock` is the highest quantity that this line can have together with the other lines of the same rice. Example: 28 kg of stock and a line with 1 × 10 kg. The 5 kg line then has a `stock` of 3, because 18 kg are left.
+A cart line has `weightPerUnit`, `price` and `quantity` next to `product`, and `product` has `stockKg`. The server sends no limit for a line: the limit changes with each press on plus or minus, before the request goes out, so the customer app calculates it.
 
 ## Requests
 
@@ -125,18 +136,61 @@ The field `sizes` replaces `price` and `weightPerUnit`, with the complete old an
 
 These steps go into `convert_products.ts`, which already runs once at the release. It is only on the computer of the owner and not in git. It keeps the old fields `price` and `weightPerUnit`, so that a return to the old version is possible. It can run more than once with the same result. The database that the owner uses for development needs the same conversion before this version starts.
 
-The old client cannot work with this version. It already cannot work with the current one (see [STATUS.md](../STATUS.md)), so nothing new is lost. The pages of the customer app read `price`, `weightPerUnit` and `stock`, so they must change together with this feature.
+The old client cannot work with this version. Its admin pages already fail with the current server: adding a product sends the photo in the old field, shipping an order has no `deliveryMethod`, and only the address in `CLIENT_URL` may send changes. Only changing a price without a new photo still worked. So the release also needs the new admin app.
 
-Until the admin app is rebuilt, there is no page to add sizes. The owner can send them with an API client.
+Before the conversion, this version shows products without a size and price, and it removes the cart lines without a weight when the cart is read. So stop the server, run the script, and then start the server.
+
+`convert_products.ts` was written again on 2027-01-02, because it was not on the computer of the owner any more. It also has the steps of [product_review_feature.md](product_review_feature.md#existing-data).
+
+Until the new admin app exists, there is no page to add sizes. The owner uses a script or an API client.
+
+## Customer app
+
+### Product card
+
+Photo, name, then "Mulai Rp54.000". A rice with one size shows "Rp80.000" without "Mulai". The complete card opens the product page. Without stock for the smallest size, "Stok habis" is in the place of the price. The empty cart uses the same cards.
+
+### Product page
+
+| Part | No size chosen | Size chosen |
+| --- | --- | --- |
+| Price | Mulai Rp54.000 | Rp90.000 |
+| Line below | 3 kg, Rp18.000 per kg (the smallest size) | 5 kg, Rp18.000 per kg |
+| Button on phones | "Pilih ukuran". It scrolls to the sizes, because on a low screen they are below the button | "Tambah ke keranjang" |
+| Order card on desktop | Only the gray text "Pilih ukuran dulu" | Quantity, stock, subtotal and button of this size |
+
+- The sizes are a radio group named "Ukuran", with buttons of 44px. A size without enough stock is gray and cannot be chosen. Without any stock, the button is "Stok habis", as now.
+- On desktop, the place of the order card is reserved, so that the description does not move after the choice.
+- A new choice sets the quantity to 1. The stock is the number of packages that is left beside the other sizes of this rice in the cart.
+- The browser tab has no weight any more.
+
+### After adding
+
+The name has the size. In the drawer, the quantity and the stock are for this size. "Beras lainnya" shows "Mulai" for a rice with several sizes.
+
+### Cart and checkout
+
+- Each size has its own line with its own quantity, trash icon and "Urungkan".
+- Plus stops when all sizes of the rice together reach the stock.
+- If the stock became too low, each line of this rice shows "Stok tinggal 12 kg, kurangi jumlahnya". A rice with one line keeps "Stok tinggal 2, kurangi jumlahnya". "Stok habis, hapus dari keranjang" appears only when the stock is not enough for one package of this size.
+
+### Orders
+
+- Order list, order details, payment result and checkout show the size after the name. "+1 beras lainnya" counts different rice and sizes, as lines now.
+- **"Beli lagi"** adds the same sizes. It shares the stock between them in the order of the lines. A size that the shop no longer sells counts as sold out.
+- **"Beri ulasan"** is only at the first line of each rice, because one review is for all its sizes.
+
+### Known limits
+
+- All sizes share the photos. A photo of a bag with "5 kg" on it also appears for 10 kg.
+- The product page does not open with the size that the buyer pressed in the cart.
 
 ## Phases
 
 | Phase | Content |
 | --- | --- |
 | 1 | Server: products, cart, checkout, reviews, activity log, conversion script, tests, and the updates of `ADR.md`, `AGENTS.md` and `STATUS.md` |
-| 2 | Customer app: the product page gets a choice of size, and the cart shows the size of each line. On the home page, a rice with one size keeps "Tambah". A rice with several sizes shows the lowest price, the sizes and "Pilih ukuran", which opens the product page. The specifications of these pages change first |
-
-Start phase 1 only after all pages of the customer app are rebuilt. Until then, the pages use one size for each product, as the server does now.
+| 2 | Customer app: the rules of [Customer app](#customer-app) on all pages with a price, a weight or stock, and the updates of their specifications and `DESIGN.md` |
 
 Release both phases together. Between them, the customer app cannot show products or fill the cart.
 
@@ -146,7 +200,7 @@ Follow the test rules in [AGENTS.md](../AGENTS.md).
 
 - **Product**: create and edit with several sizes, the order of the sizes, no size, equal weights, invalid JSON, decimals, and zero. `stock` for each size and `stockKg`, also with expired stock.
 - **Cart**: two sizes make two lines, the same size adds up, change and remove one of two sizes, an unknown size, and a missing size.
-- **Cart stock**: two sizes together above the stock, exactly the stock, and a lower quantity after the stock became smaller. `stock` of a line next to another size.
+- **Cart stock**: two sizes together above the stock, exactly the stock, and a lower quantity after the stock became smaller.
 - **Removed size**: the line disappears at the next read, and the checkout is rejected.
 - **Checkout**: two sizes of one rice from one batch and from two batches, exactly the last kilograms, and too little stock. Cancellation returns all kilograms.
 - **Payment**: the names, IDs and total that Midtrans gets. After a failed payment creation, the cart has both sizes again.

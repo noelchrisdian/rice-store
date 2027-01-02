@@ -18,6 +18,7 @@ This file holds the decisions, the audit findings (F, P, X and S numbers) and th
 | ADR-010 | Saved addresses, and a copy on the order | Accepted |
 | ADR-011 | Delivery area | Accepted |
 | ADR-017 | Shipping fee by distance, payment method chosen in the shop, and COD | Accepted |
+| ADR-018 | One product with several package sizes and one shared stock | Accepted |
 
 ## ADR-001: One source for coding conventions
 
@@ -191,6 +192,15 @@ This file holds the decisions, the audit findings (F, P, X and S numbers) and th
 - **Midtrans reports a cancellation first**: the webhook can close the order before `CancelOrderHelper` does. Therefore, `ApplyMidtransStatus` also fills the cart, but only before the expiry time. An order that somebody cancels in the Midtrans dashboard also fills the cart.
 - **Consequences**: a COD order reserves stock without a payment and without a time limit. The owner decided on 2027-01-01 that its amount has no maximum; the limit is one unfinished order for each customer. Until the new admin app has a button, a COD order can be cancelled only with a request to the API.
 - **Details**: [checkout page](../../customer/docs/specs/checkout_page.md)
+
+## ADR-018: One product with several package sizes and one shared stock
+
+- **Status**: Accepted (owner, 2026-12-27, details and sketches 2027-01-02). Details: [package_size_feature.md](specs/package_size_feature.md).
+- **Problem**: a product has one weight and one price. Customers want to choose, for example, 3, 5 or 10 kg of the same rice. The shop packs each order itself, so all sizes use the same stock.
+- **Alternatives**: (A) A list of sizes in the product, each with a weight and a price. (B) A separate product for each size. (C) A separate collection for sizes.
+- **Decision**: A. `Product.sizes` replaces `price` and `weightPerUnit`. The weight identifies a size, and cart lines store it. The stock stays in kilograms for each product.
+- **Reason**: B splits the stock, the reviews and the photos of one rice. C adds a second document that must change together with the product, without a benefit for a few sizes.
+- **Consequences**: each stock check must add the kilograms of all lines of one rice. One review is for all sizes of a rice in an order. Existing products and carts need `convert_products.ts`. Clients read `sizes[].price`, `sizes[].stock` and `stockKg`, so the customer app must be released together with the server.
 
 ## Accepted fixes
 

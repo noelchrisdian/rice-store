@@ -15,6 +15,10 @@ const CartSchemaModel = new Schema(
           ref: 'Product',
           required: true
         },
+        weightPerUnit: {
+          type: Number,
+          required: true
+        },
         quantity: {
           type: Number,
           required: true,
