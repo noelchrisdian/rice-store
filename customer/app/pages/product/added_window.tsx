@@ -5,7 +5,7 @@ import { Check } from 'lucide-react'
 import { Suspense, useEffect, useRef, useState } from 'react'
 
 import type { clientAction } from './product.page'
-import type { Product } from '~/api/product/product.type'
+import type { Product, Size } from '~/api/product/product.type'
 import { FormatPrice } from '~/shared/utils/price.utils'
 import { QuantityField } from '~/shared/components/quantity_field'
 import { useBackToClose } from '~/shared/utils/close_watcher.utils'
@@ -15,10 +15,20 @@ type AddedWindowProps = {
   open: boolean
   others: Promise<Product[]>
   product: Product
+  size: Size
+  stock: number
   total: number
 }
 
-const AddedWindow = ({ onClose, open, others, product, total }: AddedWindowProps) => {
+const AddedWindow = ({
+  onClose,
+  open,
+  others,
+  product,
+  size,
+  stock,
+  total
+}: AddedWindowProps) => {
   const desktop = useMediaQuery('(width >= 64rem)')
   const fetcher = useFetcher<typeof clientAction>()
   const navigate = useNavigate()
@@ -39,7 +49,12 @@ const AddedWindow = ({ onClose, open, others, product, total }: AddedWindowProps
   const Save = (value: number, next?: string) => {
     clearTimeout(timer.current)
     fetcher.submit(
-      { product: product._id, quantity: value, ...(next && { next }) },
+      {
+        product: product._id,
+        weightPerUnit: size.weightPerUnit,
+        quantity: value,
+        ...(next && { next })
+      },
       { method: 'patch' }
     )
   }
@@ -83,7 +98,7 @@ const AddedWindow = ({ onClose, open, others, product, total }: AddedWindowProps
         width={72}
       />
       <p className="min-w-0 font-heading text-lg leading-snug font-semibold wrap-anywhere">
-        {product.name}
+        {product.name} {size.weightPerUnit}&nbsp;kg
       </p>
     </div>
   )
@@ -96,7 +111,7 @@ const AddedWindow = ({ onClose, open, others, product, total }: AddedWindowProps
             <section className="mt-6 border-t border-separator pt-6">
               <h3 className="mb-4 text-lg leading-snug font-semibold">Beras lainnya</h3>
               <ul className="grid auto-cols-fr grid-flow-col gap-3">
-                {items.map(({ _id, images, name, price, slug }) => (
+                {items.map(({ _id, images, name, sizes, slug }) => (
                   <li key={_id}>
                     <Link
                       className={`flex h-full flex-col rounded-xl! border border-separator p-2 pb-3 font-heading leading-snug font-semibold transition-[color,border-color,scale] duration-150 ease-out-quint hover:border-accent motion-safe:active:scale-98 hover:text-accent lg:text-base ${items.length > 2 ? 'text-sm' : ''}`}
@@ -112,7 +127,8 @@ const AddedWindow = ({ onClose, open, others, product, total }: AddedWindowProps
                       />
                       <span className="wrap-anywhere">{name}</span>
                       <span className="mt-auto pt-1 text-foreground tabular-nums">
-                        {FormatPrice(price)}
+                        {sizes.length > 1 && <span className="font-sans font-normal">Mulai </span>}
+                        {FormatPrice(sizes[0].price)}
                       </span>
                     </Link>
                   </li>
@@ -178,16 +194,16 @@ const AddedWindow = ({ onClose, open, others, product, total }: AddedWindowProps
             <p className="mt-6 mb-2 font-semibold">Jumlah di keranjang</p>
             <div className="flex items-center gap-4">
               <QuantityField
-                max={Math.max(product.stock, total)}
+                max={Math.max(stock, total)}
                 onChange={HandleChange}
                 value={quantity}
               />
-              <p className="text-muted">Stok {product.stock}</p>
+              <p className="text-muted">Stok {stock}</p>
             </div>
             <div className="mt-4 flex items-center justify-between gap-2">
               <p>Subtotal</p>
               <p className="font-heading text-[19px] font-semibold tabular-nums">
-                {FormatPrice(product.price * quantity)}
+                {FormatPrice(size.price * quantity)}
               </p>
             </div>
             {otherProducts}

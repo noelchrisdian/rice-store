@@ -1,8 +1,8 @@
 # Package sizes
 
 - **Date**: 2026-12-27
-- **Status**: approved by the owner on 2027-01-02. Phase 1, the server, is built and tested on 2027-01-02. Phase 2, the customer app, is next
-- **Sketches**: [phone](../../../customer/docs/design/product/sizes_phone.jpg), [desktop](../../../customer/docs/design/product/sizes_desktop.jpg)
+- **Status**: approved by the owner on 2027-01-02. Phase 1, the server, and phase 2, the customer app, are built, tested and approved on 2027-01-02
+- **Built product page**: [phone](../../../customer/docs/design/product/phone.jpg), [desktop](../../../customer/docs/design/product/desktop.jpg). The other pages are in `customer/docs/design/`
 - **Major decision**: ADR-018 in [ADR.md](../ADR.md). This file holds the details.
 
 ## Goal
@@ -140,7 +140,7 @@ The old client cannot work with this version. Its admin pages already fail with 
 
 Before the conversion, this version shows products without a size and price, and it removes the cart lines without a weight when the cart is read. So stop the server, run the script, and then start the server.
 
-`convert_products.ts` was written again on 2027-01-02, because it was not on the computer of the owner any more. It also has the steps of [product_review_feature.md](product_review_feature.md#existing-data).
+`convert_products.ts` was written again on 2027-01-02, because it was not on the computer of the owner any more. It also has the steps of [product_review_feature.md](product_review_feature.md#existing-data). The owner ran it on 2027-01-02 and then deleted it. A database where a product has no `sizes` still needs these steps before the release.
 
 Until the new admin app exists, there is no page to add sizes. The owner uses a script or an API client.
 
@@ -155,13 +155,13 @@ Photo, name, then "Mulai Rp54.000". A rice with one size shows "Rp80.000" withou
 | Part | No size chosen | Size chosen |
 | --- | --- | --- |
 | Price | Mulai Rp54.000 | Rp90.000 |
-| Line below | 3 kg, Rp18.000 per kg (the smallest size) | 5 kg, Rp18.000 per kg |
+| Line below | None, and no empty place. It fades in with the first choice, and the sizes glide down | 5 kg, Rp18.000 per kg |
 | Button on phones | "Pilih ukuran". It scrolls to the sizes, because on a low screen they are below the button | "Tambah ke keranjang" |
 | Order card on desktop | Only the gray text "Pilih ukuran dulu" | Quantity, stock, subtotal and button of this size |
 
 - The sizes are a radio group named "Ukuran", with buttons of 44px. A size without enough stock is gray and cannot be chosen. Without any stock, the button is "Stok habis", as now.
 - On desktop, the place of the order card is reserved, so that the description does not move after the choice.
-- A new choice sets the quantity to 1. The stock is the number of packages that is left beside the other sizes of this rice in the cart.
+- A new choice sets the quantity to 1. The stock is the number of packages that is left beside the other sizes of this rice in the cart. If nothing is left, the card says "Stok tidak cukup, sisanya sudah di keranjang", with the button "Cek keranjang".
 - The browser tab has no weight any more.
 
 ### After adding
@@ -172,11 +172,12 @@ The name has the size. In the drawer, the quantity and the stock are for this si
 
 - Each size has its own line with its own quantity, trash icon and "Urungkan".
 - Plus stops when all sizes of the rice together reach the stock.
-- If the stock became too low, each line of this rice shows "Stok tinggal 12 kg, kurangi jumlahnya". A rice with one line keeps "Stok tinggal 2, kurangi jumlahnya". "Stok habis, hapus dari keranjang" appears only when the stock is not enough for one package of this size.
+- If the shop removes a size while the buyer changes it, the message is "Ukuran ini sudah tidak dijual".
+- If the stock became too low, each line of this rice shows "Stok tinggal 12 kg, kurangi atau hapus". A rice with one line keeps "Stok tinggal 2, kurangi atau hapus". "Stok habis, hapus dari keranjang" appears only when the stock is not enough for one package of this size.
 
 ### Orders
 
-- Order list, order details, payment result and checkout show the size after the name. "+1 beras lainnya" counts different rice and sizes, as lines now.
+- Order list, order details, payment result and checkout show the size after the name. "+1 lainnya" counts the other lines, because one can be another size of the same rice.
 - **"Beli lagi"** adds the same sizes. It shares the stock between them in the order of the lines. A size that the shop no longer sells counts as sold out.
 - **"Beri ulasan"** is only at the first line of each rice, because one review is for all its sizes.
 
@@ -184,6 +185,7 @@ The name has the size. In the drawer, the quantity and the stock are for this si
 
 - All sizes share the photos. A photo of a bag with "5 kg" on it also appears for 10 kg.
 - The product page does not open with the size that the buyer pressed in the cart.
+- A cart has two sizes of a rice, and the stock falls below one package of the larger size. The app then offers the stock to the smaller size, but the server still counts the larger line. Plus gives "Stok tidak cukup untuk menambah lagi" until the buyer removes the larger line.
 
 ## Phases
 

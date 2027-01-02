@@ -70,7 +70,7 @@ One status for each order, calculated from the payment and the shipping:
 | Time | Semua waktu, Hari ini, 7 hari terakhir, 30 hari terakhir, 90 hari terakhir |
 | Line for an unpaid order | Bayar sebelum 6 Januari, 14.30 WIB |
 | Line for "Diproses" and "Dikirim" | Perkiraan tiba 5–6 Januari |
-| More rice | +1 beras lainnya |
+| More lines | +1 lainnya |
 | Below the orders | 10 dari 25 pesanan, Muat lainnya |
 | No orders | Belum ada pesanan |
 | Nothing matches | Tidak ada pesanan yang cocok |
@@ -142,13 +142,14 @@ The photo of the delivery opens in the viewer of the product page. It is at most
 
 - The cart gets at least the quantity of the order. Rice that is already there counts, so nothing is doubled: the order had 2, the cart has 2, it stays 2.
 - The price is the price of today.
+- It adds the same sizes as in the order. Several sizes of one rice share the stock, in the order of the lines (owner, 2027-01-02).
 - Then the cart opens with a message:
 
 | Case | Message |
 | --- | --- |
 | Everything is there | Beras sudah ada di keranjang |
-| One rice has too little stock | Stok Beras Mentik Wangi tidak cukup, hanya 1 yang ada di keranjang |
-| One rice is sold out or deleted | Beras Ramos sedang habis, beras lainnya ada di keranjang |
+| One rice has too little stock | Stok Beras Mentik Wangi 5 kg tidak cukup, hanya 1 yang ada di keranjang |
+| One rice is sold out or deleted, or its size is not sold any more | Beras Ramos 5 kg sedang habis, beras lainnya ada di keranjang |
 | Several of them | Stok beberapa beras tidak cukup, periksa jumlahnya |
 
 - If nothing is in stock, the buyer stays on the page: "Beras ini sedang habis".
@@ -229,6 +230,7 @@ A buyer tells others how the rice was, in less than a minute, without leaving th
 | Subject | Decision | By |
 | --- | --- | --- |
 | Where | Each rice of a delivered order has "Beri ulasan" in the details. In the list, the button opens the details | Owner, 2027-01-01 |
+| Several sizes of one rice | One link, at the first line of the rice, because one review is for all its sizes | Owner, 2027-01-02 |
 | Form | Full screen on phones, a pop-up on desktop | Owner, 2027-01-01 |
 | Fields | Stars, required and empty at the start. Comment, required, 5 to 1000 characters, where a line break is one. Up to 3 photos, optional, which the app makes smaller | Owner, 2027-01-01 and 2027-01-02 (maximum) |
 | After sending | The rice shows "Sudah diulas". A deleted rice can't get a review | Owner, 2027-01-01 |

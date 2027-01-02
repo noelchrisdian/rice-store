@@ -1,7 +1,7 @@
 import { Await, data, useFetcher, useRouteLoaderData } from 'react-router'
+import { Radio, RadioGroup, Skeleton } from '@heroui/react'
 import { Sprout, Star, Truck } from 'lucide-react'
-import { Skeleton } from '@heroui/react'
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 
 import type { clientLoader as shopLoader } from '~/shared/layouts/shop.layout'
 import type { Route } from './+types/product.page'
@@ -18,11 +18,7 @@ import { ReviewSection } from './review.section'
 import { SaveCartItems } from '~/shared/utils/cart_action.utils'
 
 const meta: Route.MetaFunction = ({ loaderData }) => [
-  {
-    title: loaderData
-      ? `${loaderData.product.name} ${loaderData.product.weightPerUnit} kg - Toko Beras AD`
-      : 'Toko Beras AD'
-  }
+  { title: loaderData ? `${loaderData.product.name} - Toko Beras AD` : 'Toko Beras AD' }
 ]
 
 const clientLoader = async ({ params: { slug } }: Route.ClientLoaderArgs) => {
@@ -33,7 +29,9 @@ const clientLoader = async ({ params: { slug } }: Route.ClientLoaderArgs) => {
   const others = queryClient
     .query(ProductsQuery())
     .then((products) =>
-      products.filter((other) => other._id !== product._id && other.stock > 0).slice(0, 3)
+      products
+        .filter((other) => other._id !== product._id && other.sizes[0].stock > 0)
+        .slice(0, 3)
     )
     .catch(() => [])
 
@@ -47,10 +45,16 @@ const ProductDetails = ({ others, product, reviews }: Route.ComponentProps['load
   const fetcher = useFetcher<typeof clientAction>()
   const [additions, setAdditions] = useState(0)
   const [open, setOpen] = useState(false)
-  const { description, images, name, price, weightPerUnit } = product
+  const [weight, setWeight] = useState<number>()
+  const choices = useRef<HTMLDivElement>(null)
+  const { description, images, name, sizes } = product
+  const size =
+    sizes.length > 1 ? sizes.find(({ weightPerUnit }) => weightPerUnit === weight) : sizes[0]
+  const { price, weightPerUnit } = size ?? sizes[0]
   const total = fetcher.data?.total
+  const added = sizes.find((saved) => saved.weightPerUnit === fetcher.data?.weightPerUnit)
   const shop = useRouteLoaderData<typeof shopLoader>('shared/layouts/shop.layout')
-  const inCart = shop?.cartItems.find((item) => item.product._id === product._id)?.quantity ?? 0
+  const lines = shop?.cartItems.filter((item) => item.product._id === product._id) ?? []
 
   useEffect(() => {
     if (!fetcher.data?.total) return
@@ -58,10 +62,32 @@ const ProductDetails = ({ others, product, reviews }: Route.ComponentProps['load
     setOpen(true)
   }, [fetcher.data])
 
-  const HandleReviewsPress = () =>
-    document.getElementById('ulasan')?.scrollIntoView({
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  const CountPackages = (weightPerUnit: number) => {
+    const othersKg = lines
+      .filter((line) => line.weightPerUnit !== weightPerUnit)
+      .reduce((sum, line) => sum + line.quantity * line.weightPerUnit, 0)
+
+    return {
+      inCart: lines.find((line) => line.weightPerUnit === weightPerUnit)?.quantity ?? 0,
+      stock: Math.max(0, Math.floor((product.stockKg - othersKg) / weightPerUnit))
+    }
+  }
+
+  const ScrollTo = (target: Element | null, block: ScrollLogicalPosition) =>
+    target?.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block
     })
+
+  const HandleChoosePress = () => {
+    ScrollTo(choices.current, 'center')
+    choices.current?.animate({ opacity: [1, 0.4, 1] }, { delay: 200, duration: 400 })
+    choices.current
+      ?.querySelector<HTMLInputElement>('input:enabled')
+      ?.focus({ preventScroll: true })
+  }
+
+  const order = { ...CountPackages(weightPerUnit), fetcher, product, size }
 
   return (
     <div className="mx-auto max-w-7xl lg:pt-28">
@@ -86,7 +112,7 @@ const ProductDetails = ({ others, product, reviews }: Route.ComponentProps['load
                     </span>
                     <button
                       className="relative cursor-pointer underline underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-2.5 hover:text-accent"
-                      onClick={HandleReviewsPress}
+                      onClick={() => ScrollTo(document.getElementById('ulasan'), 'start')}
                       type="button"
                     >
                       {result.analytics.total} ulasan
@@ -98,20 +124,47 @@ const ProductDetails = ({ others, product, reviews }: Route.ComponentProps['load
               }
             </Await>
           </Suspense>
-          <div className="mt-4 flex items-start justify-between gap-6 lg:mt-6">
+          <div
+            className={`mt-4 flex items-start justify-between gap-6 lg:mt-6 ${sizes.length > 1 && sizes[0].stock > 0 ? 'lg:min-h-64' : ''}`}
+          >
             <div>
               <p className="font-heading text-[26px] leading-tight font-semibold tabular-nums">
+                {!size && <span className="font-sans text-lg font-normal">Mulai </span>}
                 {FormatPrice(price)}
               </p>
-              <p className="mt-1 text-muted">
-                {weightPerUnit} kg, {FormatPrice(price / weightPerUnit)} per kg
+              {size && (
+                <p
+                  className={`mt-1 text-muted tabular-nums ${sizes.length > 1 ? 'size-price' : ''}`}
+                >
+                  {weightPerUnit} kg, {FormatPrice(price / weightPerUnit)} per kg
+                </p>
+              )}
+              <p className="mt-6 mb-2 font-semibold" id="size">
+                Ukuran
               </p>
-              <p className="mt-6 mb-2 font-semibold">Ukuran</p>
-              <p className="inline-flex h-11 items-center rounded-xl border-2 border-accent bg-accent-soft px-5 font-semibold text-accent-hover">
-                {weightPerUnit} kg
-              </p>
+              <RadioGroup
+                aria-labelledby="size"
+                className="gap-2"
+                onChange={(value) => setWeight(Number(value))}
+                orientation="horizontal"
+                ref={choices}
+                value={size ? String(size.weightPerUnit) : null}
+              >
+                {sizes.map(({ stock, weightPerUnit }) => (
+                  <Radio
+                    className="mt-0"
+                    isDisabled={stock === 0}
+                    key={weightPerUnit}
+                    value={String(weightPerUnit)}
+                  >
+                    <Radio.Content className="h-11 rounded-xl border border-field-border bg-surface px-4 text-base font-semibold outline-offset-2 outline-focus transition-[color,background-color,border-color,box-shadow,scale] duration-150 ease-out-quint data-focus-visible:outline-2 data-focus-visible:outline-solid motion-safe:active:scale-97 pointer-fine:hover:border-accent in-data-selected:border-accent in-data-selected:bg-accent-soft in-data-selected:text-accent-hover in-data-selected:shadow-[inset_0_0_0_1px_var(--accent)]">
+                      {weightPerUnit} kg
+                    </Radio.Content>
+                  </Radio>
+                ))}
+              </RadioGroup>
             </div>
-            <OrderCard fetcher={fetcher} inCart={inCart} product={product} />
+            <OrderCard key={size?.weightPerUnit} {...order} />
           </div>
           <section className="mt-8 rounded-2xl bg-surface p-5 shadow-surface lg:mt-6 lg:p-6">
             {description && (
@@ -138,14 +191,16 @@ const ProductDetails = ({ others, product, reviews }: Route.ComponentProps['load
         </div>
       </div>
       <ReviewSection reviews={reviews} />
-      <OrderBar fetcher={fetcher} inCart={inCart} product={product} />
-      {total && (
+      <OrderBar {...order} onChoose={HandleChoosePress} />
+      {total && added && (
         <AddedWindow
           key={additions}
           onClose={() => setOpen(false)}
           open={open}
           others={others}
           product={product}
+          size={added}
+          stock={CountPackages(added.weightPerUnit).stock}
           total={total}
         />
       )}

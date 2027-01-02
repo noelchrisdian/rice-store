@@ -41,7 +41,7 @@ const ProductSection = ({ grid, products }: ProductSectionProps) => {
               >
                 <Skeleton className='aspect-square max-h-72 w-full rounded-lg @min-[13rem]:aspect-4/3' />
                 <Skeleton className='mt-3 h-6 w-3/5 rounded-lg' />
-                <Skeleton className='mt-3 h-20 rounded-xl @min-[13rem]:h-11' />
+                <Skeleton className='mt-2 h-6 w-2/5 rounded-lg' />
               </div>
             ))}
           </div>
@@ -63,7 +63,9 @@ const ProductSection = ({ grid, products }: ProductSectionProps) => {
               return <p className='px-4 sm:px-6'>Belum ada beras yang dijual.</p>
             }
 
-            const sorted = [...items].sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0))
+            const sorted = [...items].sort(
+              (a, b) => Number(b.sizes[0].stock > 0) - Number(a.sizes[0].stock > 0)
+            )
 
             if (grid) {
               return (

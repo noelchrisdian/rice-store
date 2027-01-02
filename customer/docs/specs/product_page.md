@@ -10,7 +10,7 @@
 
 A buyer sees one rice in detail, decides if it is the right one, and adds the number of packages they need to the cart.
 
-The home page adds 1 package for buyers who already know the rice. Its "Tambah" button keeps the check mark and opens no window (owner, 2026-12-28).
+The home page has no button to add rice, because the buyer chooses the size on this page (owner, 2027-01-02).
 
 ### Not in this page
 
@@ -24,7 +24,7 @@ The home page adds 1 package for buyers who already know the rice. Its "Tambah" 
 
 | Subject | Decision |
 | --- | --- |
-| Size | "Ukuran" shows one selected button now, such as "5 kg" |
+| Size | "Ukuran" shows one button for each size. Nothing is selected at first, except for a rice with one size (owner, 2027-01-02) |
 | Order card on desktop | Small, as in the old shop: title, quantity with stock, subtotal, button |
 | Description and claims | On a card, on desktop and phones. One card for both, with a line between them (choice of Claude, as the owner asked) |
 | Photos | Several photos are a Swiper row at all widths. The dots are on the photo, at the bottom |
@@ -33,7 +33,7 @@ The home page adds 1 package for buyers who already know the rice. Its "Tambah" 
 | After adding | A drawer from the bottom on phones, and a pop-up on desktop. Both have the message, the rice, other rice and two buttons |
 | Quantity after adding | Only in the drawer, because the page on phones has no quantity. The press adds first. The drawer then shows how many packages of this rice are in the cart, and changes them immediately |
 | Stock on phones | In the drawer, next to the quantity, as on desktop. The page shows it only when there is none: "Stok habis" |
-| Products in the drawer and the pop-up | No weight and no price per kg. "Sudah masuk keranjang" is small, with medium weight |
+| Products in the drawer and the pop-up | The added rice has its size after the name, and no price per kg (owner, 2027-01-02). "Sudah masuk keranjang" is small, with medium weight |
 | Other rice | Cards with photo, name and price, at most 3. A press opens the product page. There is no button to add it directly |
 | Pop-up on desktop | One column: "Beras lainnya" is below "Sudah masuk keranjang", as in the drawer |
 | Footer | The footer of the shop, on desktop and phones |
@@ -46,13 +46,16 @@ Written with the copywriting skill. The delivery line is the approved text of th
 
 | Part | Text |
 | --- | --- |
-| Browser tab | Beras Mentik Wangi 5 kg - Toko Beras AD |
+| Browser tab | Beras Mentik Wangi - Toko Beras AD |
 | Breadcrumb, desktop | Beranda, then the name of the rice |
 | Rating below the name | 4,7, then the link "3 ulasan" |
-| Below the price | 5 kg, Rp18.000 per kg |
-| Size | Ukuran |
+| Price, no size chosen | Mulai Rp54.000, without the line below (owner, 2027-01-02) |
+| Below the price, size chosen | 5 kg, Rp18.000 per kg |
+| Size | Ukuran, then a button for each size: 3 kg, 5 kg, 10 kg |
+| No size chosen | Pilih ukuran (button on phones), Pilih ukuran dulu (gray text on desktop) |
 | Order card, desktop | Atur pesanan, Stok 4, 3 sudah di keranjang, Subtotal |
 | Whole stock in the cart | Stok 4, semuanya sudah di keranjang, then the button "Cek keranjang" |
+| Other sizes in the cart use the stock | Stok tidak cukup, sisanya sudah di keranjang, then the button "Cek keranjang" |
 | Button | Tambah ke keranjang |
 | Card title | Tentang beras ini |
 | Claim | 100% organik, ditanam tanpa pestisida. |
@@ -76,7 +79,7 @@ The name, the description and the reviews come from the server.
 1. **Top bar**, 56px high, always visible: back arrow, "Toko Beras AD", cart with its number. It replaces the shop name and the floating navigation on this page.
 2. **Photo**, square. Below 640px it has the full width. From 640px it is in the center, at most 384px and 45% of the screen height.
 3. **Name, rating, price, weight with price per kg.**
-4. **"Ukuran"**, and the size button below it.
+4. **"Ukuran"**, and the size buttons below it.
 5. **Card** with the description, a line, the claim and the delivery.
 6. **"Ulasan"**: totals, then the row of reviews with dots below.
 7. **"Tambah ke keranjang"**, 52px high, always visible at the bottom with 16px space around it, and the safe area of the phone added. It stops at the end of the reviews, so that it does not cover the footer, with 32px above and below it (owner, 2026-12-28). From 640px, it is at most 480px wide and in the center.
@@ -131,7 +134,8 @@ All values come from DESIGN.md. The first draft was too tight on phones, so the 
 - **The name** is 26px, and 32px from 1024px. **The price** is 26px at all widths.
 - **The rating** is a number without a row of five stars, because five full stars next to 4,7 are not true. Each review has its own stars, with empty ones for a lower rating. In the review totals, the number is 32px, so that it is not louder than the name and the price.
 - **Dates** show how long ago the review was written, such as "10 bulan yang lalu" (owner, 2026-12-29).
-- **More sizes** later get one button each, next to the first. The price, the line with the weight and the price per kg, the stock and the subtotal then follow the chosen size. The drawer and the pop-up must then show the weight again, because a price without a weight is not clear with several sizes.
+- **The size** changes the price, the line with the weight and the price per kg, the stock and the subtotal. The stock is the number of packages that is left beside the other sizes of this rice in the cart. A new choice sets the quantity to 1. A size without enough stock is gray and cannot be chosen. All rules are in [package_size_feature.md](../../../server/docs/specs/package_size_feature.md#customer-app).
+- **"Pilih ukuran"** on phones scrolls to the sizes, which fade once, and puts the keyboard focus on the first one.
 
 ## Behavior
 
@@ -184,6 +188,7 @@ All values come from DESIGN.md. The first draft was too tight on phones, so the 
 | Review of a deleted user | "Pelanggan" as the name, and the icon in the place of the picture |
 | Not enough stock, because the stock or the cart changed in the meantime | "Stok tidak cukup untuk menambah lagi". The page loads the stock and the cart again, and no drawer opens |
 | The stock was sold in the meantime | "Stok beras ini sudah habis", and the page changes to "Stok habis" |
+| The shop removed the size in the meantime | "Ukuran ini sudah tidak dijual", and the page loads the sizes again |
 | Adding fails: too many requests, no connection, or another error | "Beras belum masuk ke keranjang, coba lagi" |
 | A change in the drawer fails | The old number comes back, with "Jumlah belum berubah, coba lagi" |
 | Other rice loads, fails or is empty | "Beras lainnya" is not shown. The line above it is not shown either |
@@ -192,10 +197,10 @@ All values come from DESIGN.md. The first draft was too tight on phones, so the 
 
 | Request | Use |
 | --- | --- |
-| `GET /products/:slug` | `_id`, `name`, `slug`, `price`, `weightPerUnit`, `images`, `description`, `stock`. An unknown slug gives a 404 |
+| `GET /products/:slug` | `_id`, `name`, `slug`, `images`, `description`, `stockKg`, and `sizes` with `weightPerUnit`, `price` and `stock`. An unknown slug gives a 404 |
 | `GET /products/:slug/reviews` | `reviews`: `rating`, `comment`, `images`, `createdAt`, `user.name`, `user.avatar`. `analytics`: `average`, `total`, `star5` to `star1` |
 | `GET /products` | "Beras lainnya" |
-| `POST /customers/cart` | Adds: `{ products: [{ product: <_id>, quantity }] }`. The reply has the complete cart, so the drawer knows the total. Too much gives a 400 with `INSUFFICIENT STOCK`. No stock gives a 404 with `STOCK NOT FOUND` |
+| `POST /customers/cart` | Adds: `{ products: [{ product: <_id>, weightPerUnit, quantity }] }`. The reply has the complete cart, so the drawer knows the total. Too much gives a 400 with `INSUFFICIENT STOCK`. No stock gives a 404 with `STOCK NOT FOUND` |
 | `PATCH /customers/cart` | Sets the quantity in the drawer on phones, with the same body. The server allows 50 of these in 15 minutes |
 
 - `average` is text, such as `"4.7"`. Without reviews it is the number `0`.
@@ -205,7 +210,7 @@ All values come from DESIGN.md. The first draft was too tight on phones, so the 
 
 - `pages/product/`: the page, and its parts for photo, order, description, reviews, photo viewer and the window after adding. The drawer and the pop-up use the same parts for the rice, the other rice and the buttons.
 - `ProductQuery` in `product.api.ts`, `ProductReviewsQuery` in `review.api.ts`, and `UpdateCartItem` in `cart.api.ts`. `AddCartItem` gets a quantity.
-- From the home page to `shared/`, because two pages now use them: the errors and the redirect of adding to the cart, and the stars. The home page looks and works as before, and also gets the message "Stok beras ini sudah habis".
+- From the home page to `shared/`, because two pages now use them: the errors and the redirect of adding to the cart, and the stars. The home page used them until the sizes came.
 - In the shop layout: the top bar in the place of the shop name and the bottom navigation, only on this page and below 1024px. The footer there gets less space at the bottom.
 - The package `dayjs`, which is already in the [stack](../AGENTS.md#stack).
 - From HeroUI: `NumberField`, `Drawer`, `Modal`, `Meter`, `Avatar`, `Skeleton`. From Swiper: the rows of photos and reviews, and the zoom of the viewer.
@@ -232,7 +237,7 @@ The payment page of Midtrans gets a link to each product from `server/src/api/or
 - The space between the parts is measured in the browser and is the same as in the table.
 - With 2 packages in the cart, adding 1 shows 3 in the drawer. Five fast presses on plus send one request.
 - The drawer closes with a swipe, and the page behind it does not scroll.
-- "Tambah" on the home page still works, also without a session.
+- Two sizes of one rice: the stock of each follows what the other has in the cart.
 - "Tambah ke keranjang" without a session, then signing in: the buyer comes back to the same rice.
 - The tests use the demo server or replies that are made in the browser, not the real database.
 - `typecheck` and `build` pass.

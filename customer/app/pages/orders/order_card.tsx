@@ -65,11 +65,11 @@ const OrderCard = ({ order }: { order: Order }) => {
                 className="outline-none transition-colors duration-150 after:absolute after:inset-0 after:rounded-2xl hover:text-accent [&.pending]:text-accent"
                 to={`/pesanan/${_id}`}
               >
-                {products[0]?.name}
+                {products[0]?.name} {products[0]?.weightPerUnit}&nbsp;kg
               </NavLink>
             </h2>
             {products.length > 1 && (
-              <p className="mt-1 text-muted">+{products.length - 1} beras lainnya</p>
+              <p className="mt-1 text-muted">+{products.length - 1} lainnya</p>
             )}
           </div>
         </div>

@@ -115,6 +115,7 @@ describe('PUT /admin/products/:productId/inventories/:inventoryId', () => {
   it.each([
     ['a missing date', { quantity: 50 }],
     ['a null date', { quantity: 50, receivedAt: null }],
+    ['the start of tomorrow in WIB', { quantity: 50, receivedAt: '2026-06-15T17:00:00.000Z' }],
     ['a decimal quantity', { quantity: 50.5, receivedAt: RECEIVED }],
     ['quantity 0 for an unused batch', { quantity: 0, receivedAt: RECEIVED }],
     ['a value for remaining', { quantity: 50, receivedAt: RECEIVED, remaining: 50 }]

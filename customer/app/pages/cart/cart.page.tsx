@@ -3,10 +3,11 @@ import { toast } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'
 import { useFetcher, useNavigate } from 'react-router'
 
-import type { CartItem } from '~/api/cart/cart.type'
+import type { CartLine } from '~/shared/utils/cart.utils'
 import type { Route } from './+types/cart.page'
 import { BuySection } from './buy.section'
 import { CartQuery } from '~/api/cart/cart.api'
+import { DescribeCart } from '~/shared/utils/cart.utils'
 import { ItemSection } from './item.section'
 import { ProductSection } from '~/shared/components/product_section'
 import { ProductsQuery } from '~/api/product/product.api'
@@ -28,13 +29,11 @@ const CartPage = ({ loaderData }: Route.ComponentProps) => {
   const navigate = useNavigate()
   const [changes, setChanges] = useState<Record<string, number>>({})
   const [returned, setReturned] = useState('')
-  const removed = useRef<CartItem[]>([])
+  const removed = useRef<CartLine[]>([])
   const sent = useRef<Record<string, number>>({})
   const timer = useRef<number>(undefined)
 
-  const items = loaderData.cart.products
-    .map(({ product, quantity }) => ({ product, quantity: changes[product._id] ?? quantity }))
-    .filter(({ quantity }) => quantity > 0)
+  const items = DescribeCart(loaderData.cart.products, changes)
 
   useEffect(() => {
     if (fetcher.state !== 'idle' || !fetcher.data) return
@@ -52,21 +51,21 @@ const CartPage = ({ loaderData }: Route.ComponentProps) => {
         Object.entries(current).filter(([id, quantity]) => sent.current[id] !== quantity)
       )
     )
-    removals.forEach(({ product, quantity }) => {
-      const id = toast(`${product.name} dihapus`, {
+    removals.forEach(({ id: line, problem, product, quantity, weightPerUnit }) => {
+      const id = toast(`${product.name} ${weightPerUnit}\u00a0kg dihapus`, {
         indicator: null,
         timeout: 5000,
         actionProps:
-          quantity > product.stock
+          problem
             ? undefined
             : {
                 children: 'Urungkan',
                 className: 'border-field-border text-accent',
                 onPress: () => {
                   toast.close(id)
-                  setReturned(product._id)
+                  setReturned(line)
                   SubmitUndo(
-                    { product: product._id, quantity },
+                    { product: product._id, weightPerUnit, quantity },
                     { action: '/keranjang', method: 'post' }
                   )
                 },
@@ -80,8 +79,10 @@ const CartPage = ({ loaderData }: Route.ComponentProps) => {
     clearTimeout(timer.current)
     sent.current = values
     const form = new FormData()
-    Object.entries(values).forEach(([product, quantity]) => {
+    Object.entries(values).forEach(([id, quantity]) => {
+      const [product = '', weightPerUnit = ''] = id.split('-')
       form.append('product', product)
+      form.append('weightPerUnit', weightPerUnit)
       form.append('quantity', String(quantity))
     })
     if (next) form.append('next', next)
@@ -95,8 +96,8 @@ const CartPage = ({ loaderData }: Route.ComponentProps) => {
     timer.current = window.setTimeout(() => Save(values), 500)
   }
 
-  const HandleRemove = (item: CartItem) => {
-    const values = { ...changes, [item.product._id]: 0 }
+  const HandleRemove = (item: CartLine) => {
+    const values = { ...changes, [item.id]: 0 }
     removed.current.push(item)
     setChanges(values)
     Save(values)

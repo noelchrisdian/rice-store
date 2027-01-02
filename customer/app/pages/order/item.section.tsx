@@ -18,7 +18,10 @@ const ItemSection = ({ closed, delivered, products }: ItemSectionProps) => (
   >
     <h2 className="text-lg leading-snug font-semibold">Beras</h2>
     <ul className="mt-4 grid gap-5">
-      {products.map(({ _id, name, price, product, quantity, reviewed }) => {
+      {products.map(({ _id, name, price, product, quantity, reviewed, weightPerUnit }, index) => {
+        const size = <>{weightPerUnit}&nbsp;kg</>
+        const first =
+          products.findIndex((line) => line.product?._id === product?._id) === index
         const photo = (
           <img
             alt=""
@@ -50,10 +53,12 @@ const ItemSection = ({ closed, delivered, products }: ItemSectionProps) => (
                     className="inline-block transition-[color,scale] duration-150 ease-out-quint hover:text-accent motion-safe:active:scale-97"
                     to={`/produk/${product.slug}`}
                   >
-                    {name}
+                    {name} {size}
                   </Link>
                 ) : (
-                  name
+                  <>
+                    {name} {size}
+                  </>
                 )}
               </h3>
               <div className="flex flex-wrap justify-between gap-x-4 tabular-nums">
@@ -62,7 +67,7 @@ const ItemSection = ({ closed, delivered, products }: ItemSectionProps) => (
                 </p>
                 <p className="ml-auto">{FormatPrice(price * quantity)}</p>
               </div>
-              {delivered && product && (
+              {delivered && product && first && (
                 <div className="mt-3 flex justify-end">
                   <ReviewWindow
                     name={name}

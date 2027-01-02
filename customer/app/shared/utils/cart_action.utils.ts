@@ -5,32 +5,42 @@ import { AddCartItems, UpdateCartItems } from '~/api/cart/cart.api'
 import { ApiError } from './api.utils'
 import { queryClient } from './query.utils'
 
+const STOCK_MESSAGES: Record<string, string> = {
+  'INSUFFICIENT STOCK': 'Stok tidak cukup untuk menambah lagi',
+  'SIZE NOT FOUND': 'Ukuran ini sudah tidak dijual',
+  'STOCK NOT FOUND': 'Stok beras ini sudah habis'
+}
+
 const SaveCartItems = async (request: Request, path: string) => {
   const form = await request.formData()
   const quantities = form.getAll('quantity').map(Number)
-  const products = form
-    .getAll('product')
-    .map((product, index) => ({ product: String(product), quantity: quantities[index] ?? 0 }))
+  const weights = form.getAll('weightPerUnit').map(Number)
+  const products = form.getAll('product').map((product, index) => ({
+    product: String(product),
+    weightPerUnit: weights[index] ?? 0,
+    quantity: quantities[index] ?? 0
+  }))
+  const [first] = products
   const next = form.get('next')
   const updating = request.method === 'PATCH'
   let total: number
 
   try {
     const cart = await (updating ? UpdateCartItems : AddCartItems)(products)
-    total = cart.products.find((item) => item.product === products[0]?.product)?.quantity ?? 0
+    total =
+      cart.products.find(
+        ({ product, weightPerUnit }) =>
+          product === first?.product && weightPerUnit === first.weightPerUnit
+      )?.quantity ?? 0
   } catch (error) {
     if (error instanceof ApiError && [401, 403].includes(error.status)) {
       queryClient.clear()
       return redirect(`/masuk?lanjut=${encodeURIComponent(path)}`)
     }
 
-    const message = error instanceof ApiError ? error.message : ''
-    if (['INSUFFICIENT STOCK', 'STOCK NOT FOUND'].includes(message)) {
-      toast.danger(
-        message === 'STOCK NOT FOUND'
-          ? 'Stok beras ini sudah habis'
-          : 'Stok tidak cukup untuk menambah lagi'
-      )
+    const message = error instanceof ApiError && STOCK_MESSAGES[error.message]
+    if (message) {
+      toast.danger(message)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['products'] }),
         queryClient.invalidateQueries({ queryKey: ['cart'] })
@@ -46,11 +56,11 @@ const SaveCartItems = async (request: Request, path: string) => {
           ? 'Jumlah belum berubah, coba lagi'
           : 'Beras belum masuk ke keranjang, coba lagi'
     )
-    return data({ total: null }, { status: 400 })
+    return data({ total: null, weightPerUnit: undefined }, { status: 400 })
   }
 
   await queryClient.invalidateQueries({ queryKey: ['cart'] })
-  return next ? redirect(String(next)) : { total }
+  return next ? redirect(String(next)) : { total, weightPerUnit: first?.weightPerUnit }
 }
 
 export { SaveCartItems }

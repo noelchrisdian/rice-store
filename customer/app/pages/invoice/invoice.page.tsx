@@ -126,7 +126,7 @@ const InvoicePage = ({ loaderData: order }: Route.ComponentProps) => {
                   key={_id}
                 >
                   <p className="col-span-2 text-left font-semibold wrap-anywhere wide:col-span-1">
-                    {name} {weightPerUnit} kg
+                    {name} {weightPerUnit}&nbsp;kg
                   </p>
                   <p className="text-left text-muted wide:contents wide:text-right wide:text-foreground">
                     <span>{quantity}</span>

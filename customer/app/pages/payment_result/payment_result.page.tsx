@@ -134,7 +134,7 @@ const PaymentResultPage = ({ loaderData }: Route.ComponentProps) => {
           </dl>
 
           <ul aria-label="Beras" className="mt-4 grid gap-3 border-t border-separator pt-4">
-            {products.map(({ _id, name, product, quantity }) => (
+            {products.map(({ _id, name, product, quantity, weightPerUnit }) => (
               <li className="flex items-center gap-3" key={_id}>
                 <img
                   alt=""
@@ -144,7 +144,9 @@ const PaymentResultPage = ({ loaderData }: Route.ComponentProps) => {
                   width={48}
                 />
                 <div className="min-w-0">
-                  <p className="leading-snug font-semibold wrap-anywhere">{name}</p>
+                  <p className="leading-snug font-semibold wrap-anywhere">
+                    {name} {weightPerUnit}&nbsp;kg
+                  </p>
                   <p className="text-muted">{quantity} kemasan</p>
                 </div>
               </li>

@@ -43,7 +43,7 @@ Do not write that the price is lower than nearby. Show the price per kg, so that
 
 - Pages: home, product, sign-in, sign-up, cart, checkout, payment result, orders, order details, invoice, account, profile and 404. Old behavior is in [LEGACY.md](LEGACY.md#old-pages).
 - Text that users see is in Indonesian.
-- A product has a name, a whole-number price, a weight for each package in kg, an optional description, up to 5 photos and a stock amount.
+- A product has a name, one or more sizes, an optional description, up to 5 photos and one stock in kg. Each size has a weight in kg and a whole-number price, and all sizes share the stock.
 - A review has stars, a comment and up to 3 photos.
 - There is no password reset, because the server has no endpoint for it.
 - The admin app is a separate project.
@@ -72,7 +72,7 @@ Do not write that the price is lower than nearby. Show the price per kg, so that
 ## Product Principles
 
 1. Delivery to the home is what other shops cannot copy. Show the area and the shipping fee before the checkout.
-2. A price always shows its package weight, so that the buyer can compare.
+2. A price always shows its package weight, so that the buyer can compare. A product card is the exception: it shows only the starting price.
 3. Say only what is true, and show it with facts: weight, price, distance, date.
 4. A repeated order must be faster than the first one.
 5. One clear action on each screen.

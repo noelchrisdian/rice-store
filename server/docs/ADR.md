@@ -424,7 +424,7 @@ Decided by the owner on 2026-12-20: Vitest; an in-memory MongoDB; mostly HTTP re
 
 ### Answers to the server audit
 
-The owner also answered: no limit on unpaid orders, and no check for a future `receivedAt`, because the admin enters it only when the stock arrives.
+The owner also answered: no limit on unpaid orders, and no check for a future `receivedAt`, because the admin enters it only when the stock arrives. The owner changed the second answer on 2027-01-02: the server refuses a `receivedAt` after today in WIB, for a new and an edited batch, because such stock would be sold at once. Any time of today is accepted, because a date picker can send a later time.
 
 ### Style inconsistencies
 

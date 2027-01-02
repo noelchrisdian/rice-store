@@ -1,12 +1,13 @@
+type Size = { weightPerUnit: number; price: number; stock: number }
+
 type Product = {
   _id: string
   name: string
   slug: string
-  price: number
-  weightPerUnit: number
+  sizes: [Size, ...Size[]]
+  stockKg: number
   images: { imageURL: string }[]
   description?: string
-  stock: number
 }
 
-export type { Product }
+export type { Product, Size }

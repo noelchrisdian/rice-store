@@ -1,7 +1,7 @@
 import { Button, Spinner } from '@heroui/react'
 
 import type { Address } from '~/api/address/address.type'
-import type { CartItem } from '~/api/cart/cart.type'
+import type { CartLine } from '~/shared/utils/cart.utils'
 import type { PaymentMethod } from '~/api/order/order.type'
 import { FormAlert } from '~/shared/components/form_alert'
 import { FormatDistance } from '~/shared/utils/delivery.utils'
@@ -9,7 +9,7 @@ import { FormatPrice } from '~/shared/utils/price.utils'
 
 type SummarySectionProps = {
   address: Address | undefined
-  items: CartItem[]
+  items: CartLine[]
   message: string | undefined
   method: PaymentMethod | undefined
   onOrder: (total: number) => void
@@ -24,10 +24,10 @@ const SummarySection = ({
   onOrder,
   pending
 }: SummarySectionProps) => {
-  const price = items.reduce((sum, { product, quantity }) => sum + product.price * quantity, 0)
+  const price = items.reduce((sum, { price, quantity }) => sum + price * quantity, 0)
   const delivery = address && address.distance <= 10 ? address : undefined
   const total = price + (delivery?.fee ?? 0)
-  const missing = items.some(({ product, quantity }) => quantity > product.stock)
+  const missing = items.some(({ problem }) => problem)
     ? 'Ubah jumlah di keranjang dulu'
     : !address
       ? 'Tambah alamat dulu'

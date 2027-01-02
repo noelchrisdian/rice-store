@@ -59,7 +59,7 @@ All texts are approved by the owner (2026-12-27).
 
 | Data | Request | Use |
 | --- | --- | --- |
-| Products | `GET /products` | `_id` for the cart, `name`, `slug`, `price`, `weightPerUnit`, `images[0]`, `stock`. Products without stock go to the end |
+| Products | `GET /products` | `_id`, `name`, `slug`, `images[0]`, and the `price` and `stock` of the smallest size in `sizes`. Products without stock go to the end |
 | Reviews | `GET /reviews` | Up to 5. `rating`, `comment`, `user.name`. Leave out reviews without a comment |
 | Session | `GET /me` | "Masuk" or "Akun", and if the cart and the profile are loaded |
 | Profile | `GET /customers/user` | Profile picture in the navigation |
@@ -70,10 +70,8 @@ Products and reviews are separate promises from `clientLoader`, so a slow or fai
 ## Behavior
 
 - **"Pilih beras" and "Produk"** scroll to the products.
-- **A product card** shows the photo, the name, the price and "Tambah", without the weight and the price per kg (owner, 2026-12-29).
+- **A product card** shows the photo, the name and the starting price, such as "Mulai Rp54.000". A rice with one size shows its price without "Mulai". There is no button, because the buyer chooses the size on the product page (owner, 2027-01-02).
 - **A product card** opens `/produk/<slug>`.
-- **"Tambah"** sends `POST /customers/cart` with a quantity of 1. The button shows a spinner, then a check mark while the number at the cart changes. The number counts all packages, so it also changes for a second package of the same rice.
-- **"Tambah" without a session** opens `/masuk?lanjut=/%23produk`, and the buyer comes back to the products after signing in.
 - **"Lihat di peta"** opens the position of the shop in Google Maps in a new tab.
 - **The logos** open the home pages `instagram.com`, `facebook.com` and `whatsapp.com` in a new tab, until the shop has accounts.
 - **"FAQ", "Syarat dan ketentuan" and "Kebijakan privasi"** go to `/faq`, `/syarat-dan-ketentuan` and `/kebijakan-privasi`. Each page comes later with its own specification.
@@ -88,9 +86,7 @@ Products and reviews are separate promises from `clientLoader`, so a slow or fai
 | Products load | Four gray cards of the same size |
 | Products fail | "Produk tidak bisa dimuat" and the button "Coba lagi" |
 | No products | "Belum ada beras yang dijual." |
-| No stock | "Stok habis" in the place of "Tambah" |
-| Not enough stock for one more | "Stok tidak cukup untuk menambah lagi" |
-| "Tambah" fails | "Beras belum masuk ke keranjang, coba lagi" |
+| No stock for the smallest size | "Stok habis" in the place of the price |
 | Reviews load, fail or are empty | The section is not shown |
 | Unknown URL | "Halaman tidak ditemukan" and the button "Kembali ke beranda" |
 | Unexpected error | "Terjadi kesalahan" and the button "Kembali ke beranda" |

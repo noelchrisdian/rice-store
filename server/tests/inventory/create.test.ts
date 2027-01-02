@@ -71,7 +71,7 @@ describe('POST /admin/products/:productId/inventories', () => {
   it.each([
     ['one second less than a year ago', '2025-06-15T05:00:01.000Z', 'available'],
     ['one second more than a year ago', '2025-06-15T04:59:59.000Z', 'expired'],
-    ['in the future', '2026-07-01T05:00:00.000Z', 'available']
+    ['in the last second of today in WIB', '2026-06-15T16:59:59.999Z', 'available']
   ])('accepts a batch received %s', async (_name, receivedAt, expected) => {
     const product = await CreateProduct()
 
@@ -129,6 +129,7 @@ describe('POST /admin/products/:productId/inventories', () => {
     ['a false date', { quantity: 25, receivedAt: false }],
     ['a date that is not a date', { quantity: 25, receivedAt: 'yesterday' }],
     ['a date with month 13', { quantity: 25, receivedAt: '2026-13-01' }],
+    ['the start of tomorrow in WIB', { quantity: 25, receivedAt: '2026-06-15T17:00:00.000Z' }],
     ['a value for remaining', { quantity: 25, receivedAt: RECEIVED, remaining: 5 }],
     ['a value for expiredAt', { quantity: 25, receivedAt: RECEIVED, expiredAt: RECEIVED }]
   ])('rejects %s and saves nothing', async (_name, data) => {

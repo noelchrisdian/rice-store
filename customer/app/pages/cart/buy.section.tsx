@@ -2,21 +2,18 @@ import type { MouseEvent } from 'react'
 import { buttonVariants, Spinner } from '@heroui/react'
 import { Link } from 'react-router'
 
-import type { CartItem } from '~/api/cart/cart.type'
+import type { CartLine } from '~/shared/utils/cart.utils'
 import { FormatPrice } from '~/shared/utils/price.utils'
 
 type BuySectionProps = {
-  items: CartItem[]
+  items: CartLine[]
   onBuy: (event: MouseEvent) => void
   saving: boolean
 }
 
 const BuySection = ({ items, onBuy, saving }: BuySectionProps) => {
   const total = FormatPrice(
-    items.reduce(
-      (sum, { product, quantity }) => sum + (product.stock > 0 ? product.price * quantity : 0),
-      0
-    )
+    items.reduce((sum, { price, quantity, soldOut }) => sum + (soldOut ? 0 : price * quantity), 0)
   )
 
   return (
@@ -26,7 +23,7 @@ const BuySection = ({ items, onBuy, saving }: BuySectionProps) => {
         <p>Total</p>
         <p className="font-heading text-[22px] leading-snug font-semibold tabular-nums">{total}</p>
       </div>
-      {items.some(({ product, quantity }) => quantity > product.stock) ? (
+      {items.some(({ problem }) => problem) ? (
         <p className="grid h-13 place-items-center rounded-xl bg-default font-heading font-semibold text-muted lg:h-12">
           Periksa stok beras dulu
         </p>

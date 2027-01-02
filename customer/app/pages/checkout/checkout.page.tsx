@@ -10,6 +10,7 @@ import { ApiError } from '~/shared/utils/api.utils'
 import { Breadcrumb } from '~/shared/components/breadcrumb'
 import { CartQuery } from '~/api/cart/cart.api'
 import { CreateOrder } from '~/api/order/order.api'
+import { DescribeCart } from '~/shared/utils/cart.utils'
 import { ItemSection } from './item.section'
 import { PaymentSection } from './payment.section'
 import { queryClient } from '~/shared/utils/query.utils'
@@ -23,7 +24,7 @@ const clientLoader = async () => {
     queryClient.query({ ...AddressesQuery(), staleTime: 0 })
   ])
   if (cart.products.length === 0) throw replace('/keranjang')
-  return { addresses, items: cart.products }
+  return { addresses, items: DescribeCart(cart.products) }
 }
 
 const shouldRevalidate = ({ actionResult, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) =>

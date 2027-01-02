@@ -181,7 +181,7 @@ Keep the font files in the project. The old app lost its fonts in the production
 
 ### Named Rules
 
-**The Full Price Rule.** On the product page, a price never stands alone. Show the package weight and the price per kg near it: "Rp82.500", "5 kg, Rp16.500 per kg". With several sizes, this line follows the chosen size. The product cards on the home page show only the price (owner, 2026-12-29). The drawer and the pop-up after "Tambah ke keranjang" are an exception while each rice has one size: they show only the price (owner, 2026-12-28). With several sizes, they need the weight again. The cart has the same exception: each rice shows one price, for its quantity (owner, 2026-12-29).
+**The Full Price Rule.** On the product page, the price of a chosen size never stands alone. Show the package weight and the price per kg near it: "Rp90.000", "5 kg, Rp18.000 per kg". This line follows the chosen size. Before a choice, there is only the starting price, "Mulai Rp54.000" (owner, 2027-01-02). No empty place is reserved for the line: it fades in, and the sizes glide down by its height with the first choice. Everywhere else, the weight is part of the name, such as "Beras Rojo Lele 5 kg" (owner, 2027-01-02): in the cart, the checkout, the orders, the invoice and the window after adding. The cart shows one price for each line, for its quantity (owner, 2026-12-29). A product card shows only the starting price: "Mulai Rp54.000", or "Rp80.000" for a rice with one size (owner, 2027-01-02).
 
 Use tabular numbers for prices, quantities and totals. Keep paragraphs shorter than 70 characters per line. Toasts and error messages are one sentence without a period: join a second part with a comma and a small letter, such as "Akun belum bisa dibuat, coba lagi" (owner, 2026-12-27). Write sentence case, never all capitals. The exceptions are the banner title and the short section titles of the home page, which are in title case and aligned left: "Beras Kami", "Kenapa Harus Toko Beras AD?" and "Apa Kata Pelanggan?".
 
@@ -200,7 +200,7 @@ Use tabular numbers for prices, quantities and totals. Keep paragraphs shorter t
 - 16px side margin, with 12px between cards. The Swiper row continues to the right edge of the screen.
 - The banner is shorter, with the text at the bottom of the photo.
 - The floating pill at the bottom has four items: Beranda, Keranjang, Pesanan, Akun. Only the current page has a word. The shop name is at the top of the page, directly on the page background without a white bar, and scrolls away.
-- The main action of a page, such as "Tambah" or "Bayar", stays visible above the floating pill.
+- The main action of a page, such as "Tambah ke keranjang" or "Bayar", stays visible above the floating pill.
 - **Approved**: the product page has no floating pill. A bar of 56px with a back arrow, the shop name and the cart stays at the top. "Tambah ke keranjang", 52px high, stays at the bottom without a white bar behind it, and stops above the footer (owner, 2026-12-28).
 - **Approved**: the cart has the same top bar, with "Keranjang" in the center and no cart icon. "Beli" is at the same place as "Tambah ke keranjang", with the total at the right inside it (owner, 2026-12-29). With a short cart, the footer starts below the first screen.
 - **Approved**: the pages below `/akun` also have this top bar, with their own title and without the pill. The main button is at the end of the form, because the keyboard would push a fixed button over the fields (owner, 2026-12-30).
@@ -248,7 +248,7 @@ Calm and clear. Green with white text, 44px high, 12px corners. Hover makes the 
 
 ### Product card
 
-Photo, name, then price and "Tambah". The complete card opens the product page, and "Tambah" adds one package. For screen readers, the button has the full name, such as "Tambah Mentik Wangi 5 kg ke keranjang". A product without stock stays visible, with "Stok habis" in the place of the button. In a card narrower than 240px, the photo is square and "Tambah" is below the price, as wide as the card. While loading, a placeholder has about the same size as the card.
+Photo, name, then the starting price, such as "Mulai Rp54.000". There is no button: the complete card opens the product page, where the buyer chooses the size (owner, 2027-01-02). "Mulai" is 16px and normal, and it is not there for a rice with one size. While pressed, the card has a scale of 0.98. A product without stock for its smallest size stays visible, with a gray "Stok habis" in the place of the price. In a card narrower than 240px, the photo is square. While loading, a placeholder has about the same size as the card.
 
 ### Breadcrumb
 
@@ -256,7 +256,11 @@ Only from 1024px, and only on pages that the floating navigation does not have: 
 
 ### Order card
 
-Only on the product page from 1024px: "Atur pesanan", the quantity to add with the stock next to it, how many are already in the cart, the subtotal and the button. It is 320px wide, and 264px below 1280px. The quantity field is 132px wide and 48px high, with minus and plus of 44px. The subtotal is Night Leaf, because green means that you can press it.
+Only on the product page from 1024px: "Atur pesanan", the quantity to add with the stock next to it, how many are already in the cart, the subtotal and the button. It is 320px wide, and 264px below 1280px. The quantity field is 132px wide and 48px high, with minus and plus of 44px. The subtotal is Night Leaf, because green means that you can press it. Before the buyer chooses a size, the card has only the title and the gray text "Pilih ukuran dulu", and its place keeps the full height, so that the description does not move (owner, 2027-01-02).
+
+### Sizes
+
+A radio group with the title "Ukuran", below the price on the product page (owner, 2027-01-02). Each size is a button of 44px with a thin edge, such as "5 kg". The chosen one has a green edge, a light green surface and green text. A size without enough stock is gray. Nothing is chosen at first, except for a rice with one size. On phones, the main button is a green "Pilih ukuran" until then.
 
 ### Cart
 
@@ -300,7 +304,7 @@ A white bar for 4 seconds, with text of 16px. On phones, it is at the bottom, 92
 
 ### Drawer and pop-up
 
-After "Tambah ke keranjang", a drawer comes from the bottom below 1024px, and a pop-up is in the center from 1024px (owner, 2026-12-28). Both have one column: a small title with a green check mark, the added rice, "Beras lainnya" as cards with a thin edge, and two buttons. Only the drawer has the quantity. The title and the buttons stay visible, and the middle part scrolls. Corners are 24px. The home page opens no window.
+After "Tambah ke keranjang", a drawer comes from the bottom below 1024px, and a pop-up is in the center from 1024px (owner, 2026-12-28). Both have one column: a small title with a green check mark, the added rice with its size, "Beras lainnya" as cards with a thin edge, and two buttons. Only the drawer has the quantity. The title and the buttons stay visible, and the middle part scrolls. Corners are 24px.
 
 A pop-up with a question, such as "Sudah benar?", is in the center at all widths, at most 440px wide. It repeats the new value in 22px semibold, and has two buttons of the same width: `outline` to go back, green to continue. On phones, it opens without the keyboard, so that nothing covers the value (2026-12-31).
 
@@ -356,7 +360,9 @@ Quick choices for a field, such as "Rumah", are buttons of 44px below it. The ch
 ## Motion
 
 - Color changes take 150ms. Dialogs and menus take 200ms and leave faster than they arrive.
-- The highlighted moments are "Tambah" and a successful order, where the check mark grows into place on the payment result (owner, 2027-01-01). After "Tambah", a check mark takes the place of the word for 1.2 seconds, and the number at the cart grows into place in 250ms at the same time. After a failure, the word comes back without a check mark.
+- The highlighted moment is a successful order, where the check mark grows into place on the payment result (owner, 2027-01-01). After "Tambah ke keranjang", the number at the cart grows into place in 250ms.
+- **"Pilih ukuran"** on phones scrolls to the sizes. They fade to 40% and back once in 400ms, so that the buyer sees where to choose. With reduced motion, the page jumps there, and the fade stays.
+- With the first choice of a size, the line with the price per kg fades in, and everything below it glides down by 28px in 200ms (owner, 2027-01-02). It animates the margin of the line, so that the complete page moves together. With reduced motion, only the fade stays.
 - Items of the navigation become slightly smaller when pressed (scale 0.97). With a pointer on them, they get a light green background. The name of a product becomes green when the pointer is on its card.
 - Products and reviews fade in for 200ms when their data arrives.
 - When a filter loads, the old orders stay at half strength, so that the page does not jump.

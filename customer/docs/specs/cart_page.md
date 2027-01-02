@@ -25,7 +25,8 @@ A buyer checks what they will buy and what it costs, corrects it, and continues 
 | --- | --- |
 | Button | "Beli". It opens the checkout page, `/checkout` |
 | Total | Only the price of the rice in the cart. No shipping fee and no delivery area |
-| Price of a rice | One price: the number of packages times the price of its size. No weight and no price per kg |
+| Price of a rice | One price: the number of packages times the price of its size. The size is after the name (owner, 2027-01-02). No price per kg |
+| Sizes | Each size of a rice has its own line, quantity, trash icon and "Urungkan" (owner, 2027-01-02) |
 | Bottom of the page on phones | The total is in the button, without a white bar and without the floating navigation |
 | Removing a rice | Immediately, with a message for 5 seconds. "Urungkan" is a white button with a thin edge and green text |
 
@@ -40,11 +41,12 @@ The URL `/checkout` is an exception from the Indonesian page URLs, because the w
 | Summary, desktop | Ringkasan belanja, then Total and Rp260.000 |
 | Button | Beli. On phones also the total, such as Rp260.000 |
 | Button, stock problem | Periksa stok beras dulu |
-| Removed | Beras Ramos dihapus, then the button "Urungkan" |
-| More in the cart than in stock | Stok tinggal 2, kurangi jumlahnya |
+| Removed | Beras Ramos 5 kg dihapus, then the button "Urungkan" |
+| More in the cart than in stock | Stok tinggal 2, kurangi atau hapus |
+| Several sizes of one rice together above the stock | Stok tinggal 12 kg, kurangi atau hapus, at each of its lines |
 | No stock | Stok habis, hapus dari keranjang |
 | Empty cart | Keranjang masih kosong. Beras yang Anda pilih akan muncul di sini. Then "Beras Kami" with the product cards |
-| Only for screen readers | Jejak halaman, Kembali, Jumlah Beras Ramos, Kurangi jumlah, Tambah jumlah, Hapus Beras Ramos |
+| Only for screen readers | Jejak halaman, Kembali, Jumlah Beras Ramos 5 kg, Kurangi jumlah, Tambah jumlah, Hapus Beras Ramos 5 kg |
 
 ## Layout
 
@@ -83,7 +85,7 @@ The title "Keranjang", 32px, is above two columns with 24px between them. There 
 
 - **Without a session**, `/keranjang` opens `/masuk?lanjut=/keranjang`. The buyer comes back to the cart after signing in.
 - **The cart loads again** each time the page opens, so that prices and stock are current.
-- **Plus and minus** change the numbers on the page immediately. The request goes out 0.5 seconds after the last press, because the server allows 50 changes in 15 minutes. The buyer can also type a number. The lowest is 1 and the highest is the stock. Plus is gray at the stock.
+- **Plus and minus** change the numbers on the page immediately. The request goes out 0.5 seconds after the last press, because the server allows 50 changes in 15 minutes. The buyer can also type a number. The lowest is 1 and the highest is the stock. All sizes of a rice share the stock, so plus is gray as soon as they reach it together.
 - **The trash icon** removes the rice. A message with "Urungkan" stays for 5 seconds. On phones it is 24px above "Beli", and from 1024px below the navigation, so that it covers neither. This applies to all messages of the shop (owner, 2026-12-29). For 0.3 seconds after a press on the trash icon, the list ignores presses, so that a fast second press does not remove the next rice. "Urungkan" adds the same number again. The rice then comes back at the end of the list, because the server adds it as new. The message also stays, and works, when the buyer opens another page. It has no "Urungkan" if the stock is too low to add the same number again.
 - **The photo and the name** open the product page.
 - **"Beli"** opens `/checkout`. If a change is not saved yet, the button waits for it. If saving fails, the buyer stays here.
@@ -105,9 +107,9 @@ The title "Keranjang", 32px, is above two columns with 24px between them. There 
 | --- | --- |
 | Page loads | The old page stays until the cart arrives. With a direct link, the loading screen of the app |
 | Cart fails | "Terjadi kesalahan" and the button "Kembali ke beranda" |
-| Empty cart, also after the last rice is removed | The text for the empty cart and the product cards. "Tambah" puts the rice in the cart, and the list appears. If the products fail, "Produk tidak bisa dimuat" and "Coba lagi". No total and no button "Beli" |
+| Empty cart, also after the last rice is removed | The text for the empty cart and the product cards. A card opens the product page. If the products fail, "Produk tidak bisa dimuat" and "Coba lagi". No total and no button "Beli" |
 | More in the cart than in stock | A red line below the quantity. One press on minus sets it to the stock. The button is gray |
-| A rice without stock | Pale photo, the red line, and only the trash icon. No price and no quantity. The button is gray |
+| Stock too low for one package of this size | Pale photo, the red line "Stok habis, hapus dari keranjang", and only the trash icon. No price and no quantity. The button is gray |
 | The session ended | The sign-in page, then back to the cart |
 | The stock changed during a change of the quantity | "Stok tidak cukup untuk menambah lagi", and the cart loads again |
 | A change fails | The old number comes back, with "Jumlah belum berubah, coba lagi" |
@@ -120,9 +122,9 @@ The title "Keranjang", 32px, is above two columns with 24px between them. There 
 
 | Request | Use |
 | --- | --- |
-| `GET /customers/cart` | `products`: `quantity`, and `product` with `_id`, `name`, `slug`, `price`, `weightPerUnit`, `images`, `stock`. An empty cart has an empty list |
+| `GET /customers/cart` | `products`: `weightPerUnit`, `price`, `quantity`, and `product` with `_id`, `name`, `slug`, `images`, `stockKg`. An empty cart has an empty list. The app calculates the limit of each line in `cart.utils.ts` |
 | `PATCH /customers/cart` | Sets a quantity: `{ products: [{ product: <_id>, quantity }] }`. The quantity 0 removes the rice |
-| `POST /customers/cart` | "Urungkan", and "Tambah" in the empty cart |
+| `POST /customers/cart` | "Urungkan" |
 | `GET /products` | The cards in the empty cart |
 
 The page calculates the total from its own numbers, so that it changes together with the quantity. The server calculates the price of the order again.

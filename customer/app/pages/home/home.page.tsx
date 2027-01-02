@@ -8,14 +8,11 @@ import { ProductsQuery } from '~/api/product/product.api'
 import { queryClient } from '~/shared/utils/query.utils'
 import { ReviewSection } from './review.section'
 import { ReviewsQuery } from '~/api/review/review.api'
-import { SaveCartItems } from '~/shared/utils/cart_action.utils'
 
 const clientLoader = () => ({
   products: queryClient.query(ProductsQuery()).catch(() => null),
   reviews: queryClient.query(ReviewsQuery()).catch(() => [])
 })
-
-const clientAction = ({ request }: Route.ClientActionArgs) => SaveCartItems(request, '/#produk')
 
 const HomePage = ({ loaderData }: Route.ComponentProps) => (
   <>
@@ -107,4 +104,4 @@ const HomePage = ({ loaderData }: Route.ComponentProps) => (
   </>
 )
 
-export { clientAction, clientLoader, HomePage as default }
+export { clientLoader, HomePage as default }

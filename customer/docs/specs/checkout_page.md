@@ -100,7 +100,7 @@ Phones have the top bar of the cart with "Checkout", no floating navigation, and
 | No address | "Belum ada alamat. Tambahkan alamat agar beras bisa kami antar." with "Tambah alamat". The button is gray: "Tambah alamat dulu" |
 | Main address outside the area | The nearest valid choice is not guessed. The card says "Alamat ini 11,5 km dari toko, kami mengantar sampai 10 km". The button is gray: "Ganti alamat dulu" |
 | No payment method | The button is gray: "Pilih metode pembayaran" |
-| Not enough stock | Red line at the rice. The button is gray: "Ubah jumlah di keranjang dulu" |
+| Not enough stock | Red line at the rice: "Stok tinggal 2", or "Stok tinggal 12 kg" at each of its lines when the order has several sizes of it. The button is gray: "Ubah jumlah di keranjang dulu" |
 | Price or fee changed after opening | No order. The page shows the new numbers, and above the button "Harga beras berubah, periksa total baru lalu coba lagi" |
 | Stock changed after opening | No order. The page loads the cart again and shows the state above |
 | An unfinished COD order exists | No order. "Selesaikan pesanan COD Anda sebelumnya dulu, atau pilih metode pembayaran lain" |

@@ -16,9 +16,10 @@ const BuyAgainButton = ({ className = '', description, products }: BuyAgainButto
   const HandlePress = () => {
     if (pending) return
     fetcher.submit(
-      products.map(({ name, product, quantity }) => ({
+      products.map(({ name, product, quantity, weightPerUnit }) => ({
         name,
         quantity,
+        weightPerUnit,
         ...(product && { product: product._id })
       })),
       { encType: 'application/json', flushSync: true, method: 'post' }

@@ -3,21 +3,21 @@ import { Link } from 'react-router'
 import { Trash2 } from 'lucide-react'
 import { useRef } from 'react'
 
-import type { CartItem } from '~/api/cart/cart.type'
+import type { CartLine } from '~/shared/utils/cart.utils'
 import { FormatPrice } from '~/shared/utils/price.utils'
 import { QuantityField } from '~/shared/components/quantity_field'
 
 type ItemSectionProps = {
-  items: CartItem[]
+  items: CartLine[]
   onChange: (id: string, quantity: number) => void
-  onRemove: (item: CartItem) => void
+  onRemove: (item: CartLine) => void
   returned: string
 }
 
 const ItemSection = ({ items, onChange, onRemove, returned }: ItemSectionProps) => {
   const list = useRef<HTMLUListElement>(null)
 
-  const HandleRemove = (item: CartItem) => {
+  const HandleRemove = (item: CartLine) => {
     const rows = [...(list.current?.children ?? [])]
     const tops = rows.map((row) => row.getBoundingClientRect().top)
     flushSync(() => onRemove(item))
@@ -41,17 +41,18 @@ const ItemSection = ({ items, onChange, onRemove, returned }: ItemSectionProps) 
       ref={list}
     >
       {items.map((item) => {
-        const { product, quantity } = item
-        const { _id, images, name, price, slug, stock } = product
+        const { id, price, problem, product, quantity, soldOut, stock, weightPerUnit } = item
+        const { images, slug } = product
+        const name = `${product.name} ${weightPerUnit}\u00a0kg`
 
         return (
           <li
-            className={`cart-item ${returned === _id ? 'animate-[arrive_250ms_var(--ease-out-quint)] motion-reduce:[animation-name:appear]' : ''}`}
-            key={_id}
+            className={`cart-item ${returned === id ? 'animate-[arrive_250ms_var(--ease-out-quint)] motion-reduce:[animation-name:appear]' : ''}`}
+            key={id}
           >
             <Link
               aria-hidden
-              className={`transition-[scale] duration-150 ease-out-quint [grid-area:photo] motion-safe:active:scale-97 ${stock === 0 ? 'opacity-50' : ''}`}
+              className={`transition-[scale] duration-150 ease-out-quint [grid-area:photo] motion-safe:active:scale-97 ${soldOut ? 'opacity-50' : ''}`}
               tabIndex={-1}
               to={`/produk/${slug}`}
             >
@@ -63,7 +64,7 @@ const ItemSection = ({ items, onChange, onRemove, returned }: ItemSectionProps) 
                 width={96}
               />
             </Link>
-            <h2 className={`min-w-0 leading-snug font-semibold wrap-anywhere [grid-area:name] lg:text-lg ${quantity > stock ? 'lg:self-end' : 'lg:row-end-3'}`}>
+            <h2 className={`min-w-0 leading-snug font-semibold wrap-anywhere [grid-area:name] lg:text-lg ${problem ? 'lg:self-end' : 'lg:row-end-3'}`}>
               <Link
                 className="inline-block transition-[color,scale] duration-150 ease-out-quint hover:text-accent motion-safe:active:scale-97"
                 to={`/produk/${slug}`}
@@ -71,7 +72,7 @@ const ItemSection = ({ items, onChange, onRemove, returned }: ItemSectionProps) 
                 {name}
               </Link>
             </h2>
-            {stock > 0 && (
+            {!soldOut && (
               <>
                 <p className="mt-1 font-heading text-lg leading-snug font-semibold tabular-nums [grid-area:price] lg:mt-0 lg:text-right lg:text-[19px]">
                   {FormatPrice(price * quantity)}
@@ -80,17 +81,15 @@ const ItemSection = ({ items, onChange, onRemove, returned }: ItemSectionProps) 
                   <QuantityField
                     label={`Jumlah ${name}`}
                     max={Math.max(quantity, stock)}
-                    onChange={(value) => onChange(_id, Math.min(value, stock))}
+                    onChange={(value) => onChange(id, Math.max(1, Math.min(value, stock)))}
                     value={quantity}
                   />
                 </div>
               </>
             )}
-            {quantity > stock && (
+            {problem && (
               <p className="mt-2 font-semibold text-danger [grid-area:note] lg:mt-1 lg:self-start">
-                {stock > 0
-                  ? `Stok tinggal ${stock}, kurangi jumlahnya`
-                  : 'Stok habis, hapus dari keranjang'}
+                {problem}, {soldOut ? 'hapus dari keranjang' : 'kurangi atau hapus'}
               </p>
             )}
             <button
