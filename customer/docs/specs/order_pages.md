@@ -65,7 +65,7 @@ One status for each order, calculated from the payment and the shipping:
 | Part | Text |
 | --- | --- |
 | Browser tab, title | Pesanan - Toko Beras AD, Pesanan |
-| Breadcrumb, desktop | Beranda, Pesanan |
+| Breadcrumb, desktop | None, because the navigation has "Pesanan" (owner, 2027-01-02) |
 | Status buttons | Semua, Belum dibayar, Diproses, Dikirim, Selesai, Dibatalkan |
 | Time | Semua waktu, Hari ini, 7 hari terakhir, 30 hari terakhir, 90 hari terakhir |
 | Line for an unpaid order | Bayar sebelum 6 Januari, 14.30 WIB |

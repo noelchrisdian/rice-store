@@ -5,7 +5,6 @@ import { useFetcher, useNavigate } from 'react-router'
 
 import type { CartItem } from '~/api/cart/cart.type'
 import type { Route } from './+types/cart.page'
-import { Breadcrumb } from '~/shared/components/breadcrumb'
 import { BuySection } from './buy.section'
 import { CartQuery } from '~/api/cart/cart.api'
 import { ItemSection } from './item.section'
@@ -112,7 +111,6 @@ const CartPage = ({ loaderData }: Route.ComponentProps) => {
 
   return (
     <div className="mx-auto flex min-h-[calc(100svh-4.5rem)] max-w-7xl flex-col lg:min-h-0 lg:pt-28">
-      <Breadcrumb page="Keranjang" />
       <h1
         className={`hidden lg:block ${items.length > 0 ? 'mb-6 px-6 text-[32px] leading-tight font-semibold' : 'sr-only'}`}
       >

@@ -43,7 +43,6 @@ The picture alone would not be sufficient: buyers without their own picture all 
 | Browser tab | Akun - Toko Beras AD |
 | Title | The name of the buyer |
 | Below the name | +62 812-3456-7890 |
-| Breadcrumb, desktop | Beranda, then Akun |
 | First link | Ubah profil. Nama, foto, kontak, dan kata sandi |
 | Second link | Alamat pengiriman. Tempat kami mengantar beras Anda |
 | Button | Keluar |
@@ -52,12 +51,12 @@ The picture alone would not be sufficient: buyers without their own picture all 
 
 ## Layout
 
-1. **Picture**, round, at the left. The name and the phone number are beside it. Picture, cards and breadcrumb share one left edge.
+1. **Picture**, round, at the left. The name and the phone number are beside it. Picture and cards share one left edge.
 2. **One white card with the two links**, with a line between them. Each one has an icon, a title, a line of small text and a chevron. The complete row opens the page.
 3. **"Keluar"** in its own white card, without a chevron, so that nobody presses it by accident.
 4. **Footer** of the shop. Below 1024px, it starts below the first screen, so that the floating pill is not on a dark background.
 
-Below 1024px, the shop name is at the top and scrolls away, as on the home page. From 1024px, the breadcrumb is above the picture. The column is at most 560px wide.
+Below 1024px, the shop name is at the top and scrolls away, as on the home page. From 1024px, the picture is below the floating navigation, without a breadcrumb (owner, 2027-01-02). The column is at most 560px wide.
 
 ### Space
 
@@ -65,7 +64,7 @@ Below 1024px, the shop name is at the top and scrolls away, as on the home page.
 | --- | --- | --- |
 | Picture | 72px | 88px |
 | Name | 22px | 32px |
-| Shop name or breadcrumb and the picture | 16px | 24px |
+| Shop name or navigation and the picture | 16px | 24px |
 | Picture and name | 16px | 24px |
 | Name and phone number | 4px | 4px |
 | Picture and the card | 24px | 32px |

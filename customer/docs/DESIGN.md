@@ -252,7 +252,7 @@ Photo, name, then price and "Tambah". The complete card opens the product page, 
 
 ### Breadcrumb
 
-Only from 1024px, on pages below the home page: "Beranda", a chevron, then the current page in semibold. A page below "Akun" has "Akun" between them, and the address form also has "Alamat pengiriman". The checkout has "Keranjang". It is 14px and stands above the content (owner, 2026-12-28). It uses the links of React Router, because the links of the HeroUI component load the complete app again.
+Only from 1024px, and only on pages that the floating navigation does not have: the product, the checkout, the order details, the invoice, and the pages below "Akun". "Keranjang", "Pesanan" and "Akun" have none, because the navigation already marks them (owner, 2027-01-02). It shows "Beranda", each page before, then the current page in semibold, with a chevron between them, such as Beranda, Pesanan, the order number, Invoice. It is 14px and stands above the content (owner, 2026-12-28). It uses the links of React Router, because the links of the HeroUI component load the complete app again.
 
 ### Order card
 

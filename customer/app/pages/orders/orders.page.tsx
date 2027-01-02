@@ -5,7 +5,6 @@ import { useLocation, useNavigate, useNavigation } from 'react-router'
 
 import type { Route } from './+types/orders.page'
 import { ApiError } from '~/shared/utils/api.utils'
-import { Breadcrumb } from '~/shared/components/breadcrumb'
 import { BuyAgain } from '~/shared/utils/order_action.utils'
 import { OrderCard } from './order_card'
 import { OrdersQuery } from '~/api/order/order.api'
@@ -73,7 +72,6 @@ const OrdersPage = () => {
 
   return (
     <div className="mx-auto flex min-h-[calc(100svh-3.5rem)] max-w-236 flex-col lg:min-h-svh lg:pt-28">
-      <Breadcrumb page="Pesanan" />
       <div className="px-4 pt-1 sm:px-6 lg:pt-0">
         <div className="flex min-h-11 items-center justify-between gap-4">
           <h1 className="text-[26px] leading-tight font-semibold lg:text-[32px]">Pesanan</h1>

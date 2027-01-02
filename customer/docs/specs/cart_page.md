@@ -37,7 +37,6 @@ The URL `/checkout` is an exception from the Indonesian page URLs, because the w
 | --- | --- |
 | Browser tab | Keranjang - Toko Beras AD |
 | Title | Keranjang |
-| Breadcrumb, desktop | Beranda, then Keranjang |
 | Summary, desktop | Ringkasan belanja, then Total and Rp260.000 |
 | Button | Beli. On phones also the total, such as Rp260.000 |
 | Button, stock problem | Periksa stok beras dulu |
@@ -60,12 +59,12 @@ There is no summary card on phones, because it would show only the total, which 
 
 ### From 1024px
 
-The breadcrumb and the title "Keranjang", 32px, are above two columns with 24px between them:
+The title "Keranjang", 32px, is above two columns with 24px between them. There is no breadcrumb (owner, 2027-01-02):
 
 - **Left:** the card with all rice. Each one is a single row: photo of 96px, name, quantity, price, trash icon. Below 1280px, the photo is 80px.
 - **Right:** "Ringkasan belanja", 360px wide, and 320px below 1280px. It has the total and the button "Beli". The card stays visible while a long cart scrolls.
 
-"Keranjang" is green in the navigation. An empty cart has the breadcrumb, the text at the left, and the product cards of the home page below it, at all widths. It has no summary (owner, 2026-12-29). The cards are in a grid without swiping: two in each row on phones, and three from 640px (owner, 2026-12-30).
+"Keranjang" is green in the navigation. An empty cart has the text at the left, and the product cards of the home page below it, at all widths. It has no summary (owner, 2026-12-29). The cards are in a grid without swiping: two in each row on phones, and three from 640px (owner, 2026-12-30).
 
 ### Space
 

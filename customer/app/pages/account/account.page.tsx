@@ -6,7 +6,6 @@ import { useEffect, useState, ViewTransition } from 'react'
 import type { Route } from './+types/account.page'
 import { AddressesQuery } from '~/api/address/address.api'
 import { ApiError } from '~/shared/utils/api.utils'
-import { Breadcrumb } from '~/shared/components/breadcrumb'
 import { queryClient } from '~/shared/utils/query.utils'
 import { SignOut } from '~/api/auth/auth.api'
 import { UserQuery } from '~/api/user/user.api'
@@ -48,8 +47,7 @@ const AccountPage = ({ loaderData: { addresses, user } }: Route.ComponentProps) 
 
   return (
     <div className="mx-auto min-h-[calc(100svh-3.5rem)] max-w-152 lg:min-h-0 lg:pt-28">
-      <Breadcrumb page="Akun" />
-      <div className="px-4 pt-4 sm:px-6 lg:pt-2">
+      <div className="px-4 pt-4 sm:px-6 lg:pt-0">
         <div className="flex items-center gap-4 lg:gap-6">
           <ViewTransition default="none" name={pictureName} share="moving-photo">
             <Avatar className="size-18 rounded-full lg:size-22">
